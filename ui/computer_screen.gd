@@ -295,14 +295,8 @@ func _title_bar(info: Dictionary) -> Control:
 	return bar
 
 
-## "Esc" i krzyżyk na końcu paska.
+## Krzyżyk na końcu paska (Esc też działa, ale nikt o tym nie pisze).
 func add_close(row: HBoxContainer) -> void:
-	var hint := Label.new()
-	hint.text = "Esc to close"
-	hint.theme_type_variation = "MutedLabel"
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(hint)
 	var close_btn := Button.new()
 	close_btn.text = "✕"
 	close_btn.tooltip_text = "Close app"
@@ -483,7 +477,7 @@ func _build_taskbar() -> Control:
 	row.add_child(_separator())
 
 	var logout := Button.new()
-	logout.text = "Log out  [Esc]"
+	logout.text = "Log out"
 	logout.theme_type_variation = "SmallButton"
 	logout.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	logout.pressed.connect(close)

@@ -18,7 +18,7 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
-## Jedyny pasek okna: ikona, tytuł, a po prawej "Esc" i krzyżyk (dokłada je close_box na końcu). Zwraca wiersz na resztę.
+## Jedyny pasek okna: ikona, tytuł, a po prawej krzyżyk (dokłada je close_box na końcu). Zwraca wiersz na resztę.
 ## Aplikacja, która go używa, ma w ComputerScreen.APPS "head": true.
 func header(into: Control, color: Color, title: String, icon: Control = null) -> HBoxContainer:
 	var bar := PanelContainer.new()
@@ -36,7 +36,7 @@ func header(into: Control, color: Color, title: String, icon: Control = null) ->
 	return row
 
 
-## Podpowiedź i zamknięcie okna. Bez komputera (podglądy) nic nie dokłada.
+## Zamknięcie okna. Bez komputera (podglądy) nic nie dokłada.
 func close_box(row: HBoxContainer) -> void:
 	if screen == null:
 		return
