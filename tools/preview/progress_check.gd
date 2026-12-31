@@ -321,6 +321,27 @@ func _saves() -> void:
 	Company.chronicle = {}
 	Company.load_save()
 	_check("zapis pamięta renomę, kronikę i rangę tablicy", Company.renoma == 180 and Company.house_log("babcia")["stars"] == 5 and Company.board_rank == 3 and Company.rank() == 4)
+	# zapis sprzed obniżenia progu drugiej rangi: kartka i premia raz, przy pierwszym wejściu
+	var late := ConfigFile.new()
+	late.set_value("company", "money", 500)
+	late.set_value("company", "jobs_done", 1)
+	late.set_value("progress", "renoma", 25)
+	late.save(Company.save_path)
+	var got: Array = []
+	var on_rank := func(from: int, to: int, bonus: int) -> void: got.append([from, to, bonus])
+	Company.ranked_up.connect(on_rank)
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("zapis z 25 renomy: zaległy awans %s, konto %d" % [got, Company.money], got == [[1, 2, 400]] and Company.money == 900 and Company.shop.has("smar"))
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("i tylko raz", got.size() == 1 and Company.money == 900)
+	late.set_value("progress", "renoma", 60)
+	late.save(Company.save_path)
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("kto miał drugą rangę wcześniej, nie dostaje jej drugi raz", got.size() == 1 and Company.money == 500 and Company.rank() == 2)
+	Company.ranked_up.disconnect(on_rank)
 	# zapis sprzed progresji
 	var cfg := ConfigFile.new()
 	cfg.set_value("company", "money", 500)

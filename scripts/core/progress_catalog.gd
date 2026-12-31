@@ -45,6 +45,8 @@ const LEGEND_STEP: int = 150
 const LEGEND_PAY: int = 2000
 ## Zapis sprzed progresji: tyle renomy za każde zrobione zlecenie (typowa ekipa ma rangę 10 po ok. 39).
 const OLD_JOB: int = 19
+## Tyle renomy chciała kiedyś druga ranga: zapis poniżej tego progu nie dostał jeszcze za nią premii.
+const OLD_SECOND: int = 35
 
 ## Renoma za zlecenie (poziomy JobBoard.Level), za opinię (gwiazdki 0-5), za zakłady szefa i za pierwszy raz w budynku.
 const JOB_GAIN: Array[int] = [10, 14, 18, 24]

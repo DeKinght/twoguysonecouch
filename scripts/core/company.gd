@@ -143,6 +143,7 @@ var renoma: int = 0
 var career: bool = true
 var chronicle: Dictionary = {}
 var board_rank: int = 1
+var paid_rank: int = 1            ## do której rangi firma dostała już kartkę awansu i premię (server_late_promotion)
 ## Renoma z ostatniego zlecenia (do podsumowania): {lines: [[za co, ile]], sum, from, to}. Idzie do graczy razem z opinią w stanie firmy, nie ma jej w zapisie.
 var last_gain: Dictionary = {}
 var furniture: Array = []
@@ -277,6 +278,7 @@ func _server_raise(points: int) -> void:
 	var was: int = rank()
 	var legend: int = ProgressCatalog.legend(renoma)
 	renoma += maxi(points, 0)
+	paid_rank = maxi(paid_rank, rank())
 	var bonus: int = 0
 	for r in range(was + 1, rank() + 1):
 		bonus += r * ProgressCatalog.PROMOTION
@@ -289,6 +291,22 @@ func _server_raise(points: int) -> void:
 	money += bonus
 	_log("Promotion bonus: %s" % ProgressCatalog.title(renoma), bonus)
 	_server_ranked.call_deferred(was, rank(), bonus)  # po rozesłaniu stanu
+
+
+## Host, po wejściu do Siedziby: próg rangi zmalał między wersjami gry i zapis przeskoczył wyżej sam. Kartka, premia i towar należą się tak samo.
+func server_late_promotion() -> void:
+	if not multiplayer.is_server() or not career or creative or paid_rank >= rank():
+		return
+	var was: int = paid_rank
+	_roll_shop(was)
+	paid_rank = rank()
+	var bonus: int = 0
+	for r in range(was + 1, paid_rank + 1):
+		bonus += r * ProgressCatalog.PROMOTION
+	money += bonus
+	_log("Promotion bonus: %s" % ProgressCatalog.title(renoma), bonus)
+	_server_commit()
+	_server_ranked(was, paid_rank, bonus)
 
 
 func _server_ranked(from: int, to: int, bonus: int) -> void:
@@ -1628,6 +1646,7 @@ func load_save() -> void:
 	renoma = maxi(int(cfg.get_value("progress", "renoma", jobs_done * ProgressCatalog.OLD_JOB)), 0) if ok else 0  # zapis sprzed progresji: ze zrobionych zleceń
 	chronicle = cfg.get_value("progress", "chronicle", {}) if ok else {}
 	board_rank = int(cfg.get_value("progress", "board_rank", rank())) if ok else 1
+	paid_rank = int(cfg.get_value("progress", "paid_rank", 1 if renoma < ProgressCatalog.OLD_SECOND else rank())) if ok else 1
 	last_gain = {}
 	rivals = cfg.get_value("rivals", "state", {}) if ok else {}
 	hired_thief = String(cfg.get_value("rivals", "hired_thief", "")) if ok else ""
@@ -1696,6 +1715,7 @@ func _save() -> void:
 	cfg.set_value("progress", "renoma", renoma)
 	cfg.set_value("progress", "chronicle", chronicle)
 	cfg.set_value("progress", "board_rank", board_rank)
+	cfg.set_value("progress", "paid_rank", paid_rank)
 	cfg.set_value("rivals", "state", rivals)
 	cfg.set_value("rivals", "hired_thief", hired_thief)
 	cfg.set_value("rivals", "hired_crew", hired_crew)
