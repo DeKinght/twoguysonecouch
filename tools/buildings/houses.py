@@ -348,6 +348,7 @@ def krzyzowy(name, w, d, slot="siding", roof="shingle"):
     g.box(-x - .15, x + .15, 2.75, 2.95, -z - .15, zf, "trim")
     q = [V(-x - .25, 2.95, -z - .25), V(x + .25, 2.95, -z - .25), V(x + .25, 3.45, zf), V(-x - .25, 3.45, zf)]
     g.poly(q, roof, V(0, 1, -.3))
+    g.hulls.append(q + [V(a[0], 2.75, a[2]) for a in q])
     np_ = 5 if w > 9 else 4
     ud = -w * .08
     for i in range(np_):
@@ -458,6 +459,7 @@ def mansarda(name, w, d, slot="brick"):
         j = (i + 1) % 4
         g.poly([V(B[i][0], 5.9, B[i][1]), V(B[j][0], 5.9, B[j][1]), V(T[j][0], 8.1, T[j][1]), V(T[i][0], 8.1, T[i][1])], "shingle", V(*h))
     g.box(T[0][0] - .1, T[1][0] + .1, 8.1, 8.25, T[0][1] - .1, T[2][1] + .1, "zinc")
+    g.hulls.append([V(a, 5.8, b) for a, b in B] + [V(a, 8.25, b) for a, b in T])
     for f in m.all():
         f.band(5.65, .25, .15, ext=True)
         f.band(2.95, .15, .05, ext=False)

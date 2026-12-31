@@ -570,9 +570,9 @@ class Watch extends Control:
 			_label(font, "in your pockets: $%s" % CasinoCatalog.money(worth), at + Vector2(0, 92), 16, UITheme.HUD_YELLOW)
 
 	func _label(font: Font, text: String, at: Vector2, px: int, color: Color) -> void:
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string_outline(font, at - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, UITheme.INK)
-		draw_string(font, at - Vector2(w * 0.5, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+		var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		draw_string_outline(font, at - Vector2(w * 0.5, 0), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 7, UITheme.INK)
+		draw_string(font, at - Vector2(w * 0.5, 0), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 ## Biała kropka z obrysem; nad czymś do złapania / użycia rośnie i żółknie (z "plaśnięciem");
@@ -1024,5 +1024,5 @@ class Burst extends Control:
 		var full: Vector2 = star.get_size() * RenderBox.SCALE
 		draw_texture_rect(star, Rect2(-full * 0.5, full), false, Color("ee5a48"))
 		var font: Font = UITheme.hud_font(800)
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(font, Vector2(-w * 0.5, 10.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff6ea"))
+		var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		draw_string(font, Vector2(-w * 0.5, 10.5), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("fff6ea"))

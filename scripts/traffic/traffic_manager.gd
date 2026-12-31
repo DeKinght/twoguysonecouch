@@ -542,7 +542,25 @@ func _nearest_player_dist(p: Vector3) -> float:
 	return best
 
 
+## Wszyscy gracze są pod dachem: ulicy prawie nie widać, więc nie ma po co ciągle wymieniać na niej aut i przechodniów na nowych
+## (jedno pojawienie się kosztuje kilka ms, a w budynku działo się to co sekundę). Liczone razem z widocznością aut.
+const ROOF_UP: float = 14.0        ## tyle nad oczami szukamy dachu [m]
+var all_inside: bool = false
+
+
+func _everyone_inside() -> bool:
+	if _views.is_empty():
+		return false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	for v: Array in _views:
+		var q := PhysicsRayQueryParameters3D.create(v[0], (v[0] as Vector3) + Vector3.UP * ROOF_UP, 1, _ray_exclude)
+		if not space.intersect_ray(q).get("collider") is StaticBody3D:     # kabina auta to nie dach
+			return false
+	return true
+
+
 func _update_visibility(dt: float) -> void:
+	all_inside = _everyone_inside()
 	for id: int in cars.keys():
 		var car: TrafficCar = cars[id]
 		var p: Vector3 = car.global_position + Vector3.UP
@@ -570,7 +588,7 @@ func _update_visibility(dt: float) -> void:
 			# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
 			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza. Widoczne nie
 			# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
-			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or car.unseen > UNSEEN_MAX:
+			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or (car.unseen > UNSEEN_MAX and not all_inside):
 				_despawn(id)
 			elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
 				_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek

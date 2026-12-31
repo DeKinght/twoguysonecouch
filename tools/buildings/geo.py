@@ -59,6 +59,9 @@ class Geo:
         self.rng = random.Random(name)
         self.tri = {"b": [], "d": []}
         self.col = []      # kolizje [x0,x1,y0,y1,z0,z1]
+        self.hulls = []    # dachy: bryły wypukłe [punkty] (kolizja)
+        self.lids = []     # piętra i rzeczy na dachu [x0,x1,y0,y1,z0,z1] (kolizja)
+        self.decks = []    # płaskie dachy (x0,x1,z0,z1,y,attyka,grubość attyki)
         self.open = []     # drzwi i bramy od frontu [x, szer., garaż, z, wys.]
         self.foot = None   # obrys do ustawiania na działce (domyślnie: cała siatka)
         self.cars = []     # auta na parkingu [model, lakier, x, y, z, obrót, w środku?] - stawia je scripts/levels/garage_cars.gd
@@ -162,6 +165,8 @@ class Geo:
         self.grain(start, c, slot, l)
 
     def box(self, x0, x1, y0, y1, z0, z1, slot, l="b", skip=(), rnd=0.0):
+        if l == "b" and y0 >= 2.2 and min(abs(x1 - x0), abs(z1 - z0)) >= .8:       # okapy, daszki i nadbudówki
+            self.lid(x0, x1, y0, y1, z0, z1)
         X, Y, Z = (x0, x1), (y0, y1), (z0, z1)
         self.hexa([[[V(X[i], Y[j], Z[k]) for k in (0, 1)] for j in (0, 1)] for i in (0, 1)], slot, l, skip, rnd)
 
@@ -201,12 +206,43 @@ class Geo:
     # --- bryła budynku ---
     def mass(self, x0, x1, z0, z1, y0, y1, slot, solid=True, core=.35):
         """core = odsunięcie ciemnego rdzenia od frontu (głębsze niż najgłębsza wnęka)."""
+        k = len(self.lids)
         m = Mass(self, x0, x1, z0, z1, y0, y1, slot, core)
+        del self.lids[k:]              # ciemny rdzeń w środku
         self.faces += m.f.values()
         self.masses.append((x0, x1, y0, y1, z0, z1))
         if solid and y0 < 1.0:
             self.solid(x0, x1, z0, z1, y1)
+        elif y0 >= 1.0:
+            self.lid(x0, x1, y0, y1, z0, z1)
         return m
+
+    # --- kolizja dachu ---
+    def lid(self, x0, x1, y0, y1, z0, z1):
+        self.lids.append([min(x0, x1), max(x0, x1), y0, y1, min(z0, z1), max(z0, z1)])
+
+    def gable_solid(self, P, A0, A1, mid, half, eave, y, rise, th, k):
+        """Kolizja dachu dwuspadowego: jeden graniastosłup od okapu po kalenicę."""
+        o, ye = half + eave, y - k * eave
+        self.hulls.append([P(a, h, mid + b) for a in (A0, A1) for h, b in ((y + rise + th, 0), (ye + th, o), (ye, o), (ye, -o), (ye + th, -o))])
+
+    def roof(self):
+        """Kolizja dachu do katalogu: pudełka [x0,x1,y0,y1,z0,z1] i bryły wypukłe [x,y,z, x,y,z, ...].
+        Ściany z attyką kończą się na poziomie dachu, a attyka to osobne murki - inaczej stało się w powietrzu nad dachem."""
+        for x0, x1, z0, z1, y, par, t in self.decks:
+            for c in self.col + self.lids:
+                if c[0] < x0 + .1 and c[1] > x1 - .1 and c[4] < z0 + .1 and c[5] > z1 - .1 and y < c[3] <= y + par + .35 and c[2] < y - .5:
+                    c[3] = y
+            if par > .1:
+                h = y + par + .06
+                self.lids += [[x0, x1, y, h, z0, z0 + t], [x0, x1, y, h, z1 - t, z1], [x0, x0 + t, y, h, z0, z1], [x1 - t, x1, y, h, z0, z1]]
+        inside = lambda a, b: all(a[i] >= b[i] - .02 and a[i + 1] <= b[i + 1] + .02 for i in (0, 2, 4))
+        lids = []
+        for b in sorted(self.lids, key=lambda b: -(b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4])):
+            if min(b[1] - b[0], b[3] - b[2], b[5] - b[4]) > .02 and not any(inside(b, c) for c in self.col + lids):
+                lids.append(b)
+        return [[round(float(q), 2) for q in b] for b in lids] \
+            + [[round(float(q), 2) for p in h for q in p] for h in self.hulls]
 
     # --- dachy ---
     def gable(self, x0, x1, z0, z1, y, rise, axis="x", eave=.4, verge=.3, slot="tile", th=.16, gutter=True, soffit="trim"):
@@ -229,6 +265,7 @@ class Geo:
             if gutter:
                 self.beam(P(A0, ye + .06, be + s * .06), P(A1, ye + .06, be + s * .06), .12, "zinc", "b")
         self.ridge(P(A0, y + rise + th + .01, mid), P(A1, y + rise + th + .01, mid), slot)
+        self.gable_solid(P, A0, A1, mid, half, eave, y, rise, th, k)
         L = A1 - A0
         if slot in ("tile", "shingle") and L > 4:      # płotki śniegowe nad rynną
             for s in (-1, 1):
@@ -254,9 +291,12 @@ class Geo:
                 q = q[:3]
             self.poly(q, slot, V(*h))
             self.ridge(B[i], T[i], slot)
+        self.hulls.append([p - V(0, .16, 0) for p in B] + B + (T[:3:2] if np.linalg.norm(T[0] - T[1]) < 1e-6 or np.linalg.norm(T[1] - T[2]) < 1e-6 else T))
         if flat > 0:
             self.poly(T, "bitumen", V(0, 1, 0))
+        n = len(self.lids)
         self.box(X0, X1, y - .16, y, Z0, Z1, soffit, skip=("y1",))
+        del self.lids[n:]
         if gutter:
             for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
                 o = V(*[(0, 0, -.06), (.06, 0, 0), (0, 0, .06), (-.06, 0, 0)][a])
@@ -276,6 +316,7 @@ class Geo:
     def flat(self, x0, x1, z0, z1, y, par=.5, slot="plaster", cap="zinc", t=.25, top="bitumen", over=.05):
         """Dach płaski za attyką (ściany zewnętrzne sięgają y + par - robi je Mass)."""
         self.poly([V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1)], top, V(0, 1, 0))
+        self.decks.append((x0, x1, z0, z1, y, max(par, 0), t))
         if par <= 0:
             return
         for a, b, c, d, s in ((x0, x1, z0, z0 + t, "z1"), (x0, x1, z1 - t, z1, "z0"), (x0, x0 + t, z0, z1, "x1"), (x1 - t, x1, z0, z1, "x0")):
@@ -284,6 +325,7 @@ class Geo:
 
     # --- drobiazgi ---
     def chimney(self, x, z, y0, y1, w=.55, d=.42, slot="brick"):
+        self.lid(x - w / 2, x + w / 2, y0, y1 + .09, z - d / 2, z + d / 2)
         self.box(x - w / 2, x + w / 2, y0, y1, z - d / 2, z + d / 2, slot, skip=("y0",))
         self.box(x - w / 2 - .06, x + w / 2 + .06, y1, y1 + .09, z - d / 2 - .06, z + d / 2 + .06, "concrete")
         k = max(1, round(w / .5))
@@ -320,6 +362,7 @@ class Geo:
             self.beam(q - V(0, .1, 0), V(*wall) + V(0, .25, 0), .035, "metal_light")
 
     def hvac(self, x, z, y, w=1.6, d=1.1, h=1.0):
+        self.lid(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2)
         F.rooftop(self, Facade(self, V(x, y, z - d / 2), V(0, 0, -1), w, 0, h, "zinc"), Facade(self, V(x, y, z + d / 2), V(0, 0, 1), w, 0, h, "zinc"), x, z, y, w, d, h)
 
     def vent(self, x, z, y, h=.6, r=.14):
@@ -332,10 +375,12 @@ class Geo:
         F.lathe(self, (x, y + h + .10, z), (0, 1, 0), [(0, .01), (r * 1.7, 0), (r * 1.7, .015), (0, r * .9)], "zinc", 14)
 
     def skylight(self, x, z, y, w=1.2, d=1.2):
+        self.lid(x - w / 2, x + w / 2, y, y + .4, z - d / 2, z + d / 2)
         self.box(x - w / 2, x + w / 2, y, y + .25, z - d / 2, z + d / 2, "metal_light", "d")
         self.box(x - w / 2 + .06, x + w / 2 - .06, y + .25, y + .4, z - d / 2 + .06, z + d / 2 - .06, "glass_block", "d")
 
     def stairhead(self, x, z, y, w=2.6, d=2.4, h=2.4, slot="plaster"):
+        self.lid(x - w / 2, x + w / 2, y, y + h + .12, z - d / 2, z + d / 2)
         self.box(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2, slot)
         self.box(x - w / 2 - .1, x + w / 2 + .1, y + h, y + h + .12, z - d / 2 - .1, z + d / 2 + .1, "zinc")
         self.box(x - .45, x + .45, y + .1, y + 2.1, z - d / 2 - .03, z - d / 2, "metal_dark", "d")
@@ -348,6 +393,7 @@ class Geo:
         for a in range(4):
             p = [(math.cos(b * math.pi / 2 + .785) * r * .8, math.sin(b * math.pi / 2 + .785) * r * .8) for b in (a, a + 1)]
             self.beam((x + p[0][0], y + .2, z + p[0][1]), (x + p[1][0], y + 1.5, z + p[1][1]), .05, "metal_dark")
+        self.lid(x - r * .9, x + r * .9, y + 1.55, y + 1.9 + h, z - r * .9, z + r * .9)
         self.box(x - r, x + r, y + 1.55, y + 1.68, z - r, z + r, "wood_dark")
         self.cyl(x, z, y + 1.68, y + 1.68 + h, r, "wood", 14, cap=False)
         for q in (.15, .5, .85):
@@ -394,6 +440,7 @@ class Geo:
         for h in np.arange(y0 + 1.0, y1, 1.0):
             self.cyl(x, z, h, h + .05, r + .03, "metal_dark", 20, "d", cap=False)
         self.solid(x - r * .8, x + r * .8, z - r * .8, z + r * .8, y1)
+        self.hulls.append([V(x + math.cos(a) * r, h, z + math.sin(a) * r) for a in (math.tau * i / 8 for i in range(8)) for h in (y1 - .2, y1)] + [V(x, y1 + r * .55, z)])
 
     def steps(self, x, z, w, n, up=-1, slot="concrete", rise=.17, run=.3):
         """Schodki z ziemi do progu na wysokości n*rise; z = lico ściany, schodzą w stronę `up`."""

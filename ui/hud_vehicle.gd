@@ -200,5 +200,5 @@ class Dial extends Control:
 
 	## Napis ze środkiem w punkcie.
 	func _word(txt: String, center: Vector2, fs: int, col: Color) -> void:
-		var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string(_font, center + Vector2(-w * 0.5, (_font.get_ascent(fs) - _font.get_descent(fs)) * 0.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		var w: float = _font.get_string_size(Lang.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(_font, center + Vector2(-w * 0.5, (_font.get_ascent(fs) - _font.get_descent(fs)) * 0.5), Lang.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)

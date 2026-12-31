@@ -35,6 +35,16 @@ Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po praw
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,
 A/D skręt, Spacja ręczny, V kamera (zza auta / znad maski), Shift nitro, E wysiądź.
 
+### Język (`scripts/core/lang.gd`)
+- Ustawienia → Gra i obraz → Język: English / Polski (`Settings.language`, za pierwszym razem jak w systemie). Zmiana działa od razu, każdy gracz ma swój.
+- W kodzie, scenach, zapisie i sieci teksty są **po angielsku**. `Lang` to `Translation`, którego silnik pyta przy wyświetlaniu każdej kontrolki;
+  napisy rysowane ręcznie (`draw_string`, `get_string_size`) trzeba owinąć w `Lang.t(...)`.
+- Po polsku są interfejs, podpowiedzi i rozmowy. Plakaty, szyldy i wszystkie `Label3D` zostają po angielsku.
+- Słownik `assets/lang/pl.json` buduje `python tools/lang/lang.py pl` z mapy `tools/lang/en.json` i `tools/lang/pl_extra.json`. Nowy tekst: dopisz
+  `"angielski": "polski"` w `pl_extra.json` (`%s`, `%d` i `{nazwy}` działają) i zbuduj słownik. Braki zapisuje zmienna `LANG_MISS=plik`.
+- Długi tekst, w którym co chwilę zmienia się liczba, tłumacz po kawałku (jak F3: `Settings._in_parts`). Szukanie całości od nowa to nawet 40 ms na klatkę.
+- Sprawdzian: `godot --headless --path . res://tools/preview/lang_check.tscn`
+
 ### Ruch postaci (bezwładność)
 `Player._apply_horizontal_motion()`, parametry w grupie „Bezwładność” (`player.gd`) i „Szarpanie gracza” (`grabber.gd`).
 - Rozpęd do marszu ~0,15 s, hamowanie z marszu ~0,2 s. Z rozpędu sprintu przyczepność spada (`sprint_grip`):
@@ -214,6 +224,9 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
 - Czy przy wejściach do domów nie ma stopni do przeskakiwania: `tools/preview/house_step_check.tscn`. Podjazd dodaje `door_ramp` w `tools/buildings/missions.py`.
 - Czy ładunek przeżywa jazdę: `godot --headless --path . --fixed-fps 60 res://tools/preview/cargo_check.tscn` (uruchom po zmianach w kolizjach auta albo rzeczy).
 - Czy przez każde drzwi w domach ze zleceń da się wejść: `tools/preview/house_door_check.tscn` (uruchom po zmianie mebli, okien albo drzwi).
+- Czy na każdym dachu da się stanąć: `tools/preview/roof_check.tscn` (`-- nazwa` = jeden dom; `DZIURY=1` pokazuje, gdzie brakuje). Kształt dachu liczy generator domów
+  razem z modelem: `tools/buildings/build.py --katalog` (domy tła) i `missions.py --dachy [nazwa]` (domy ze zleceń, `house_roofs.gd`), a zakłada go `RoofShapes`.
+  Kolizji dachu nie dokładać do `Shell/Sciany`: z tych ścian liczą się zasłony (`Occluders`).
 - Czy miejska zieleń nie rośnie w środku domów ze zleceń: `tools/preview/house_green_check.tscn -- <pierwsze ziarno> <ile miast>` (uruchom po zmianie sadzenia albo wielkości domu).
 - Czy wczytywanie nie rozłącza kolegi (połączenie po IP): `tools/preview/net_silence_check.tscn -- host|join <port>`, dwa procesy naraz
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
@@ -719,6 +732,11 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 ## Wydajność
 - Ustawienia → **Limit klatek** (30/60/90/120/144/bez limitu, domyślnie 60). **F3** w grze: licznik FPS,
   liczba rysowanych obiektów, wywołań rysowania i trójkątów.
+  Dwie ostatnie linie (`SpeedMeter`) mówią, czy zwolnił sam komputer: prędkość procesora wobec najlepszej na nim, a przy karcie NVIDII jej
+  zegar, temperatura, pamięć zajęta przez wszystkie programy i powód zwolnienia. Gdy karta ma 400 z 2100 MHz, gra nie ma z tym nic wspólnego.
+  **F2 przy włączonym F3** (`SpeedReport`): ok. pół minuty pomiarów w miejscu, w którym się stoi. Wyłącza po kolei cienie, światła, miasto, meble itd. i mierzy,
+  ile karta oddaje; dzieli krok fizyki na gałęzie sceny; wypisuje, co się rusza przy lampach i ile karty zabierają inne programy (Windows).
+  Wynik trafia do schowka i do `user://speed_report.txt`. Tym zaczynaj szukanie spadków: liczby z cudzego komputera mówią mało.
 - Cel: 60 FPS w 1080p na laptopie z i5 12. gen. i RTX 3050. `DynamicResolution` mierzy czas karty i zmienia rozdzielczość 3D w 5 stopniach
   (w dół od razu, w górę po 6 s zapasu). **Jakość grafiki** (Ustawienia): Automatyczna schodzi z efektów, gdy to nie wystarcza.
 - **Shader z `TIME` w `vertex()` = obiekt ruchomy**: każda lampa z cieniem w pobliżu rysuje wtedy mapę cieni od nowa co klatkę. Wnętrza mają
@@ -726,6 +744,10 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Rzeczy, które się ruszają** (postacie, auta, rzeczy w rękach i na pace), same nie rzucają cienia - robi to ich niewidoczna kopia
   na osobnej warstwie (`LampGate.split`, wołane z `LampGate.mark` / `mark_car`). Lampa widzi tę warstwę tylko wtedy, gdy jest jedną z dwóch
   najjaśniejszych przy tej postaci. Nowa postać albo nowe auto: na końcu budowy zawołać `mark` / `mark_car`.
+  Postać na innym piętrze liczy się tylko wtedy, gdy kamera naprawdę ją widzi (`LampGate.STOREY`): w kasynie krupierzy z parteru odświeżali
+  lampy w salonie nad nimi. Wynik promieni postać-lampa jest pamiętany, dopóki postać stoi (`_sees`).
+- **Ulica, gdy gracze są w budynku**: niewidoczny przechodzień liczy się co trzeci krok fizyki (`Pedestrian.paced_tick`), a wymiana bliskich
+  przechodniów i aut na nowych stoi, dopóki wszyscy są pod dachem (`TrafficManager.all_inside`).
 - **Cienie domów ze zleceń**: skorupa, zabudowa i rekwizyty (`StaticProp`) dają jedną wspólną bryłę cienia na piętro (`RenderTuning.weld_shades`),
   bo każda lampa rysuje je sześć razy. Rekwizyt, który ma się ruszać albo znikać, nie może być `StaticProp`: jego cień zostałby na miejscu.
 - **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.
@@ -747,6 +769,14 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   drzewa: pole w atlasie (`tree_impostors.tscn`, `far_trees.py`) i wpis w `CityEdge.PHOTOS`; bez niego z daleka zostaje model.
 - **Rzecz, która leży**, wysyła pozycję raz na sekundę, a nie 30 razy (`Grabbable._pace`). Pełna kolejka Steama (512 KB) to ok. 2 s
   opóźnienia wszystkiego, więc nic nie może nadawać bez przerwy „na zapas”. Na Steamie `unreliable_ordered` działa jak `reliable`.
+- **Nic nowego na karcie w trakcie gry**: `Shape3D.get_debug_mesh()`, `surface_get_arrays()` i `get_image()` zakładają albo czytają bufory karty. Przy zapchanej
+  pamięci jedno takie wywołanie zatrzymywało grę na 25 ms przy każdym nowym aucie. Wymiary kolizji daje `WorldGenerator.shape_box`.
+- **Rzeczy na kupce** usypia razem `Grabbable._doze` (grupa `THINGS`, także sprzęt i piłki), a na pace bus (`Van._parked`). Auto i to, co leży
+  tuż przy nim, zasypia w tej samej chwili (`Grabbable.doze_with`), inaczej budzą się nawzajem bez końca. Jedna drżąca budzi lampy w całej Siedzibie (40 zamiast 80 FPS). F2 wypisuje, co nie śpi i dlaczego (`not asleep`).
+- **Słownik z typem węzła** (`Dictionary[Grabbable, ...]`) nie wykreśli przez `erase()` usuniętego już węzła, tylko zgłosi błąd. Wykreślać w `_exit_tree`.
+- **Pamięć karty**: obrazek do 3D importuj jako VRAM Compressed z High Quality i mipmapami (normalna: Normal Map = Enable). Arkusz 4096 x 4096
+  bez kompresji to 64 MB, a cała gra ma się zmieścić na karcie 4 GB razem z edytorem. Bufor sond odbić jest na 10 (`reflection_count`, gra używa 9; domyślne
+  64 zabierało 480 MB). Pilnuje tego `vram_check.tscn`.
 - Lampy i sklejanie działają tylko z obrazem; test bez okna włącza je zmienną `CIENIE=1`.
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami

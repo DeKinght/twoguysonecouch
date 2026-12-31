@@ -1047,7 +1047,7 @@ def galeria():
     g.decal_on(n, 6.45, 4.70, 2.9, 2.9, 0, 0, .03, "galeria"); g.decal_on(n, -6.6, 5.0, 3.2, 3.2, 11, 0, .03, "galeria")
     g.flat(x0, x1, z0, z1, H, .4, "white", "metal_light")
     for x in (-3.2, 1.4):                                                # świetliki piłokształtne
-        g.box(x - 1.5, x + 1.5, H, H + .9, .2, 2.6, "metal_light")
+        g.box(x - 1.5, x + 1.5, H, H + .9, .2, 2.6, "metal_light"); g.lid(x - 1.5, x + 1.5, H, H + .9, .2, 2.6)
         g.poly([V(x - 1.4, H + .1, .19), V(x + 1.4, H + .1, .19), V(x + 1.4, H + .8, .19), V(x - 1.4, H + .8, .19)], "glass", V(0, 0, -1), rnd=.8)
     g.hvac(6.4, 2.2, H, 1.6, 1.2, 1.1); g.hvac(-6.8, 2.2, H, 1.6, 1.2, 1.1)
     gallery_inside(g, x0, x1, z0, z1, y, c)

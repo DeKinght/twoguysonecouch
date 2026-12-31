@@ -18,11 +18,41 @@ func _run() -> void:
 	reparent(get_tree().root)
 	get_tree().current_scene = null
 	get_window().size = Vector2i(1920, 1080)
+	_speed()
 	await _phone()
 	_dares()
 	await _guide()
 	print("KONIEC, błędów: %d" % bad)
 	get_tree().quit(bad)
+
+
+## F3 i test F2: zdania o karcie z tego, co podają nvidia-smi i Windows.
+func _speed() -> void:
+	var calm: String = SpeedMeter.card_text("1747, 2100, 63, 24.4, 2300, 4096, 0x0000000000000000")
+	var full: String = SpeedMeter.card_text("1747, 2100, 63, 24.4, 3850, 4096, 0x0000000000000000")
+	_ok(calm.contains("2.2 of 4.0 GB") and not calm.contains("FULL") and full.contains("CARD MEMORY IS FULL"), "F3 ostrzega, gdy pamięć karty jest pełna")
+	var windows: String = "G|10\nG|20\nE|pid_10_luid_0x0_0xAA_phys_0_eng_0_engtype_3D|50\r\nE|pid_10_luid_0x0_0xAA_phys_0_eng_3_engtype_Copy|5\n" \
+			+ "E|pid_20_luid_0x0_0xAA_phys_0_eng_0_engtype_3D|30\nE|pid_7_luid_0x0_0xBB_phys_0_eng_0_engtype_3D|9\n" \
+			+ "M|pid_10_luid_0x0_0xAA_phys_0|2147483648|104857600\nM|pid_10_luid_0x0_0xBB_phys_0|1048576|0\nM|pid_20_luid_0x0_0xAA_phys_0|1073741824|0"
+	var rows: PackedStringArray = SpeedReport.programs_text([windows], 10)
+	_ok(rows.size() == 5 and rows[2].contains("50%") and rows[2].contains("2048 MB") and rows[2].contains("100 MB") and rows[3].contains("30%")
+			and rows[3].contains("1024 MB") and rows[4].contains("  0%"), "F2 rozdziela kartę na grę, edytor i resztę")
+	_ok(SpeedReport.ram_text({"physical": 17179869184, "available": 1610612736}, 2147483648) == "computer memory 16.0 GB, free 1.5 GB, this game about 2.0 GB",
+			"F2 podaje zwykłą pamięć")
+	_ok(Settings.beyond_screen(0, 60.0) and Settings.beyond_screen(144, 60.0) and not Settings.beyond_screen(60, 59.94) and not Settings.beyond_screen(30, 60.0)
+			and not Settings.beyond_screen(144, 144.0) and not Settings.beyond_screen(120, -1.0) and Settings.beyond_screen(0, -1.0), "limit FPS ponad ekran wyłącza czekanie na ekran")
+	Lang.use("pl")                                 # F3 po polsku: przetłumaczone i nie zjada klatki
+	var f3: String = "FPS: %d   (17.2 ms, worst 27 ms)   limit: 60 FPS\nCPU: scripts 8.7 ms (drawing 2.7), physics 7.2 ms   GPU: 17.0 ms   3D resolution: 60%%   quality: low (auto)\n" \
+			+ "Card now: %d of 2100 MHz, 63°C, 24 W, memory of all programs 3.8 of 4.0 GB\n" + (load("res://scripts/core/settings.gd") as GDScript).get_script_constant_map()["TEST_HINT"]
+	Settings._in_parts(f3 % [1, 1])
+	var from: int = Time.get_ticks_usec()
+	for i in 50:
+		Settings._in_parts(f3 % [20 + i, 1700 + i])
+	var each: float = (Time.get_ticks_usec() - from) / 50000.0
+	var polish: String = Settings._in_parts(f3 % [17, 1747])
+	Lang.use("en")
+	_ok(each < 5.0 and polish.contains("najgorsza 27 ms") and polish.contains("rozdzielczość 3D: 60%   jakość: niska (auto)") and polish.contains("Karta teraz: 1747 z 2100 MHz")
+			and polish.contains("F2: test prędkości"), "F3 po polsku: %.2f ms na odświeżenie\n%s" % [each, polish])
 
 
 func _phone() -> void:
@@ -161,7 +191,8 @@ func _guide() -> void:
 	await _frames(30)
 	var report: JobReport = pause._report
 	_ok(report._job.visible and report._count.text == "%d of %d" % [session.delivered_count, session.total_count] and report._crew.get_child_count() == Net.names.size(),
-			"stan roboty: „%s”, %s, wypłata %s" % [report._name.text, report._count.text, report._pay.text])
+			"stan roboty: „%s”, %s (w zleceniu %d z %d), wypłata %s, ekipa %d z %d" % [report._name.text, report._count.text, session.delivered_count, session.total_count,
+			report._pay.text, report._crew.get_child_count(), Net.names.size()])
 	pause.close()
 	Company.jobs_done = 1
 	await _frames(60)
@@ -201,10 +232,9 @@ func _expect(guide: HudGuide, no: int, what: String) -> void:
 
 
 func _until(what: Callable, limit: float) -> void:
-	var t: float = 0.0
-	while t < limit and not what.call():
+	var end: int = Time.get_ticks_msec() + int(limit * 1000.0)      # zegar, nie klatki: przy --fixed-fps lecą szybciej, niż wczytuje się poziom
+	while Time.get_ticks_msec() < end and not what.call():
 		await get_tree().process_frame
-		t += 1.0 / 60.0
 
 
 func _frames(n: int) -> void:

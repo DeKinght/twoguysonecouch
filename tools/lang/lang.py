@@ -3,7 +3,9 @@ klucz "plik.gd::polski tekst" działa tylko w tym pliku. Polska wersja zostaje w
   python tools/lang/lang.py dump <plik.gd> [od] [ile]   - nieprzetłumaczone teksty z numerami
   python tools/lang/lang.py add <plik.gd> < linie       - "numer|tekst angielski", sprawdza {zmienne} i %s
   python tools/lang/lang.py apply                       - wstawia tłumaczenia do kodu
-  python tools/lang/lang.py left                        - co zostało"""
+  python tools/lang/lang.py left                        - co zostało
+  python tools/lang/lang.py pl                          - buduje polski słownik gry: assets/lang/pl.json (z mapy i pl_extra.json);
+                                                          uruchom po każdej zmianie mapy. Nowy tekst: {"angielski": "polski"} w pl_extra.json"""
 import collections
 import glob
 import json
@@ -164,6 +166,126 @@ def swap_data(en):
     return n
 
 
+def raw(s):
+    """Napis z kodu -> taki, jaki widzi gracz."""
+    return s.replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\")
+
+
+MARK = re.compile(r"\$?(?:%[-+0-9.]*[a-zA-Z]|\{[A-Za-z_0-9]+\})(?: zł)?|%%")
+NUM = "([-−+]?(?:[\ue100-\ue1ff]|\\$?\\d[\\d,.]*))"
+
+
+def template(en, pl):
+    """[wyrażenie na angielski tekst, polski z {0}, {1}..., najdłuższy stały kawałek, ile liter jest stałych]"""
+    en, pl = en.replace("%%", "\uf000"), pl.replace("%%", "\uf000")
+    rx, names, lits, at = "", [], [], 0
+    for m in MARK.finditer(en):
+        lits.append(en[at:m.start()])
+        rx += re.escape(lits[-1])
+        t = m.group(0).lstrip("$").replace(" zł", "")
+        names.append(t)
+        if t[0] == "{":
+            rx += "([^!?\\n]{0,70}?)" if t in ("{name}", "{firma}", "{rival}", "{kto}") else "([^.!?\\n]{0,90}?)"
+        else:
+            rx += NUM if t[-1] in "dfi" else "(.*?)"
+        at = m.end()
+    lits.append(en[at:])
+    rx += re.escape(lits[-1])
+    used, out, at = set(), "", 0
+    for m in MARK.finditer(pl):
+        t = m.group(0).lstrip("$").replace(" zł", "")
+        zl = " zł" if m.group(0).endswith(" zł") else ""
+        if t[0] == "{":
+            k = next((i for i, n in enumerate(names) if n == t), None)
+            if k is None:
+                k = next((i for i, n in enumerate(names) if n.lower() == t.lower() or n.startswith("{n_") and t == "{n}"), None)
+        else:
+            k = next((i for i in range(len(names)) if i not in used and names[i][0] == "%"), None)
+        if k is None:
+            return None
+        used.add(k)
+        money = re.findall(MARK, en)[k].startswith("$")
+        mark = "{m%d}" % k if names[k] == "{n_throw}" else "{%d}" % k
+        if t[0] == "{" and t[1].isupper():
+            mark = "{C%d}" % k
+        out += pl[at:m.start()] + mark + ("" if money else zl)
+        at = m.end()
+    out += pl[at:]
+    lits = [x.replace("\uf000", "%") for x in lits]
+    return ["^" + rx.replace("\uf000", "%") + "$", out.replace("\uf000", "%"), max(lits, key=len), sum(len(re.findall(r"\w", x)) for x in lits)]
+
+
+def build_pl():
+    extra = load("tools/lang/pl_extra.json")
+    voc = extra.pop("@vocative")
+    pairs = {}
+    for k, v in load(MAP).items():
+        only = ".gd::" in k
+        k = k.split("::", 1)[1] if only else k
+        en, pl = raw(v), raw(k)
+        if en not in pairs or (not only and pairs[en][1]):
+            pairs[en] = (pl, only)
+    pairs = {k: v[0] for k, v in pairs.items()}
+    # "Vehicles (engines, horns)" panel ustawień rozcina na nazwę i dopisek
+    for _, _, _, s in strings(open("scripts/core/settings.gd", encoding="utf8").read()):
+        a, b = re.match(r"^(.+?) \((.+)\)$", s), re.match(r"^(.+?) \((.+)\)$", pairs.get(s, ""))
+        if a and b:
+            for i in (1, 2):
+                pairs.setdefault(a.group(i), b.group(i))
+    # napis rozbity w kodzie na kawałki ("..." + "...") gracz widzi jako jeden
+    for p in files():
+        src = open(p, encoding="utf8").read()
+        run, base = [], os.path.basename(p)
+        for a, b, _, s in strings(src) + [(len(src), len(src), 0, "")]:
+            if run and not re.fullmatch(r"[\s\\+(]*\+[\s\\(]*", src[run[-1][1]:a]):
+                if len(run) > 1:
+                    pl = [pairs.get(raw(x[2])) for x in run]
+                    if None not in pl:
+                        pairs.setdefault("".join(raw(x[2]) for x in run), "".join(pl))
+                run = []
+            run.append((a, b, s))
+    for en, pl in list(pairs.items()):
+        if en != en.strip() and en.strip():
+            pairs.setdefault(en.strip(), pl.strip())
+    pairs.update(extra)
+    exact, temps, bad = {}, [], []
+    for en, pl in pairs.items():
+        if not re.search(r"\w", en):
+            continue
+        if MARK.search(en) and not (set(MARK.findall(en)) == {"%%"}):
+            forms = [en]
+            if "{rzecz}" in en or "{item}" in en:
+                forms = [re.sub(r"\b([Aa]) (\{(?:rzecz|item)\})", lambda m: m.group(1) + "\uf001 " + m.group(2), en)]
+            if "{rzecz}" in en:                        # kwestia konkurencji bez nazwy rzeczy (RivalLines.pick)
+                forms.append(None)
+            for f in forms:
+                if f is None:
+                    e = re.sub(r"\b(the|that|a|our) \{rzecz\}", "that", en)
+                    e = re.sub(r"\b(The|That|A|Our) \{rzecz\}", "That", e).replace("{rzecz}", "that")
+                    p = pl.replace("{rzecz}", "to")
+                    if not MARK.search(e):
+                        exact[e[:1].upper() + e[1:]] = p[:1].upper() + p[1:]
+                        continue
+                    t = template(e, p)
+                else:
+                    t = template(f, pl)
+                if t is None:
+                    bad.append((en, pl))
+                    continue
+                t[0], t[2] = t[0].replace("\uf001", "n?"), max(t[2].split("\uf001"), key=len)
+                if t[3] >= 2:
+                    temps.append(t)
+        else:
+            exact[en.replace("%%", "%")] = pl.replace("%%", "%")
+    temps.sort(key=lambda t: -t[3])
+    os.makedirs("assets/lang", exist_ok=True)
+    json.dump({"exact": exact, "templates": temps, "vocative": voc}, open("assets/lang/pl.json", "w", encoding="utf8"),
+              ensure_ascii=False, indent=0, sort_keys=False)
+    print("teksty", len(exact), "wzory", len(temps), "bez pary", len(bad))
+    for b in bad:
+        print("  ", b)
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "dump":
@@ -195,6 +317,8 @@ if __name__ == "__main__":
         en = load(MAP)
         total = sum(swap(p, en) for p in (sys.argv[2:] or files()))
         print("wstawione", total, "sceny", swap_data(en) if len(sys.argv) == 2 else 0)
+    elif what == "pl":
+        build_pl()
     elif what == "left":
         c = collections.Counter({p: len(todo(p)) for p in files()})
         print(sum(c.values()))

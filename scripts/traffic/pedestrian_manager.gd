@@ -68,7 +68,7 @@ var _rng := RandomNumberGenerator.new()
 var _next_id: int = 1
 var _peers: Array[int] = []
 var _snap_timer: float = 0.0
-var _vis_timer: float = 0.0
+var _vis_timer: float = 0.12   ## nie w tym samym kroku fizyki, co widoczność aut
 var _spawn_timer: float = 0.0
 var _push_last: Dictionary = {}    ## id pieszego -> czas ostatniego zgłoszenia (gracz)
 var _chain_last: Dictionary = {}   ## [kto, w kogo, rodzaj] -> czas ostatniego zderzenia (przewracanie łańcuchowe)
@@ -188,7 +188,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_build_grid()
 	for ped: Pedestrian in peds.values():
-		ped.host_tick(delta)
+		ped.paced_tick(delta)
 	_chain_hits()
 	thief.host_tick(delta)
 	social.host_tick(delta)
@@ -445,7 +445,7 @@ func _update_visibility(dt: float) -> void:
 			ped.unseen = 0.0
 			continue
 		ped.unseen += dt
-		if (ped.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or ped.unseen > UNSEEN_MAX:
+		if (ped.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or (ped.unseen > UNSEEN_MAX and not traffic.all_inside):
 			_despawn(id)
 	# Mniejszy limit (ustawienia) - znikają niewidoczni.
 	var limit: int = _limit()

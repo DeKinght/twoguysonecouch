@@ -2968,10 +2968,12 @@ static func slur(line: String, rng: RandomNumberGenerator) -> String:
 		var clean: String = words[at].rstrip(",.!?")
 		if clean == words[at]:
 			words[at] += "... hic!"
-	return " ".join(words)
+	return Lang.SLUR + " ".join(words)
 
 
 static func _capital(s: String) -> String:
+	if s.left(1) in [Lang.HER, Lang.TO_HER, Lang.SLUR]:        # niewidoczny znak dla tłumacza
+		return s.left(1) + _capital(s.substr(1))
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
@@ -2992,6 +2994,6 @@ static func lower_name(item: String) -> String:
 	return " ".join(out)
 
 
-## Formy żeńskie wspólnych kwestii: po angielsku zdania brzmią tak samo, więc nic się nie zmienia (zostaje dla innych języków).
+## Wspólna kwestia w ustach kobiety: po angielsku brzmi tak samo, a niewidoczny znak mówi tłumaczowi (Lang), że po polsku ma być w formie żeńskiej.
 static func feminine(line: String) -> String:
-	return line
+	return line if line == "" or line.begins_with(Lang.HER) else Lang.HER + line

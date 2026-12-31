@@ -175,13 +175,13 @@ class Photo extends Control:
 		draw_texture_rect(RenderBox.texture("tasma"), Rect2(-92.0, print.position.y - 36.0, 184.0, 72.0), false)
 		var font: Font = BossNote.hand_font()
 		var px: int = 78
-		var words: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var words: float = font.get_string_size(Lang.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		while words > w - 40.0 and px > 30:
 			px -= 2
-			words = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			words = font.get_string_size(Lang.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var y: float = print.end.y - FOOT * 0.5
 		draw_texture_rect(RenderBox.texture("zakreslacz"), Rect2(-words * 0.5 - 26.0, y + 2.0, words + 52.0, 34.0), false, Color(1, 1, 1, 0.85))
-		draw_string(font, Vector2(-words * 0.5, y + px * 0.27), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
+		draw_string(font, Vector2(-words * 0.5, y + px * 0.27), Lang.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, px, INK)
 
 
 ## Pasek postępu: dostawczak rozwija miarkę w rowku, aż dojedzie do domu klienta.

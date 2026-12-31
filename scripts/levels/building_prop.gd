@@ -43,3 +43,4 @@ func _rebuild() -> void:
 		shape.shape = box
 		shape.position = Vector3((c[0] + c[1]) * 0.5, (c[2] + c[3]) * 0.5, (c[4] + c[5]) * 0.5)
 		add_child(shape)
+	RoofShapes.add(self, building, BuildingCatalog.DATA[building]["roof"])

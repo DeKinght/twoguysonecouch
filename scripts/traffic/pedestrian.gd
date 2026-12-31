@@ -674,6 +674,22 @@ func _lie(dt: float) -> bool:
 	return true
 
 
+const UNSEEN_STEPS: int = 3
+var _owed: float = 0.0   ## czas, którego jeszcze nie przeszedł [s]
+
+
+## Kto spokojnie idzie tam, gdzie nie patrzy żaden z graczy, liczy się co trzeci krok fizyki, za to dłuższym krokiem. Gdy gracz jest
+## w budynku, dotyczy to prawie wszystkich. Przejście przez jezdnię, ucieczka, dojście do celu i niesienie rzeczy zawsze co krok.
+func paced_tick(dt: float) -> void:
+	_owed += dt
+	if unseen > 0.0 and (state == WALK or state == IDLE) and not (persistent or has_goal or _flee or _hurry_t > 0.0 or is_carrying() or rest_on != null) \
+			and (Engine.get_physics_frames() + id) % UNSEEN_STEPS != 0:
+		return
+	var all: float = _owed
+	_owed = 0.0
+	host_tick(all)
+
+
 func host_tick(dt: float) -> void:
 	if _lie(dt):
 		return

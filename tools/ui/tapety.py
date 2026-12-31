@@ -1,4 +1,4 @@
-"""Tapety pulpitu bez modeli 3D: kartony (wzorek z rzeczy do przewiezienia) i klasyczna (Kanapa 98).
+"""Tapety pulpitu bez modeli 3D: kartony (wzorek z rzeczy do przewiezienia) i klasyczna (Couch 98).
 python tools/ui/tapety.py      potrzebne: pillow. Reszta tapet: tools/preview/desktop_art.gd
 """
 import os
@@ -52,7 +52,7 @@ def klasyczna():
                 r = (cx - 9 * n + x * n, cy - 44 + y * n)
                 d.rectangle((*r, r[0] + n - 1, r[1] + n - 1), fill=col[c])
     for dx, c in ((2, (0, 70, 70)), (0, (255, 246, 226))):
-        d.text((cx + dx, cy + 22 + dx), "Kanapa 98", font=font, fill=c, anchor="mt")
+        d.text((cx + dx, cy + 22 + dx), "Couch 98", font=font, fill=c, anchor="mt")
     small.resize((W, H), Image.NEAREST).save(f"{OUT}/klasyczna.webp", quality=95)
 
 

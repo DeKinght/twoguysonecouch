@@ -109,6 +109,9 @@ var save_slot: int = 0
 ## Najwyższa ranga, jaką miała którakolwiek firma tego gracza - następna dochodzi do niej szybciej (Company, "stare znajomości").
 var best_rank: int = 1
 
+## Język napisów (Lang.LANGS). Każdy gracz w ekipie ma swój; za pierwszym razem taki, jak w systemie.
+var language: String = Lang.LANGS[0]
+
 ## Otwarte menu pauzy - gracz nie steruje postacią.
 var menu_open: bool = false
 
@@ -121,12 +124,18 @@ func _ready() -> void:
 		var action: String = entry[0]
 		_defaults[action] = InputMap.action_get_events(action).duplicate()
 	_make_buses()
+	language = Lang.system()
 	_load()
+	Lang.use(language)
 	_apply_volume()
 	get_tree().node_added.connect(_on_node_added)
 	_apply_fps()
 	_apply_edges()
 	_build_perf_overlay()
+
+
+func _exit_tree() -> void:
+	Lang.close()
 
 
 ## Czy sterowanie postacią jest zablokowane (menu pauzy, ekran podsumowania albo wczytywanie).
@@ -172,6 +181,8 @@ func _make_buses() -> void:
 ## Każdy nowy odtwarzacz dźwięku trafia do swojej grupy (strumień bywa ustawiany zaraz po
 ## dodaniu do drzewa - dlatego sprawdzamy klatkę później). Ręcznie ustawiona szyna zostaje.
 func _on_node_added(node: Node) -> void:
+	if node is Label3D:
+		node.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # szyldy i tablice w świecie gry, jak plakaty, zostają po angielsku
 	if node is AudioStreamPlayer or node is AudioStreamPlayer3D or node is AudioStreamPlayer2D:
 		_assign_bus_id.call_deferred(node.get_instance_id())  # do końca klatki węzeł może zniknąć
 
@@ -233,8 +244,29 @@ func _apply_fps() -> void:
 	# Ekran o tej samej częstotliwości co limit: pilnuje jej synchronizacja pionowa. Dwa ograniczniki naraz rozjeżdżają się
 	# o ułamki milisekund i co jakiś czas gubią klatkę.
 	var screen: float = DisplayServer.screen_get_refresh_rate()
-	var synced: bool = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED and screen > 0.0 and absf(screen - max_fps) < 2.5
+	var free: bool = beyond_screen(max_fps, screen)
+	var waits: bool = DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED
+	if free and waits:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_MAILBOX)     # nie czeka na ekran i nie rwie obrazu
+		_check_free.call_deferred()
+	elif not free and not waits:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	var synced: bool = not free and screen > 0.0 and absf(screen - max_fps) < 2.5
 	Engine.max_fps = 0 if synced else max_fps
+
+
+## Limit wyższy niż częstotliwość ekranu (albo żaden) działa tylko bez synchronizacji pionowej: ta trzyma grę na częstotliwości ekranu,
+## więc na 60 Hz "No limit" dawało 60 FPS.
+static func beyond_screen(limit: int, screen: float) -> bool:
+	return limit == 0 or screen > 0.0 and limit > screen + 2.5
+
+
+## Karta bez trybu MAILBOX sama wraca do czekania na ekran (po założeniu buforów okna, stąd dwie klatki).
+func _check_free() -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if beyond_screen(max_fps, DisplayServer.screen_get_refresh_rate()) and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED:
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 
 
 ## Jakość grafiki: 0 automatyczna, 1 niska, 2 średnia, 3 wysoka. Automatyczna zaczyna od wysokiej i schodzi niżej, gdy karta mimo
@@ -243,7 +275,7 @@ const QUALITY_NAMES: Array[String] = ["Automatic", "Low", "Medium", "High"]
 var quality: int = 0
 var _auto_quality: int = 3
 ## Raz obniżona jakość automatyczna zostaje na stałe. Po dużym przyspieszeniu gry ten numer rośnie i każdy zaczyna znów od wysokiej.
-const AUTO_QUALITY_REV: int = 1
+const AUTO_QUALITY_REV: int = 2
 
 
 func quality_level() -> int:
@@ -329,6 +361,13 @@ func set_voice_sense(value: float) -> void:
 	changed.emit()
 
 
+func set_language(code: String) -> void:
+	language = code if code in Lang.LANGS else Lang.LANGS[0]
+	Lang.use(language)
+	_save()
+	changed.emit()
+
+
 func set_notebook_skin(value: int) -> void:
 	notebook_skin = clampi(value, 0, NOTEBOOK_NAMES.size() - 1)
 	_save()
@@ -358,6 +397,9 @@ func fps_text(value: int) -> String:
 
 var _perf_layer: CanvasLayer
 var _perf_label: Label
+const Meter := preload("res://scripts/core/speed_meter.gd")      ## wprost z pliku: po pobraniu zmian edytor może jeszcze nie znać nowej klasy
+var _meter: Meter
+var _best_loop: float = 0.0             ## SpeedMeter.best_ms z tego komputera (w wersji z edytora i wydanej silnik ma inną prędkość, patrz _loop_key)
 
 
 func _build_perf_overlay() -> void:
@@ -365,6 +407,13 @@ func _build_perf_overlay() -> void:
 	_perf_layer.layer = 100
 	_perf_layer.visible = false
 	add_child(_perf_layer)
+	_meter = Meter.new()
+	_meter.name = "SpeedMeter"
+	_meter.best_ms = _best_loop
+	_meter.best_changed.connect(func(ms: float) -> void:
+		_best_loop = ms
+		_save())
+	add_child(_meter)
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0, 0, 0, 0.6)
@@ -377,6 +426,7 @@ func _build_perf_overlay() -> void:
 	_perf_label = Label.new()
 	_perf_label.add_theme_font_size_override("font_size", 16)
 	_perf_label.add_theme_color_override("font_color", Color(0.85, 1.0, 0.85))
+	_perf_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # patrz _in_parts
 	panel.add_child(_perf_label)
 
 
@@ -384,6 +434,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode == KEY_F3:
 		_perf_layer.visible = not _perf_layer.visible
+		_meter.watching = _perf_layer.visible
+	elif key != null and key.pressed and not key.echo and key.keycode == KEY_F2 and _perf_layer.visible and not has_node("SpeedReport"):
+		_start_speed_test()
+
+
+const TEST_HINT: String = "F2: speed test (30 s, the result goes to the clipboard)"
+var _test_text: String = TEST_HINT
+
+
+## Skrypt wczytany dopiero tutaj: zna pół gry, a Settings wstaje przed nią.
+func _start_speed_test() -> void:
+	var test: Node = (load("res://scripts/core/speed_report.gd") as GDScript).new()
+	test.name = "SpeedReport"
+	test.connect(&"said", func(text: String) -> void: _test_text = text)
+	test.connect(&"done", test.queue_free)
+	add_child(test)
 
 
 ## Licznik F3: kompilacje shaderów w ostatniej sekundzie i najgorsza klatka z ostatniej sekundy.
@@ -392,6 +458,8 @@ var _perf_compiled: int = 0
 var _perf_compiled_last: int = -1
 var _perf_worst: float = 0.0
 var _perf_worst_shown: float = 0.0
+const PERF_EVERY: float = 0.2           ## co tyle nowe liczby [s]; co klatkę i tak nie da się ich przeczytać
+var _perf_next: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -407,24 +475,37 @@ func _process(delta: float) -> void:
 		_perf_worst_shown = _perf_worst
 		_perf_worst = 0.0
 		_perf_timer = 0.0
+	_perf_next -= delta
+	if _perf_next > 0.0:
+		return
+	_perf_next = PERF_EVERY
 	var fps: float = Engine.get_frames_per_second()
 	var vp: RID = get_viewport().get_viewport_rid()
 	var scene: Node = get_tree().current_scene
 	var dyn := scene.get_node_or_null("DynamicResolution") as DynamicResolution if scene != null else null
-	_perf_label.text = ("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
-		"CPU: scripts %.1f ms, physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
-		"Objects: %d   Draw calls: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
-		"Shader compiles: %d/s\n%s") % [
+	_perf_label.text = _in_parts(("FPS: %d   (%.1f ms, worst %.0f ms)   limit: %s\n" +
+		"CPU: scripts %.1f ms (drawing %.1f), physics %.1f ms   GPU: %.1f ms   3D resolution: %d%%   quality: %s\n" +
+		"Objects: %d   Draw calls: %d   Moving bodies: %d   Contact pairs: %d\nTriangles: %.0fk   Video memory: %d MB\n" +
+		"Shader compiles: %d/s\n%s\n%s\n%s") % [
 		fps, 1000.0 / maxf(fps, 1.0), _perf_worst_shown * 1000.0, fps_text(max_fps),
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
 		roundi((dyn.scale if dyn != null else 1.0) * 100.0), QUALITY_NAMES[quality_level()].to_lower() + (" (auto)" if quality == 0 else ""),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS), Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		_perf_compiled, _hardware_text()]
+		_perf_compiled, _hardware_text(), _meter.text(), _test_text])
+
+
+## Tekst w języku gracza, tłumaczony po kawałku. Cały naraz szukał się w słowniku od nowa przy każdej zmianie liczby (40 ms na klatkę),
+## a kawałek o tym samym kształcie Lang pamięta.
+static func _in_parts(text: String) -> String:
+	return "\n".join(Array(text.split("\n")).map(func(line: String) -> String:
+		return "   ".join(Array(line.split("   ")).map(Lang.t))))
 
 
 ## Na czym gra faktycznie działa: laptop na baterii potrafi przełączyć się z karty RTX
@@ -544,6 +625,10 @@ func _clean(ev: InputEvent) -> InputEvent:
 
 # --- Zapis / odczyt ---------------------------------------------------------------------
 
+static func _loop_key() -> String:
+	return "cpu_loop_debug" if OS.is_debug_build() else "cpu_loop"
+
+
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
@@ -559,8 +644,11 @@ func _save() -> void:
 	cfg.set_value("video", "edges", edges)
 	cfg.set_value("video", "auto_quality", _auto_quality)
 	cfg.set_value("video", "auto_quality_rev", AUTO_QUALITY_REV)
+	if _best_loop > 0.0:
+		cfg.set_value("video", _loop_key(), _best_loop)
 	cfg.set_value("game", "traffic_level", traffic_level)
 	cfg.set_value("game", "notebook_skin", notebook_skin)
+	cfg.set_value("game", "language", language)
 	cfg.set_value("player", "look", look)
 	cfg.set_value("player", "save_slot", save_slot)
 	cfg.set_value("player", "best_rank", best_rank)
@@ -591,10 +679,13 @@ func _load() -> void:
 	quality = clampi(int(cfg.get_value("video", "quality", 0)), 0, QUALITY_NAMES.size() - 1)
 	edges = clampi(int(cfg.get_value("video", "edges", 1)), 0, EDGE_NAMES.size() - 1)
 	_auto_quality = clampi(int(cfg.get_value("video", "auto_quality", 3)), 1, 3) if int(cfg.get_value("video", "auto_quality_rev", 0)) >= AUTO_QUALITY_REV else 3
+	_best_loop = maxf(float(cfg.get_value("video", _loop_key(), 0.0)), 0.0)
 	var fps: int = int(cfg.get_value("video", "max_fps", 60))
 	max_fps = fps if fps in FPS_OPTIONS else 60
 	traffic_level = clampi(int(cfg.get_value("game", "traffic_level", 2)), 0, TRAFFIC_OPTIONS.size() - 1)
 	notebook_skin = clampi(int(cfg.get_value("game", "notebook_skin", 0)), 0, NOTEBOOK_NAMES.size() - 1)
+	var code: String = str(cfg.get_value("game", "language", language))
+	language = code if code in Lang.LANGS else language
 	save_slot = int(cfg.get_value("player", "save_slot", 0))
 	best_rank = clampi(int(cfg.get_value("player", "best_rank", 1)), 1, ProgressCatalog.MAX_RANK)
 	look = WorkerLook.clean(cfg.get_value("player", "look", {}))

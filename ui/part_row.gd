@@ -88,23 +88,23 @@ func _draw() -> void:
 		end -= 38.0
 	if right != "":
 		var fs: int = 19
-		var w: float = bold.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w: float = bold.get_string_size(Lang.t(right), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		while w > size.x * 0.42 and fs > 13:
 			fs -= 1
-			w = bold.get_string_size(right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			w = bold.get_string_size(Lang.t(right), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if tag.a > 0.0:
 			draw_style_box(_plate(tag), Rect2(end - w - 22.0, mid - 17.0, w + 22.0, 33.0))
-			draw_string(bold, Vector2(end - w - 11.0, mid + 5.0), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
+			draw_string(bold, Vector2(end - w - 11.0, mid + 5.0), Lang.t(right), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 			end -= w + 32.0
 		else:
-			draw_string(UITheme.app_font(700, 0), Vector2(end - w - 2.0, mid + 6.0), right, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 0.8) if selected else SOFT)
+			draw_string(UITheme.app_font(700, 0), Vector2(end - w - 2.0, mid + 6.0), Lang.t(right), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 0.8) if selected else SOFT)
 			end -= w + 14.0
 	var room: float = maxf(end - x, 40.0)
 	var px: int = 29 if big else (24 if h > 52.0 else 22)
-	while px > 14 and bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
+	while px > 14 and bold.get_string_size(Lang.t(label), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 		px -= 1
 	if big and note != "":
-		draw_string(bold, Vector2(x, mid - 6.0), label, HORIZONTAL_ALIGNMENT_LEFT, room, px, ink)
-		draw_multiline_string(UITheme.app_font(600, -4), Vector2(x + 1.0, mid + 15.0), BossNote.glue(note), HORIZONTAL_ALIGNMENT_LEFT, room, 16, 2, Color(INK, 0.75) if selected else SOFT)
+		draw_string(bold, Vector2(x, mid - 6.0), Lang.t(label), HORIZONTAL_ALIGNMENT_LEFT, room, px, ink)
+		draw_multiline_string(UITheme.app_font(600, -4), Vector2(x + 1.0, mid + 15.0), Lang.t(BossNote.glue(note)), HORIZONTAL_ALIGNMENT_LEFT, room, 16, 2, Color(INK, 0.75) if selected else SOFT)
 	else:
-		draw_string(bold, Vector2(x, mid + px * 0.34), label, HORIZONTAL_ALIGNMENT_LEFT, room, px, ink)
+		draw_string(bold, Vector2(x, mid + px * 0.34), Lang.t(label), HORIZONTAL_ALIGNMENT_LEFT, room, px, ink)

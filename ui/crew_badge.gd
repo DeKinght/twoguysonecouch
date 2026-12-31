@@ -73,7 +73,7 @@ func _draw() -> void:
 	while fs > 15 and bold.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > SIZE.x - 24.0:
 		fs -= 1
 	draw_string(bold, Vector2(12, 213), who, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, fs, INK)
-	draw_string(UITheme.app_font(700, 0), Vector2(12, 240), "crew boss" if peer_id == 1 else "mover", HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, 18, Color("b3541e") if peer_id == 1 else Color("7d6753"))
+	draw_string(UITheme.app_font(700, 0), Vector2(12, 240), Lang.t("crew boss" if peer_id == 1 else "mover"), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 24.0, 18, Color("b3541e") if peer_id == 1 else Color("7d6753"))
 
 
 func _empty(r: Rect2) -> void:
@@ -96,6 +96,6 @@ func _empty(r: Rect2) -> void:
 	var c := Vector2(SIZE.x * 0.5, 108.0)
 	for v: Vector2 in [Vector2(20, 0), Vector2(0, 20)]:
 		draw_line(c - v, c + v, Color("b39a72"), 7.0, true)
-	draw_string(UITheme.app_font(800, 0), Vector2(8, 186), "Open Spot", HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 16.0, 22, Color("7d6753"))
-	draw_string(UITheme.app_font(600, 0), Vector2(8, 212), "invite a buddy" if can_invite else "waiting for a buddy", HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 16.0, 18, Color("7d6753"))
+	draw_string(UITheme.app_font(800, 0), Vector2(8, 186), Lang.t("Open Spot"), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 16.0, 22, Color("7d6753"))
+	draw_string(UITheme.app_font(600, 0), Vector2(8, 212), Lang.t("invite a buddy" if can_invite else "waiting for a buddy"), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x - 16.0, 18, Color("7d6753"))
 

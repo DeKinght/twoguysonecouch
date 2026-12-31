@@ -73,12 +73,12 @@ static func sticker(on: CanvasItem, text: String, at: Vector2, px: int, color: C
 	var paper := Color("fff6e2")
 	var tint: Color = paper if color.s < 0.12 else color.lerp(paper, 0.22)
 	var font: Font = UITheme.hud_font(800)
-	var words: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var words: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var w: float = words + px * 0.95
 	var h: float = px * 1.36
 	on.draw_set_transform(at, deg_to_rad(turn), Vector2.ONE * k)
 	on.draw_style_box(make("etykieta", Color(tint, alpha)), Rect2(-w * 0.5, -h * 0.5, w, h))
-	on.draw_string(font, Vector2(-words * 0.5, -2.0 + (font.get_ascent(px) - font.get_descent(px)) * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UITheme.MENU_INK, alpha))
+	on.draw_string(font, Vector2(-words * 0.5, -2.0 + (font.get_ascent(px) - font.get_descent(px)) * 0.5), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(UITheme.MENU_INK, alpha))
 	on.draw_set_transform(Vector2.ZERO)
 
 

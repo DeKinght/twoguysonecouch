@@ -628,7 +628,7 @@ static func squeeze(l: Label, least: int) -> Label:
 	var most: int = l.get_theme_font_size("font_size")
 	var fit := func() -> void:
 		var px: int = most
-		while px > least and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > l.size.x:
+		while px > least and l.get_theme_font("font").get_string_size(Lang.t(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > l.size.x:
 			px -= 1
 		if px != l.get_theme_font_size("font_size") and l.size.x > 1.0:
 			l.add_theme_font_size_override("font_size", px)
@@ -903,12 +903,12 @@ class Stamp extends Control:
 		if text == "":
 			return
 		var font: Font = UITheme.hud_font(800)
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+		var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
 		draw_set_transform(Vector2(size.x * 0.5, size.y * 0.3), deg_to_rad(-8.0))
 		var frame := ComputerScreen.box(Color(CARD, 0.93), 10, 5)
 		frame.border_color = color
 		draw_style_box(frame, Rect2(-w * 0.5 - 20, -31, w + 40, 62))
-		draw_string(font, Vector2(-w * 0.5, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 38, color)
+		draw_string(font, Vector2(-w * 0.5, 14), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 38, color)
 
 
 ## Trzy zlecenia dnia: zrobione pudełka są pełne, reszta to puste miejsca.

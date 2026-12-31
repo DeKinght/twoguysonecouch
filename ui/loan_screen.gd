@@ -244,9 +244,9 @@ class Stamp extends Control:
 	func _draw() -> void:
 		var font: Font = UITheme.hud_font(800)
 		var fs: int = 58
-		var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var c := Color(color, 0.86)
 		draw_set_transform(Vector2(size.x - w * 0.5 - 40.0, size.y * 0.5 + 10.0), deg_to_rad(-8.0))
 		draw_rect(Rect2(-w * 0.5 - 24, -44, w + 48, 88), c, false, 6.0)
 		draw_rect(Rect2(-w * 0.5 - 15, -35, w + 30, 70), c, false, 2.0)
-		draw_string(font, Vector2(-w * 0.5, (font.get_ascent(fs) - font.get_descent(fs)) * 0.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+		draw_string(font, Vector2(-w * 0.5, (font.get_ascent(fs) - font.get_descent(fs)) * 0.5), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)

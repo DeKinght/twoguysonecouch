@@ -198,8 +198,8 @@ func _couch(at: Vector2, n: float) -> void:
 
 
 func _write(at: Vector2, text: String, px: int, color: Color) -> void:
-	_screen.draw_string(_font, at.floor(), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	_screen.draw_string(_font, at.floor(), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 func _width(text: String, px: int) -> float:
-	return _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return _font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x

@@ -164,6 +164,7 @@ def kamienica(name, w, d, floors=4, slot="plaster", cols=3, shops=2, roof="flat"
             f.clip = [(-z, 0), (z, 0), (z, H + .1), (-zt, y1), (zt, y1), (-z, H + .1)]
             f.top = y1
         g.box(-x, x, y1, y1 + .15, zt - .1, -zt + .1, "zinc")
+        g.hulls.append([V(s * x, *q) for s in (-1, 1) for q in ((H, -z), (H, z), (y1 + .15, zt), (y1 + .15, -zt))])
         for u in us:
             k = g.mass(-u - .7, -u + .7, -z - .02, zt + .4, H + .1, H + 2.1, "trim", solid=False)
             k.n.win(0, H + .45, 1.0, 1.45, ny=[.66], dep=.08)
@@ -539,6 +540,7 @@ def kino(name, w, d):
     n.zone(0, "stone")
     n.zone(3.6, "plaster")
     c = g.mass(-w * .2, w * .2, -z - .01, 0, 3.6, H + 3.2, "plaster2", solid=False)
+    g.lids[-1][5] = -z + .3        # nad dachem to sama ściana frontowa, z tyłu pusta
     n.hole(-w * .22, w * .22, 0, 3.3, 1.2, "stone")
     n.quad(-w * .22, w * .22, 0, 3.3, -1.2, "glass_shop", rnd=.9, uv=(0, w * .44 / 3, 0, 1))
     n.frame(-w * .22, w * .22, 0, 3.3, -1.2, .1, .1, "copper", 8, [.7], bottom=False)
@@ -618,7 +620,8 @@ def parking(name, w, d, floors=4):
     u0, u1 = -x + w * .3 + .3, ey         # wjazd
     gz = -z + 1.4                         # kraty we wjeździe
     # kolizje: cała bryła prócz wnęki wjazdu
-    g.solid(-x, x, -z, z, H + 1, fh - .3)
+    g.solid(-x, x, -z, z, fh * floors, fh - .3)
+    g.lid(sx, x, 1.0, H + 2.4, -z, ez)
     g.solid(-x, x, gz - .05, z, fh - .3)
     g.solid(-x, u0, -z, gz, fh - .3)
     g.solid(u1, x, -z, gz, fh - .3)
@@ -660,7 +663,10 @@ def parking(name, w, d, floors=4):
                 g.poly([p0 - t + V(0, y + .012, 0), p1 - t + V(0, y + .012, 0), p1 + t + V(0, y + .012, 0), p0 + t + V(0, y + .012, 0)], "white", V(0, 1, 0), "d", IN)
         if g.rng.random() < (.62 if i else .72):
             f = 1 if g.rng.random() < .6 else -1
-            auto(g, px, pz, y, (dx * f, dz * f), "concrete" if i else "bitumen", .99 if i < floors else .5)
+            hx, hz = auto(g, px, pz, y, (dx * f, dz * f), "concrete" if i else "bitumen", .99 if i < floors else .5)
+            if i == floors:                           # na dach da się wejść, więc auta tam muszą być twarde
+                hx, hz = (hz, hx) if dx else (hx, hz)
+                g.lid(px - hx, px + hx, y, y + 1.35, pz - hz, pz + hz)
     for i in range(floors + 1):
         y = fh * i if i else .03
         if i:
@@ -670,6 +676,8 @@ def parking(name, w, d, floors=4):
                 g.poly([V(a, y, c), V(b, y, c), V(b, y, e), V(a, y, e)], "concrete", V(0, 1, 0), rnd=IN if i < floors else 0)
             for a, b, c, e in ((-x, sx, -z, -z + .16), (-x, x, z - .16, z), (-x, -x + .16, -z, z), (x - .16, x, ez, z)):
                 g.box(a, b, y, y + .95, c, e, "concrete")
+                if i == floors:
+                    g.lid(a, b, y, y + .95, c, e)
                 g.box(a - .02, b + .02, y + .55, y + .75, c - .02, e + .02, "door", "d")
         for k in range(5):                            # od frontu; na parterze tu jest wjazd
             u = -x + 2.0 + k * 2.6

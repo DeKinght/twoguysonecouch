@@ -59,15 +59,15 @@ func _draw() -> void:
 	var font: Font = UITheme.hud_font(800)
 	var text: String = info.get("title", "")
 	var fs: int = 20
-	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tw: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var pos := Vector2((size.x - tw) * 0.5, TILE + 38.0)
-	draw_string_outline(font, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.55))
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, UITheme.INK)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	draw_string_outline(font, pos + Vector2(0, 2), Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.55))
+	draw_string_outline(font, pos, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, UITheme.INK)
+	draw_string(font, pos, Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	if lock != "":
 		var at := Vector2(0.0, TILE + 55.0)
-		draw_string_outline(font, at, lock, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, 5, UITheme.INK)
-		draw_string(font, at, lock, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UITheme.TAPE)
+		draw_string_outline(font, at, Lang.t(lock), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, 5, UITheme.INK)
+		draw_string(font, at, Lang.t(lock), HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, UITheme.TAPE)
 
 
 ## Zamknięta aplikacja: przygaszony kafelek z kłódką i od kiedy będzie ("" = otwarta).

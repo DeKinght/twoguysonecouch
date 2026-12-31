@@ -3,27 +3,28 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwoc76n47ulsk"
-path="res://.godot/imported/krata_niebieska.jpg-413f6957185544c22ec22424b81e2d7b.ctex"
+path.bptc="res://.godot/imported/krata_niebieska.jpg-413f6957185544c22ec22424b81e2d7b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wnetrza/krata_niebieska.jpg"
-dest_files=["res://.godot/imported/krata_niebieska.jpg-413f6957185544c22ec22424b81e2d7b.ctex"]
+dest_files=["res://.godot/imported/krata_niebieska.jpg-413f6957185544c22ec22424b81e2d7b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +38,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
