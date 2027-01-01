@@ -88,12 +88,18 @@ var _fidget: String = ""
 var _fidget_t: float = 0.0
 var _fidget_wait: float = 4.0
 var _stretched: bool = false
+var _squashed: bool = false
 
 var emote: String = ""                ## trwająca emotka (WorkerEmotes) - ustawia CharacterModel
 var live_pose: Callable               ## poza minigierki (MiniGame.pose), grana jako emotka "gra"
 var _emote_id: String = ""
 var _emote_t: float = 0.0
 var _emote_w: float = 0.0
+## Sprężysty tułów w emotkach: klatka, głowa i biodra [położenie, prędkość, ostatni cel] - ruch lekko przestrzeliwuje i dochodzi.
+var _soft: Array = [[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]]      ## piąta: brzuch (x) i głowa (y)
+var _soft_dt: float = 0.0
+var _soft_on: bool = false
+var _soft_snap: bool = false          ## po skoku w czasie sprężyny stoją od razu na miejscu (posągi, podgląd)
 
 
 func setup(model: CharacterModel) -> void:
@@ -124,7 +130,7 @@ func setup(model: CharacterModel) -> void:
 				var full: float = CharacterModel.GRIP_THUMB[j] if finger == "Thumb" else CharacterModel.GRIP_ANGLES[j]
 				var bg: Quaternion = _sk.get_bone_global_rest(i).basis.get_rotation_quaternion()
 				_fingers.append([i, _sk.get_bone_rest(i).basis.get_rotation_quaternion(),
-						bg.inverse() * Quaternion(axis, deg_to_rad(full)) * bg, side, finger == "Index"])
+						bg.inverse() * Quaternion(axis, deg_to_rad(full)) * bg, side, finger == "Index", finger == "Middle"])
 	_fidget_wait = randf_range(3.0, 9.0)
 
 
@@ -177,6 +183,7 @@ func advance(delta: float) -> void:
 	_emote_w = move_toward(_emote_w, 1.0 if emote != "" else 0.0, delta * (9.0 if emote != "" else 6.0))
 	if emote != "":
 		_emote_t += delta
+	_soft_dt = minf(_soft_dt + delta, 0.1)
 	_idle_life(delta, speed)
 
 
@@ -247,6 +254,7 @@ func start_emote(id: String) -> void:
 func seek_emote(t: float) -> void:
 	_emote_t = t
 	_emote_w = 1.0
+	_soft_snap = true
 
 
 func _reach_item(delta: float) -> void:
@@ -296,6 +304,8 @@ var _goal: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _goal_w: Array[float] = [0.0, 0.0]
 var _curl: Array[float] = [0.0, 0.0]
 var _index: Array[float] = [0.0, 0.0]                 ## wskazujący wyprostowany mimo zaciśniętej dłoni
+var _middle: Array[float] = [0.0, 0.0]                ## to samo środkowy
+var _dir_head: Array[float] = [0.0, 0.0]              ## kierunek dłoni obraca się razem z głową
 var _on_head: Array[float] = [0.0, 0.0]               ## cel dłoni rusza się razem z głową
 var _grab: Array[float] = [0.0, 0.0]                  ## w celu ma być środek dłoni, a nie nadgarstek
 var _foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -307,6 +317,10 @@ var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
 var _hand_up: Array[Vector3] = [Vector3.UP, Vector3.UP]       ## w którą stronę patrzy palec wskazujący (gdy dłoń celuje)
+var _reach: Array[float] = [0.0, 0.0]                 ## o ile dalej niż zwykle może się wyciągnąć ręka
+var _twist: Array[float] = [0.0, 0.0]                 ## ile skrętu dłoni przejmuje przedramię
+var _belly: float = 0.0               ## o ile szerszy brzuch (0.1 = 10%)
+var _puff: float = 0.0                ## głowa: + rozciągnięta w górę, - spłaszczona i nadęta
 var _spin: float = 0.0
 
 
@@ -316,6 +330,10 @@ func apply() -> void:
 		for logical: String in ["LowerLeg.L", "Foot.L", "LowerLeg.R", "Foot.R", "LowerArm.L", "Hand.L", "LowerArm.R", "Hand.R"]:
 			_sk.set_bone_pose_position(_bones[logical], _sk.get_bone_rest(_bones[logical]).origin)
 	if _w <= 0.0:
+		if _squashed:
+			_squashed = false
+			for bone: int in [_bones["Spine"], _sk.get_bone_parent(_bones["Chest"]), _bones["Head"]]:
+				_sk.set_bone_pose_scale(bone, Vector3.ONE)
 		return
 	_to_char = _base_to_char
 	_to_sk = _to_char.affine_inverse()
@@ -329,19 +347,47 @@ func apply() -> void:
 		_goal_w[i] = 0.0
 		_curl[i] = 0.3
 		_index[i] = 0.0
+		_middle[i] = 0.0
+		_dir_head[i] = 0.0
 		_on_head[i] = 0.0
 		_grab[i] = 0.0
 		_pole_out[i] = 0.0
 		_wrist[i] = 0.0
 		_hand_dir[i] = Vector3.ZERO
 		_hand_up[i] = Vector3.UP
+		_twist[i] = 0.0
+		_reach[i] = 0.0
 		_foot_w[i] = 0.0
 	_spin = 0.0
+	_belly = 0.0
+	_puff = 0.0
 	_body()
 	_arms()
 	_gestures()
 	if _emote_w > 0.0:
+		var before: Array[Vector3] = [_chest_rot, _head_rot, _hip_rot, _hip_at]
 		WorkerEmotes.pose(self, _emote_id, _emote_t)
+		if WorkerEmotes.SOFT.has(_emote_id):
+			_soft_on = true
+			var z: float = WorkerEmotes.SOFT[_emote_id]
+			_chest_rot = before[0] + _follow(0, _chest_rot - before[0], 3.4, 0.55 * z, 0.6)
+			_head_rot = before[1] + _follow(1, _head_rot - before[1], 2.9, 0.5 * z, 0.3)
+			_hip_rot = before[2] + _follow(2, _hip_rot - before[2], 3.8, 0.6 * z, 0.8)
+			_hip_at = before[3] + _follow(3, _hip_at - before[3], 4.2, 0.62 * z, 0.9)
+			# Brzuch faluje sam: gdy biodra lecą w górę, zostaje w dole, a potem dogania.
+			_follow(4, Vector3(_belly + clampf(-(_soft[3][1] as Vector3).y * 0.22, -0.07, 0.07), _puff, 0.0), 3.3, 0.24, 0.0)
+	elif _soft_on:
+		_chest_rot += _follow(0, Vector3.ZERO, 3.4, 1.0, 0.0)
+		_head_rot += _follow(1, Vector3.ZERO, 2.9, 1.0, 0.0)
+		_hip_rot += _follow(2, Vector3.ZERO, 3.8, 1.0, 0.0)
+		_hip_at += _follow(3, Vector3.ZERO, 4.2, 1.0, 0.0)
+		_follow(4, Vector3.ZERO, 3.3, 0.5, 0.0)
+		_soft_on = (_soft[0][0] as Vector3).length() + (_soft[1][0] as Vector3).length() + (_soft[2][0] as Vector3).length() + (_soft[4][0] as Vector3).length() * 60.0 > 0.3
+		if not _soft_on:
+			for s: Array in _soft:
+				s.fill(Vector3.ZERO)
+	_soft_dt = 0.0
+	_soft_snap = false
 	# Obrót całej postaci (taniec): liczymy jak zwykle, tylko cały układ jest przekręcony.
 	_to_char = _base_to_char
 	if _spin != 0.0:
@@ -552,6 +598,26 @@ func _pose_fidget(t: float, end: float) -> void:
 			_hip_at.x -= 0.02 * w
 
 
+## Sprężyna drugiego rzędu za celem `x`: f = częstotliwość [Hz], z = tłumienie (1 = bez przestrzelenia), r = jak ochoczo rusza.
+func _follow(n: int, x: Vector3, f: float, z: float, r: float) -> Vector3:
+	var s: Array = _soft[n]
+	if _soft_snap:
+		_soft[n] = [x, Vector3.ZERO, x]
+		return x
+	var k1: float = z / (PI * f)
+	var k2: float = 1.0 / pow(TAU * f, 2.0)
+	var k3: float = r * z / (TAU * f)
+	var steps: int = ceili(_soft_dt * 120.0)
+	var dt: float = _soft_dt / maxf(steps, 1.0)
+	var xd: Vector3 = (x - s[2]) / maxf(_soft_dt, 0.0001) if steps > 0 else Vector3.ZERO
+	for _i in steps:
+		s[0] += s[1] * dt
+		s[1] += (x + xd * k3 - s[0] - s[1] * k1) * dt / k2
+	if steps > 0:
+		s[2] = x
+	return s[0]
+
+
 # --- Klocki dla WorkerEmotes (waga emotki doliczana tutaj) -------------------------------------------------------
 
 func hips(offset: Vector3) -> void:
@@ -568,6 +634,16 @@ func chest(deg: Vector3) -> void:
 
 func head(deg: Vector3) -> void:
 	_head_rot += deg * _emote_w
+
+
+## Brzuch: + wypięty, - wciągnięty (0.1 = 10%).
+func belly(amount: float) -> void:
+	_belly += amount * _emote_w
+
+
+## Głowa: + wyciągnięta, - ściśnięta z nadętymi policzkami.
+func puff(amount: float) -> void:
+	_puff += amount * _emote_w
 
 
 ## Dłoń i (0 = lewa) do punktu; on_head: punkt należy do głowy; grab: punkt ma trafić we wnętrze dłoni.
@@ -594,8 +670,41 @@ func akimbo(i: int, w: float) -> void:
 
 ## Kierunek dłoni (od nadgarstka do kostek); index = strona palca wskazującego.
 func aim_hand(i: int, dir: Vector3, w: float, index: Vector3 = Vector3.UP) -> void:
-	_hand_dir[i] = _hand_dir[i].lerp(dir.normalized(), clampf(w, 0.0, 1.0) * _emote_w)
-	_hand_up[i] = index
+	w = clampf(w, 0.0, 1.0) * _emote_w
+	var before: float = _hand_dir[i].length()
+	_hand_up[i] = index if before < 0.05 else _hand_up[i].lerp(index, w / maxf(w + before * (1.0 - w), 0.0001))
+	_hand_dir[i] = _hand_dir[i].lerp(dir.normalized(), w)
+
+
+## Cała dłoń: dokąd celują palce i w którą stronę patrzy jej wnętrze. Skręt dzieli się z przedramieniem.
+func palm(i: int, fingers: Vector3, inside: Vector3, w: float) -> void:
+	aim_hand(i, fingers, w, inside.cross(fingers) if i == 0 else fingers.cross(inside))
+	_twist[i] = maxf(_twist[i], clampf(w, 0.0, 1.0) * _emote_w)
+
+
+## Chwyt liczony z geometrii: miejsce `spot` w dłoni (od nadgarstka: wzdłuż palców, w stronę wskazującego, w stronę wnętrza) trafia w punkt `at`,
+## a dłoń jest ułożona dokładnie tak, jak każą `fingers` i `inside`. head: punkt i kierunki jadą z głową.
+func hold(i: int, at: Vector3, spot: Vector3, fingers: Vector3, inside: Vector3, w: float, on_head: float = 0.0) -> void:
+	var p: Vector3 = inside.normalized()
+	var f: Vector3 = (fingers - p * p.dot(fingers)).normalized()
+	var x: Vector3 = p.cross(f) if i == 0 else f.cross(p)
+	hand(i, at - f * spot.x - x * spot.y - p * spot.z, w, on_head, 0.0)
+	# Kostki dłoni leżą po stronie jej wierzchu, więc celujemy nimi z poprawką.
+	aim_hand(i, f * 0.124 + x * 0.008 - p * 0.053, w, x * 0.13 + f * 0.021 - p * 0.021)
+	w = clampf(w, 0.0, 1.0) * _emote_w
+	_twist[i] = maxf(_twist[i], w)
+	_dir_head[i] = lerpf(_dir_head[i], on_head, w)
+
+
+## Wskazujący i środkowy wyprostowane (papieros między nimi).
+func two(i: int, w: float) -> void:
+	_index[i] = maxf(_index[i], w * _emote_w)
+	_middle[i] = maxf(_middle[i], w * _emote_w)
+
+
+## Kreskówkowo dłuższa ręka (prawa w modelu jest krótka, a puszka przy odchylonej głowie daleko).
+func reach(i: int, more: float) -> void:
+	_reach[i] = maxf(_reach[i], more * _emote_w)
 
 
 ## Łokieć na zewnątrz (ręka idzie nad czymś, a nie wzdłuż boku).
@@ -614,7 +723,7 @@ func curl(i: int, amount: float) -> void:
 
 func point(i: int, w: float) -> void:
 	_index[i] = maxf(_index[i], w * _emote_w)
-	_curl[i] = lerpf(_curl[i], 0.95, w * _emote_w)
+	_curl[i] = lerpf(_curl[i], 1.3, w * _emote_w)      # ciasna pięść, żeby palec było widać
 
 
 ## Stopa: przesunięcie od zwykłego miejsca (y = nad ziemią), czubek w górę [°] i obrót na boki [°].
@@ -662,6 +771,23 @@ func _pose_body() -> void:
 	_turn_bone("Chest", _euler(_chest_rot * 0.5 * _w))
 	_turn_bone("Neck", _euler(_head_rot * 0.35 * _w))
 	_turn_bone("Head", _euler(_head_rot * 0.65 * _w))
+	_squash()
+
+
+## Brzuch wszerz i głowa wzdłuż (kreskówkowe ściśnij-rozciągnij). Następna kość kręgosłupa odwraca skalę, więc reszta ciała jej nie czuje.
+func _squash() -> void:
+	var fat: float = clampf((_soft[4][0] as Vector3).x, -0.14, 0.2) * _w
+	var tall: float = clampf((_soft[4][0] as Vector3).y, -0.12, 0.12) * _w
+	if absf(fat) < 0.002 and absf(tall) < 0.002:
+		if not _squashed:
+			return
+		fat = 0.0
+		tall = 0.0
+	_squashed = fat != 0.0 or tall != 0.0
+	var belly := Vector3(1.0 + fat, 1.0 - fat * 0.35, 1.0 + fat)
+	_sk.set_bone_pose_scale(_bones["Spine"], belly)
+	_sk.set_bone_pose_scale(_sk.get_bone_parent(_bones["Chest"]), Vector3.ONE / belly)
+	_sk.set_bone_pose_scale(_bones["Head"], Vector3(1.0 - tall * 0.6, 1.0 + tall, 1.0 - tall * 0.6))
 
 
 func _pose_arms() -> void:
@@ -680,9 +806,13 @@ func _pose_arms() -> void:
 			if _grab[i] > 0.0:
 				var elbow: Vector3 = _pose("UpperArm." + side).origin + Vector3(s * 0.12, -0.14, 0)
 				at -= (at - elbow).normalized() * 0.085 * _grab[i]
-			_two_bone("UpperArm." + side, "LowerArm." + side, "Hand." + side, at, Vector3(s * 0.75, -1.0, 0.35).lerp(Vector3(s * 1.0, 0.15, 0.45), _pole_out[i]), ARM_STRETCH, w)
+			_two_bone("UpperArm." + side, "LowerArm." + side, "Hand." + side, at, Vector3(s * 0.75, -1.0, 0.35).lerp(Vector3(s * 1.0, 0.15, 0.45), _pole_out[i]), ARM_STRETCH + _reach[i], w)
 		var turn: float = _hand_dir[i].length() * _w
 		if turn > 0.01 and not _hand_bones[i].is_empty() and _hand_bones[i][0] >= 0:
+			if _dir_head[i] > 0.0:
+				var nod: Quaternion = Quaternion.IDENTITY.slerp(_body_pose[2].basis.get_rotation_quaternion(), _dir_head[i])
+				_hand_dir[i] = nod * _hand_dir[i]
+				_hand_up[i] = nod * _hand_up[i]
 			var now: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][0]).origin - _pose("Hand." + side).origin
 			_turn_bone("Hand." + side, Quaternion.IDENTITY.slerp(_arc(now, _hand_dir[i]), minf(turn, 1.0)))
 			# Obrót wzdłuż dłoni: palec wskazujący do góry, czyli wnętrze dłoni do ciała.
@@ -691,6 +821,8 @@ func _pose_arms() -> void:
 			var up: Vector3 = (_hand_up[i] - axis_dir * axis_dir.dot(_hand_up[i])).normalized()
 			index = (index - axis_dir * index.dot(axis_dir)).normalized()
 			_turn_bone("Hand." + side, Quaternion(axis_dir, index.signed_angle_to(up, axis_dir) * minf(turn, 1.0)))
+			if _twist[i] > 0.0:
+				_share_twist(side, _twist[i] * _w)
 	for i in 2:
 		_out_of_body(i)
 	for _try in 3:
@@ -698,6 +830,18 @@ func _pose_arms() -> void:
 			break
 		for i in 2:
 			_out_of_body(i)
+
+
+## Połowa skrętu dłoni idzie w przedramię (jak u ludzi) - nadgarstek się nie wykręca. Dłoń zostaje, jak była.
+func _share_twist(side: String, w: float) -> void:
+	var fore: int = _bones["LowerArm." + side]
+	var hand_: int = _bones["Hand." + side]
+	var axis: Vector3 = _sk.get_bone_rest(hand_).origin.normalized()
+	var q: Quaternion = _sk.get_bone_pose_rotation(hand_) * _sk.get_bone_rest(hand_).basis.get_rotation_quaternion().inverse()
+	var angle: float = wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w), -PI, PI)
+	var part := Quaternion(axis, angle * 0.55 * smoothstep(PI, 2.4, absf(angle)) * w)
+	_sk.set_bone_pose_rotation(fore, (_sk.get_bone_pose_rotation(fore) * part).normalized())
+	_sk.set_bone_pose_rotation(hand_, (part.inverse() * _sk.get_bone_pose_rotation(hand_)).normalized())
 
 
 ## Przesuwa dłoń do `at` małymi obrotami w łokciu i barku: skręt ręki i zgięcie nadgarstka zostają, jakie były.
@@ -953,7 +1097,7 @@ func _pose_legs() -> void:
 func _pose_fingers() -> void:
 	for f: Array in _fingers:
 		var side: int = 0 if f[3] == "L" else 1
-		var amount: float = _curl[side] * (1.0 - _index[side] if f[4] else 1.0)
+		var amount: float = _curl[side] * (1.0 - _index[side] if f[4] else (1.0 - _middle[side] if f[5] else 1.0))
 		var q: Quaternion = (f[1] as Quaternion) * Quaternion.IDENTITY.slerp(f[2], amount)
 		_sk.set_bone_pose_rotation(f[0], _sk.get_bone_pose_rotation(f[0]).slerp(q, _w))
 

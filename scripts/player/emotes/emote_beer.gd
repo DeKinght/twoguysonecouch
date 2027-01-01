@@ -24,8 +24,10 @@ const MAX_CANS: int = 30
 
 const LABEL: String = "res://assets/textures/emotes/beer_label.png"
 ## Puszka 0,5 l - kreskówkowo powiększona jak dłonie robotnika (w realnej skali chowa się w pięści).
-const CAN_RADIUS: float = 0.046
-const CAN_HEIGHT: float = 0.205
+const CAN_RADIUS: float = 0.050
+const CAN_HEIGHT: float = 0.215
+## Środek puszki w dłoni (jak w WorkerMotion.hold): u nasady palców, tyle od wnętrza, żeby palce ją obejmowały, a nie przebijały.
+const GRIP := Vector3(0.112, -0.040, 0.020)
 ## Zgnieciona: wysokość i spłaszczenie (skala).
 const CRUSH_Y: float = 0.42
 const CRUSH_XZ: float = 1.16
@@ -34,6 +36,7 @@ const TOSS_BACK: float = 3.6
 const TOSS_UP: float = 4.2
 const TOSS_SIDE: float = 0.9
 const MOUTH_OFFSET: Vector3 = Vector3(0.0, 0.065, -0.285)
+const HEAD := Vector3(-0.003, 0.894, 0.061)        ## kość głowy w spoczynku
 
 var _can: Node3D
 var _can_body: Node3D   ## to, co się zgniata (skala)
@@ -59,8 +62,7 @@ func begin() -> void:
 	var head_rest: Transform3D = model.bone_transform(head, true)
 	# Puszka w pięści: oś wzdłuż linii kostek (wieczko od strony kciuka), środek we wnętrzu dłoni.
 	var up: Vector3 = hand["index"]
-	var center: Vector3 = (hand["knuckle"] as Vector3) + (hand["palm"] as Vector3) * (CAN_RADIUS * 0.75) \
-			+ (hand["finger"] as Vector3) * 0.01 - up * 0.01
+	var center: Vector3 = model.bone_transform(hand["bone"], true).origin + (hand["finger"] as Vector3) * GRIP.x + up * GRIP.y + (hand["palm"] as Vector3) * GRIP.z
 	var b: Basis = basis_along(up)
 	_at_hand = attach(hand["bone"], Transform3D(b, center))
 	_at_head = attach(head, Transform3D(Basis.IDENTITY, head_rest.origin))
@@ -81,15 +83,23 @@ func begin() -> void:
 	update(-1.0, 0.0)
 
 
+## Puszka przy ustach, względem głowy w spoczynku: dokąd patrzy wieczko (w miarę picia dno idzie do góry) i gdzie jest jej środek.
+static func lips_axis(t: float) -> Vector3:
+	return Vector3(0.0, lerpf(0.55, -0.6, smoothstep(T_DRINK - 0.1, T_DRINK_END - 0.2, t)), 0.85).normalized()
+
+
+static func lips_center(t: float) -> Vector3:
+	return HEAD + MOUTH_OFFSET - lips_axis(t) * CAN_HEIGHT * 0.48
+
+
 func update(prev: float, t: float) -> void:
 	var held: bool = t >= T_CAN_OUT and not _tossed
 	_can.visible = held
 	if held:
 		# Przy piciu puszka trzyma się ust (otworem do wąsa), a dłoń idzie za nią; przechyla się, w miarę jak ubywa.
-		var tilt: float = lerpf(0.55, -0.6, smoothstep(T_DRINK - 0.1, T_DRINK_END - 0.2, t))
-		var axis := Vector3(0.0, tilt, 0.85).normalized()
+		var axis: Vector3 = lips_axis(t)
 		var at_lips := place(_at_head) * Transform3D(basis_along(axis), MOUTH_OFFSET - axis * CAN_HEIGHT * 0.48)
-		_can.global_transform = place(_at_hand).interpolate_with(at_lips, WorkerEmotes.on(t, T_DRINK - 0.25, T_DRINK_END + 0.2, 0.2))
+		_can.global_transform = place(_at_hand).interpolate_with(at_lips, 0.6 * WorkerEmotes.on(t, T_DRINK - 0.25, T_DRINK_END + 0.14, 0.2))      # trochę ustępuje dłoni, żeby się z niej nie wysuwała
 		var opened: bool = t >= T_OPEN
 		_hole.visible = opened
 		_tab.rotation.x = deg_to_rad(-70.0) if opened else 0.0

@@ -42,6 +42,7 @@ func _ready() -> void:
 		var t: float = 0.0
 		var low: float = 9.0
 		var step: float = 0.0
+		var when: String = ""
 		var last: Dictionary = {}
 		while player.emotes.is_playing() and t < 15.0:
 			await get_tree().process_frame
@@ -50,12 +51,15 @@ func _ready() -> void:
 				var at: Vector3 = m.global_transform.affine_inverse() * m.bone_transform(m.bone_name(bone), false).origin
 				low = minf(low, at.y)
 				if last.has(bone):
-					step = maxf(step, at.distance_to(last[bone]))
+					var far: float = at.distance_to(last[bone])
+					if far > step:
+						step = far
+						when = "%s w %.2f s" % [bone, t]
 				last[bone] = at
 		var heard: bool = not watch.got.is_empty() and watch.got.back() == id
 		var good: bool = absf(t - float(WorkerEmotes.LENGTHS[id])) < 0.3 and low > 0.03 and step < MAX_STEP and heard
 		ok = ok and good
-		print("%s %-6s %5.2f s, najniżej %.3f m, największy krok na klatkę %.3f m" % ["OK  " if good else "ŹLE ", id, t, low, step])
+		print("%s %-6s %5.2f s, najniżej %.3f m, największy krok na klatkę %.3f m (%s)" % ["OK  " if good else "ŹLE ", id, t, low, step, when])
 		for i in 20:
 			await get_tree().process_frame
 	player.request_emote("wave")
@@ -67,5 +71,11 @@ func _ready() -> void:
 	Input.action_release("move_forward")
 	var stopped: bool = not player.emotes.is_playing() and m.motion.emote == ""
 	print("OK   ruch przerywa emotkę" if stopped else "ŹLE  ruch nie przerwał emotki")
-	print("WYNIK: ", "OK" if ok and stopped else "BŁĄD")
+	for i in 90:
+		await get_tree().process_frame
+	var flat: bool = true
+	for bone: String in ["Spine", "Chest", "Head"]:
+		flat = flat and m.skeleton.get_bone_pose_scale(m.skeleton.find_bone(m.bone_name(bone))).distance_to(Vector3.ONE) < 0.005
+	print("OK   brzuch i głowa wracają do swoich rozmiarów" if flat else "ŹLE  brzuch albo głowa zostały rozciągnięte")
+	print("WYNIK: ", "OK" if ok and stopped and flat else "BŁĄD")
 	get_tree().quit()
