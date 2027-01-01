@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -39,6 +39,7 @@ const BASE: Array[Array] = [
 	["d98f7a", "6b5f55", "b5a081", "1b2127", "12283f", "463421", "b0bb4c", ""],
 	["", "", "", "", "", "", "", ""],
 	["885b45", "141313", "59285e", "bb9054", "4f2374", "562b5f", "", ""],
+	["ebb094", "a0999b", "2a503e", "856f5f", "9f3b50", "4a3425", "", ""],
 ]
 ## Kto nosi kapelusz (osobna siatka): mafiozo fedorę (Fedora, wstążka - EXTRA1), pimp swój z piórem (PimpHat, opaska - BOTTOM). Filc to kolor strefy HAT.
 const HATS: Array[String] = ["mafiozo", "pimp"]
@@ -221,6 +222,15 @@ const PALETTES: Array[Array] = [
 		[[TOP, HAT, SHOES], [["", "", ""], ["", "", ""], ["6a1626", "5e1422", "5a1422"], ["14523f", "124838", "144a3a"], ["1d2f6e", "1a2a62", "1c2c62"],
 				["1b1a1e", "1d1b20", "1d1b20"], ["8a2458", "7a204e", "7a204e"], ["0f5a66", "0e505a", "0f505a"]]],
 		[[BOTTOM], [[""], [""], [""], ["b9b2a6"], ["a87438"], ["c9a877"]]],
+	],
+	# Moherowa: płaszcz i beret razem (beret zawsze żywszy), włosy po płukance, rajstopy i botki spokojne.
+	[
+		[[SKIN], [[""], ["f0bea6"], ["dea488"]]],
+		[[HAIR], [[""], [""], ["a898b4"], ["94a2b4"], ["c9c5c0"], ["a07a58"], ["6a4234"]]],
+		[[TOP, HAT], [["", ""], ["", "b0752c"], ["6b2433", "2e6652"], ["2b3a5c", "a83a44"], ["2b3a5c", "8e9cb4"], ["7a5a36", "7a2f3c"], ["6e6a68", "9c4a7c"],
+				["4a3350", "b58a3c"], ["8f4a30", "3f6b5a"], ["3c5a66", "c08a94"], ["93805f", "4c6a44"], ["333236", "b03a30"]]],
+		[[BOTTOM], [[""], [""], ["4a4340"], ["9a8068"], ["3a3a40"]]],
+		[[SHOES], [[""], [""], ["1e1b1a"], ["5c2a26"]]],
 	],
 ]
 

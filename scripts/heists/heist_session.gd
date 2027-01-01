@@ -121,7 +121,9 @@ func _ready() -> void:
 		o.name = "Owner%d" % i
 		o.session = self
 		o.index = i
-		o.info = target["owners"][i]
+		o.info = (target["owners"][i] as Dictionary).duplicate()
+		if int(o.info["variant"]) in Pedestrian.GRANNIES:
+			o.info["variant"] = Pedestrian.granny(hash(job.get("id", "")))
 		owners.append(o)
 		add_child(o)
 	Night.house_lights_off(house)

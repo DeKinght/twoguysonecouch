@@ -22,6 +22,9 @@ var _act: String = ""                     ## na co właśnie reaguje
 var _t: float = 0.0
 var _left: float = 0.0
 var _step: int = 0
+## Biodra nad siedziskiem [m]: zwykle 0.09, a moherowa siedzi na grubym płaszczu, z którego wystają tylko botki.
+const SEAT_LIFT: Dictionary = {20: 0.13}
+
 var _kind: int = 0
 var _hands: GuestHands
 var _holder: Node3D                       ## ruchoma rzecz w dłoniach (GuestHands.holder), np. tabliczki mediatora
@@ -35,7 +38,7 @@ func pick(value: int) -> void:
 		child.queue_free()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, String(name)])
-	_kind = kinds[rng.randi() % kinds.size()]
+	_kind = _cast(kinds[rng.randi() % kinds.size()])
 	_passerby(_kind, rng.randi() % 1000, "Idle_3", 1.0)
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
@@ -49,12 +52,26 @@ func pick(value: int) -> void:
 		sk.add_child(SitPose.new())
 		for b in sk.get_bone_count():
 			if sk.get_bone_name(b).ends_with("Hips"):
-				_model.position.y = 0.09 - sk.get_bone_global_rest(b).origin.y * Pedestrian.SCALE
+				_model.position.y = float(SEAT_LIFT.get(_kind, 0.09)) - sk.get_bone_global_rest(b).origin.y * Pedestrian.SCALE
 	_floor = _model.position.y
 	if holds.size() == 2:
 		_holder = self
 	if _holder != null or SelfiePhone.CALL in clips:
 		_hands = GuestHands.attach(_model, _kind, _holder)
+
+
+## Kto naprawdę siedzi w domu: babcia to jedna z dwóch.
+func _cast(v: int) -> int:
+	return granny(self, key) if v in Pedestrian.GRANNIES else v
+
+
+## Która babcia siedzi w domu: nie ta sama, co klientka, a gdy klientem jest ktoś inny - losowa na całe zlecenie.
+static func granny(at: Node, roll: int) -> int:
+	var session := at.get_tree().get_first_node_in_group("job")
+	var job: Dictionary = session.get("job") if session != null else {}
+	if job.has("client") and int(job["client"].get("variant", 0)) in Pedestrian.GRANNIES:
+		return Pedestrian.GRANNIES[1 - Pedestrian.GRANNIES.find(int(job["client"]["variant"]))]
+	return Pedestrian.granny(hash([roll, job.get("id", "")]))
 
 
 ## Od teraz trzyma w dłoniach `what` (ma grip(i) jak GuestHands.holder).

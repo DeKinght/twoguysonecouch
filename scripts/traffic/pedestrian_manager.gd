@@ -88,6 +88,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"brygadzista": [4.0, 0.45, 0.15],
 	"kamerdyner": [0.0, 0.0, 0.0],
 	"pimp": [0.0, 0.0, 0.45],
+	"moherowa": [0.0, 1.6, 0.7],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -155,6 +156,10 @@ static func _warm() -> void:
 		CarrierBag._bag_mesh(i)
 	for i in CarrierBag.CANS.size():
 		CarrierBag._can_mesh(i)
+	for i in ShoppingNet.STRINGS.size():
+		ShoppingNet._net_mesh(i)
+	for i in ShoppingNet.FRUIT.size():
+		ShoppingNet._fruit_mesh(i)
 	for c: Color in SelfiePhone.CASES + SelfiePhone.PLAIN:
 		SelfiePhone._mesh_for(c)
 	SelfiePhone._flash_mesh()

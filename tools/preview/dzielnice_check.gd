@@ -92,6 +92,16 @@ func _draw_ids() -> void:
 			worker[0] > 0.25 and worker[1] < 0.07 and worker[2] < worker[1] and worker[2] > 0.0)
 	_ok("influ, turysta, babcia, nerd i dziadek nie pojawiają się w przemysłowej", [ClientLines.INFLU, ClientLines.TURYSTA, ClientLines.BABCIA,
 			ClientLines.NERD, ClientLines.DZIADEK].all(func(v: int) -> bool: return PedestrianManager.taste(v, 0) == 0.0))
+	# Moherowa to osobna postać: tamta babcia trafia się nie rzadziej, niż gdyby moherowej nie było (wtedy miała "share" 0.06).
+	for place in [1, 2]:
+		var all: float = 0.0
+		for v in Pedestrian.VARIANTS.size():
+			all += float(Pedestrian.VARIANTS[v]["share"]) * PedestrianManager.taste(v, place)
+		var mine: float = float(Pedestrian.VARIANTS[ClientLines.BABCIA]["share"]) * PedestrianManager.taste(ClientLines.BABCIA, place)
+		var other: float = float(Pedestrian.VARIANTS[ClientLines.MOHEROWA]["share"]) * PedestrianManager.taste(ClientLines.MOHEROWA, place)
+		var old: float = 0.06 * PedestrianManager.taste(ClientLines.BABCIA, place)
+		_ok("babcia w dzielnicy %s: %.2f%% (bez moherowej %.2f%%), moherowa %.2f%%" % [PLACES[place], mine / all * 100.0, old / (all - other - mine + old) * 100.0,
+				other / all * 100.0], mine / all >= old / (all - other - mine + old))
 
 
 ## Gracz stoi w kilku miejscach każdej dzielnicy, a przechodnie pojawiają się tak jak w grze.

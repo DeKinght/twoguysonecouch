@@ -557,7 +557,7 @@ dodają wysokość ziemi (`ground_y`). Współrzędne w planowaniu mają więc y
 - `van_crew.gd` (Van/Crew): pasażer - PPM wychyla, LPM rzuca ulotką do skrzynek, E łapie rzeczy z chodnika, spacja przechodzi na pakę.
   Gracz na pace jedzie w układzie busa (`Player._ride_along`), także w sieci.
 - `item_quirk.gd` + `ItemCatalog.LIVELY`: instrumenty grają na wybojach, szafy gubią ubrania.
-- `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`).
+- `road_events.gd` (World/Job/Road): materace z auta przed busem i konkurencja; babcia na podwózkę jest telefonem (`podwozka`; dzwoni pani Halina albo pani Jadwiga i ta sama czeka przy krawężniku - `CallCatalog.PEOPLE`, `looks`).
 - `casino_glow.gd` (dziecko każdej gry kasyna): żarówki, lampa nad stołem, ramka na polu pod kursorem i na wygranych polach, monety. Gra podaje tylko
   `field()` (gdzie leży pole) i ewentualnie `lamp()`, `bulbs()`, `winners()`. Zdjęcia gier: `casino_view.tscn -- <katalog> budynek <gra>:<sekundy|wygrana>`.
 - `van_radio.gd` (Van/Radio): kto nie siedzi w aucie, słyszy radio ciszej i stłumione (`OUTSIDE_DB`, `OUTSIDE_CUTOFF`). R zmienia stację, wiadomości komentują jazdę. Na stacji jest pięć kawałków z `tools/audio/radio_songs.py`
@@ -698,7 +698,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
 - **Rzut rzeczą**: lecąca rzecz (`Grabbable.HIT_FROM`) trafia przechodnia: lekka nim zachwieje i odbija się (`Pedestrian.flinch`, łapie się za brzuch albo głowę),
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
-- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci, a ze złotą głową - pimpa), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
+- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci, a ze złotą głową - pimpa), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula), `ShoppingNet` (siatka z zakupami moherowej: owoce rozsypują się po upadku). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
 - **Roboty drogowe** (`RoadWorks` w świecie, każde miejsce to `RoadSite`): najwyżej 5 naraz, host losuje je na prostych ulicach z dala od Siedziby i domów ze zlecenia, chętniej po drodze ekipy; po 7-12 minutach
   znikają, gdy nikt nie patrzy, i powstają gdzie indziej. Zastawiony pas (`dziura`, `studzienka`, `pasy`): auta omijają go lewym (`TrafficManager.blocks`). Cała droga (`rura`, `mlot`): auta tam nie skręcają
@@ -740,6 +740,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Pimp** (nr 19, „Silky”): menadżer gwiazd, którym rządzą jego gwiazdy. Klient tylko w klubie nocnym (`klub.tscn`, `mission_client`: nazwa wpisana kilka razy trafia się częściej - on w połowie przypadków), na ulicy rzadko
   i tylko w dzielnicy handlowej (`PedestrianManager.DISTRICT_TASTE`), chodzi też po salonie kasyna (`CasinoDecor.WALKERS`). Kapelusz to `PimpHat` (filc w kolorze strefy HAT, opaska - BOTTOM), laska to `WalkingCane`
   w stylu `"gold"`. Model z Meshy miał zepsuty szkielet: `tools/characters/pimp_fix.py` naprawia go, przenosi ruchy od innych postaci, czyści cętki i dokłada złoto; maski liczy `ped_zones.py pimp`. Sprawdzian: `postac_check.tscn -- kto=pimp`.
+- **Moherowa** (nr 20): wścibska sąsiadka w berecie, z siatką i zeszytem. Na ulicy to osobna postać (głównie przedmieścia) i nie zabiera miejsca babci z laską (stąd `share` 0.068 u tamtej).
+  Gdzie gra potrzebuje „babci” - zlecenie, zdjęcie w opinii, gość w domu, telefon, włamanie, kasyno - losuje się jedna z dwóch (`Pedestrian.GRANNIES`, `Pedestrian.granny(ziarno)`; gościem w domu
+  jest ta, która nie jest klientką: `HouseGuest.granny`). Zleceń z babcią nie przybyło. Model poprawia `tools/characters/moherowa_fix.py`. Sprawdziany: `postac_check.tscn -- kto=moherowa`, `dzielnice_check.tscn`.
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
   (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie

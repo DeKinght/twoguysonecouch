@@ -21,6 +21,7 @@ func _ready() -> void:
 
 ## Do każdego budynku trafiają tylko pasujący klienci, a gdy pasuje kilku, to każdy z nich.
 func _clients() -> void:
+	var grannies: Dictionary = {}
 	var seen: Dictionary = {}
 	var names: Dictionary = {}
 	for h: Dictionary in JobBoard.test_houses():
@@ -29,6 +30,8 @@ func _clients() -> void:
 			var v: int = job["client"]["variant"]
 			(seen.get_or_add(job["pickup"]["scene"], {}) as Dictionary)[Pedestrian.VARIANTS[v]["name"]] = true
 			names[job["client"]["name"]] = true
+			if v in Pedestrian.GRANNIES:
+				grannies[v] = int(grannies.get(v, 0)) + 1
 			if not job["client"]["name"] in ClientPersona.names_for(v) or v == ClientLines.DZIADEK and job["client"]["trait"] == "sknera":
 				_check("klient %s" % job["client"], false)
 	for h: Dictionary in JobBoard.houses():
@@ -37,10 +40,14 @@ func _clients() -> void:
 			for who: String in (h["client"] as String).split(",", false):    # wpisany kilka razy = częstszy
 				if not who in want:
 					want.append(who)
+			if "babcia" in want:                # jedna z dwóch babć
+				want.append("moherowa")
 			var got: Array = (seen[h["path"]] as Dictionary).keys()
 			want.sort()
 			got.sort()
 			_check("%s: %s" % [JobBoard.house_id(h["path"]), ", ".join(got)], not want.is_empty() and want == got)
+	var two: float = float(grannies.get(ClientLines.BABCIA, 0)) / maxi(int(grannies.get(ClientLines.BABCIA, 0)) + int(grannies.get(ClientLines.MOHEROWA, 0)), 1)
+	_check("babcie na zmianę: %s (%.0f%% z laską)" % [grannies, two * 100.0], absf(two - 0.5) < 0.12)
 	_check("ksywek w obiegu: %d" % names.size(), names.size() > 100)
 
 

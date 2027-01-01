@@ -54,6 +54,11 @@ static func make(parent: Node3D, id: String, at: Vector3, yaw: float, kind: int,
 	return g
 
 
+## W kasynie są obie babcie, każda na swoim miejscu (CasinoDecor).
+func _cast(v: int) -> int:
+	return v
+
+
 ## Prosta bryła, żeby nie dało się przez niego przejść.
 func _solid() -> void:
 	_body = AnimatableBody3D.new()

@@ -49,6 +49,8 @@ extends AnimatableBody3D
 ## ma swoje numery (butler - klasa Butler, na hoście ButlerAct) i jest wczytywany dopiero, gdy jest potrzebny (rare).
 ## Pimp: 1,72 m (bez kapelusza), garnitur w panterkę, złoty łańcuch z medalionem, kapelusz z piórem (PimpHat) i laska ze złotą głową lamparta
 ## (cane "gold"). Kroczy dumnie; jest klientem klubu nocnego, a na ulicy trafia się rzadko i tylko w dzielnicy handlowej.
+## Moherowa: 1,59 m, wielki beret, płaszcz z kożuszkiem i siatka z zakupami (bag "net" - klasa ShoppingNet). Wścibska sąsiadka: drobi szybko
+## po przedmieściach, wszystko widzi i straszy policją. W zleceniach zamienia się z babcią (GRANNIES).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
@@ -61,7 +63,7 @@ const VARIANTS: Array = [
 		"share": 0.06, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.06, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": "wood"},
+		"share": 0.068, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": "wood"},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
 		"share": 0.06, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
@@ -117,7 +119,7 @@ const VARIANTS: Array = [
 				"head": 1.4, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.2, "lower_leg": 1.15}},
 	{"name": "zul", "scene": "res://assets/characters/zul/zul.glb", "walk": "Walking",
 		"walk_speed": 0.63, "run_speed": 2.1, "arm_out": 6.0, "leg_out": 2.0, "height": 1.71, "mass": 1.05, "lie_lift": 0.05,
-		"share": 0.04, "client_share": 0.0, "pace": 0.72, "hunch": 6.0, "drunk": true, "bag": true, "bench": 2.2,
+		"share": 0.04, "client_share": 0.0, "pace": 0.72, "hunch": 6.0, "drunk": true, "bag": "plastic", "bench": 2.2,
 		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.15}},
 	{"name": "robotnik", "scene": "res://assets/characters/robotnik/robotnik.glb", "walk": "Walking",
 		"walk_speed": 0.62, "run_speed": 2.1, "arm_out": 7.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
@@ -135,7 +137,14 @@ const VARIANTS: Array = [
 		"walk_speed": 0.42, "run_speed": 1.76, "arm_out": 8.0, "leg_out": 2.0, "height": 1.72, "mass": 1.05, "lie_lift": 0.05,
 		"share": 0.05, "client_share": 0.0, "pace": 0.62, "body_r": 1.05, "cane": "gold", "alt_walk": ["Walking", 0.72], "alt_share": 0.35,
 		"rag_girth": {"torso": 1.45, "pelvis": 1.35, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
+	{"name": "moherowa", "scene": "res://assets/characters/moherowa/moherowa.glb", "walk": "Walking",
+		"walk_speed": 0.32, "run_speed": 1.26, "arm_out": 8.0, "leg_out": 2.0, "height": 1.59, "mass": 0.95, "lie_lift": 0.05,
+		"share": 0.06, "client_share": 0.0, "pace": 0.6, "hunch": 5.0, "body_r": 1.05, "bag": "net", "bench": 1.5,
+		"rag_girth": {"torso": 1.5, "pelvis": 1.5, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.3, "lower_leg": 1.2}},
 ]
+## Dwie babcie: ta z laską i moherowa sąsiadka z siatką. Na ulicy to osobne postacie (moherowa nie zabiera tamtej miejsca: stąd "share" 0.068),
+## a gdzie zlecenie, dom albo telefon potrzebuje babci, losuje się jedna z nich (granny).
+const GRANNIES: Array[int] = [2, 20]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
 const SCALE: float = 0.8
@@ -425,8 +434,8 @@ func _ready() -> void:
 		_cane = WalkingCane.attach(self, _v["cane"])
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
-	if _v.get("bag", false):
-		_case = CarrierBag.attach(self)
+	if _v.has("bag"):
+		_case = ShoppingNet.attach(self) if _v["bag"] == "net" else CarrierBag.attach(self)
 	if _v.get("drunk", false):
 		drunk = PedDrunk.new(self)
 	if _v.get("phone", false):
@@ -459,7 +468,13 @@ func _anim_dt() -> float:
 ## Rodzaj dla kogoś, kto ma dach nad głową (gość klubu, pracownik, lokator): bez tych, którzy nigdy nie są klientami.
 static func housed(n: int) -> int:
 	var kinds: Array = range(VARIANTS.size()).filter(func(i: int) -> bool: return float(VARIANTS[i]["client_share"]) > 0.0)
-	return kinds[n % kinds.size()]
+	var kind: int = kinds[n % kinds.size()]
+	return granny(n) if kind in GRANNIES else kind
+
+
+## Która z dwóch babć - z ziarna, więc u wszystkich ta sama.
+static func granny(roll: int) -> int:
+	return GRANNIES[posmod(hash([roll, "babcia"]), GRANNIES.size())]
 
 
 ## Wzrost pieszego (mnożnik) z jego id - bez przesyłania, każdy liczy to samo.
@@ -1061,7 +1076,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
 		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411],
-		[0.175, 0.205, 0.47]]
+		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).

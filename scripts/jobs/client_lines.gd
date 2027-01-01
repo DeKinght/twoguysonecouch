@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp, moherowa.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -39,10 +39,11 @@ const ROBOTNIK: int = 16     ## młody od brudnej roboty na drogach, też nie by
 const BRYGADZISTA: int = 17  ## jego szef: gruby, z wąsem, wiecznie krzyczy - klientem też nie bywa
 const KAMERDYNER: int = 18   ## tylko w nawiedzonym dworze (JobHouse.mission_client); jego numery robi ButlerAct
 const PIMP: int = 19         ## w zleceniach tylko w klubie nocnym (JobHouse.mission_client), na ulicy rzadko i tylko w handlowej
-const VOICES: int = 20
+const MOHEROWA: int = 20     ## w zleceniach zamiast babci, pół na pół (Pedestrian.GRANNIES); na ulicy osobna postać
+const VOICES: int = 21
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -362,6 +363,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["baby", "sugar", "superstar", "gorgeous", "my man"],
 		"mid": ["baby", "gentlemen", "my man"],
 		"angry": ["you philistine", "sunshine", "you flat-footed amateur", "gentlemen"],
+	},
+	20: {
+		"nice": ["young man", "dear boy"],
+		"mid": ["young man", "mister"],
+		"angry": ["you hooligan", "you suspect"],
 	},
 }
 
@@ -2832,6 +2838,122 @@ const BY_VOICE: Dictionary = {
 				"Somebody call the ladies, I've found an opening act!"],
 		"emote_wave_ok": ["Hello, gorgeous. And hello to you too. I was looking in the mirror.", "A wave. From the wrist. Nice."],
 	},
+	20: {  # moherowa - wścibska sąsiadka: firanka, zeszyt, komenda na szybkim wybieraniu i ten z drugiego piętra
+		"greet": {
+			"nice": ["Come in, come in. I saw you from the window. I saw you park, too. Crooked.",
+					"Good morning. I've already written down your plate. Nothing personal, I write down everybody's.",
+					"Two polite young men! I'll have to call everybody and take back what I said.",
+					"Shoes off, hats off, and the phone stays in your pocket. I do the watching here."],
+			"mid": ["You're the movers? I've read about you. In my own notebook.",
+					"Six minutes you sat in that van. What were you two talking about?",
+					"Before you touch anything: I know what's here, how much of it, and which way it's facing.",
+					"Come in. And close the door, she's listening."],
+			"angry": ["I've been at this window since six! You know what I saw? NOT YOU!",
+					"One more minute and I'd have reported you missing. And then stolen.", "Late. Date, hour, signature. It's in the notebook."],
+		},
+		"idle": {
+			"nice": ["I'm not nosy. I'm informed.", "I've got three curtains. One to close, one to open, and one to stand behind.",
+					"At the police station they know my voice. They say: oh no, good morning.",
+					"Careful with the cushion! That's the windowsill cushion. My elbows have been on it for thirty years.",
+					"This beret's pure mohair. It warms the head, and the head warms the whole street.",
+					"You carry nicely. Him on the second floor carries a case of beer worse than that.",
+					"I'll be watching a new street now. I've already bought the notebook.",
+					"Opera glasses go in my purse. No, I've never been to the opera."],
+			"mid": ["What's in your pocket? Nothing? Then why is it sticking out?", "I know who's moving in here after me. He doesn't know I know.",
+					"Your friend went that way with nothing in his hands. I'm only saying.",
+					"In this building nobody sneezes without me saying bless you.", "That drawer has papers in it. Other people's. Don't ask.",
+					"He comes home at four in the morning and says he's a baker. And where are the rolls?",
+					"Walls in this building are thin. Thank goodness.", "I count the boxes as they go out. I count the movers too.",
+					"Quieter! I can't hear what's going on next door!"],
+			"angry": ["One phone call. I've got the number memorized, and they've got me.",
+					"I'm writing. You hear that pen? That's you, both of you, page forty.",
+					"I've driven out better people than you. With a broom and a petition."],
+		},
+		"happy_idle": ["I've been watching you an hour, and I have nothing to report. I don't know what to do with myself.",
+				"I'm tearing out your page. That hasn't happened since ninety-four.", "I'll tell everybody about you. Something good, for a change.",
+				"Take an apple from the net. One. They're counted.", "If I had a grandson like you, I'd only check his room once a week."],
+		"angry_idle": ["Officer? It's me. Yes, again. No, this time it's REALLY them.",
+				"I had a feeling the moment you got out of that van! And my feelings have a file number!",
+				"Hooligans! I'm going to the board, to the police and to the newspaper! In that order!",
+				"The whole street's already at the windows! I called them!", "I've got it all! Dates, times, and a drawing!",
+				"Damn it all, and it's only page one today!"],
+		"late": {
+			"nice": ["A little late. I've rounded it in your favor. In pencil.",
+					"Take your time. It's the first thing today I can watch from start to finish."],
+			"mid": ["My shift at the window was supposed to end an hour ago!",
+					"Him on the second floor has been home and out again twice, and you're still here."],
+			"angry": ["Time's up! I've got a watch, a wall clock and a witness!", "The police come faster than you! And THEY try not to come!"],
+		},
+		"shoved": {
+			"nice": ["Careful, young man. That's an elbow. That's a noted elbow.", "Oh! Mind the beret, dear. It bruises."],
+			"mid": ["Did you push me? Say it louder, for the notebook.", "Hands off! I've reported people for breathing at me!",
+					"Push your refrigerator, not a lady!"],
+			"angry": ["Assault! I've got it in writing, and now I've got it on my coat!", "Touch me again and you'll meet the cabbage!",
+					"That's two! On the third I don't call, I SWING!"],
+		},
+		"damage_small": {
+			"nice": ["I heard that. I also heard the one before it.", "A scratch. I'll say it was him from the second floor."],
+			"mid": ["What was that? No, don't tell me. I'll tell YOU what that was.", "One bang, 2:14 p.m. Anything to add?",
+					"That had no scratch this morning. I took a picture. I take one every morning."],
+			"angry": ["Vandals! On MY floor! In MY building!", "You're doing it on purpose! I know on purpose when I hear it!"],
+		},
+		"damage_big": {
+			"mid": ["The {item}! Nobody leave the room!", "The {item}! I'll need your names, your mothers' names and your shoe size.",
+					"The {item}... Even him from the second floor never did that to me."],
+			"angry": ["The {item}! Hello? Police? I'd like the whole department!", "The {item}! Thirty years I guarded it! Against EVERYBODY!",
+					"The {item}! That's not an accident, that's a paragraph!"],
+		},
+		"knocked": ["They've knocked down a witness!", "Help! Write this down, somebody! My notebook's under me!",
+				"My apples! Nobody move, I know how many there were!", "The beret! Is the beret all right?!",
+				"I'm lying down, but I can still SEE you!"],
+		"rivals": ["There's another truck! No ladder rack, two men, one with a mustache. I don't like the mustache.",
+				"Whose are those two? They didn't say good morning! In MY stairwell!"],
+		"rivals_took": ["They've got the {item}! He's going left! LEFT! I've been waiting my whole life for this!",
+				"That one's taking the {item}! I saw it from three windows at once!"],
+		"rivals_escaped": ["They got away with the {item}. But not from my notebook. Nobody gets away from the notebook."],
+		"rivals_beaten": ["Ha! Did you see them run? I've got it in the notebook, with a heart next to it.",
+				"Good boys! Now one more lap around the building, so everyone can see!"],
+		"stolen": ["Thief! Dark jacket, medium height, bad upbringing! He's got the {item}!", "FINALLY! I mean: help! The {item}!",
+				"The {item}! After him! I know where he lives! I know where EVERYBODY lives!"],
+		"caught": ["AHA!", "Forty years behind a curtain, and here it is! Caught one by hand!",
+				"Freeze! Hands out of the pockets, pockets inside out!"],
+		"saw_loot": ["And where is the {item} going? I'm asking, but I already know.",
+				"Put it back. The {item}. I'll turn around and count to three. I won't turn around."],
+		"placed": {
+			"nice": ["Perfect. From there I can see the door, the street and half of the parking lot.",
+					"Lovely. Not one millimeter off. I checked with my eye.", "Good. I'll say hello to it every morning."],
+			"mid": ["Fine. But if anyone asks, it was my idea.", "A touch to the left. It's blocking the neighbors."],
+			"angry": ["You put it there. I'll put you somewhere too. In the complaint."],
+		},
+		"arrive": ["I'm here. Four windows, two neighbors, one dog. I like it already.",
+				"I've been here ten minutes, and I know the whole street. Number six drinks.",
+				"Cab driver, number 212. He didn't signal. I let him know. Five times."],
+		"taxi": ["I'm taking a cab. I'll be looking back at you the whole way.",
+				"I'll go first. Somebody has to check who's standing in the windows."],
+		"nag": ["Why are you standing? Standing's for me. And only at the window.", "Move! People are looking! Mostly me!",
+				"I've got eleven people in this building who'd do it faster. And I have something on all of them."],
+		"cut": ["Turn it! Other way! I've watched forty families do this, you turn it!", "Watch the railing! It's got my ear on it every evening!"],
+		"help_take": ["Give it here. And pretend you didn't see where I put it.", "I'll take this one. It's got letters in it. Not mine."],
+		"help_done": ["It's out front. I looked left, I looked right, I looked at the neighbors.",
+				"Done. And on the way I found out who's getting divorced."],
+		"help_oops": ["I dropped it. There are no witnesses. I'm the witness.", "It slipped. Write it down as the wind."],
+		"emote_pee": ["IN DAYLIGHT! In front of eleven windows!", "I saw it. I'm sorry I saw it. But I SAW it."],
+		"emote_fart": ["That's going in the notebook. With a sound in brackets.",
+				"I thought it was the pipes! I've already complained about the pipes!"],
+		"emote_nap": ["Is he dead? No? Pity, I'd have been first to know."],
+		"emote_beer": ["Bottle one, 3:05 p.m. I'm writing it down, drink, drink."],
+		"emote_smoke": ["I know that smoke. I've smelled it on the stairs since Tuesday!"],
+		"emote_boss": ["Who are you pointing at? In this house the finger's mine."],
+		"emote_nose": ["Find anything? Because I always do."],
+		"emote_cash_ok": ["Cash. Good. What isn't written down didn't happen. Except for what I write down."],
+		"emote_beer_ok": ["Go on, have one. I'll turn the notebook over."],
+		"emote_smoke_ok": ["Smoke by the window. And tell me who's down there."],
+		"emote_nap_ok": ["Sleep, sleep. I'll look through your things. AFTER your things. LOOK AFTER."],
+		"emote_fart_ok": ["Hee hee! I'll say it was him from the second floor!"],
+		"emote_dance": ["Is that a dance or a seizure? I need to know which number to call."],
+		"emote_dance_ok": ["Go on, go on! I've drawn the curtain back, let them be jealous!"],
+		"emote_wave_ok": ["He's waving! At me! In front of everybody!"],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -3336,6 +3458,23 @@ const STORIES: Dictionary = {
 				"I once sneezed in March and glitter came out in May.", "And people think I'm rich. Baby, I'm not rich. I'm SHINY."],
 		["I went to the beach once. In the suit. I own no other skin.", "I lay down on the sand, closed my eyes. Beautiful.",
 				"When I woke up, there was a family on me. With sandwiches.", "Lovely people. They thought I was the blanket. I stayed till four."],
+	],
+	"moherowa": [
+		["In eighty-six I noticed a man carrying a rug out at midnight.", "I called the police, the fire department and my sister.",
+				"It was a rug. He was throwing out a rug.", "But he never wore slippers on the stairs again."],
+		["My husband, God rest him, used to say: you're always at that window.", "I said: and who's going to tell you when your bus is coming?",
+				"Twenty-six years he never missed a bus.", "When he retired, he sat down next to me. Nicest years we had."],
+		["Notebook number seven went missing once.", "Three days the whole building was polite to each other.",
+				"They held doors. They said good morning. I nearly went mad.", "It was under the cushion. I told them it was with my lawyer."],
+		["They invited me to the police station once. For a medal, I thought.", "There was coffee, there was cake, there was the chief himself.",
+				"He says: ma'am, two hundred calls a month. We've got four phones.", "So now I write letters. They've got ONE mailbox."],
+		["This beret I knitted myself. From one goat.", "The goat belonged to my cousin. She still doesn't know why it was cold that winter.",
+				"I've had it on for thirty-one years. At weddings, at funerals, in the bath once.",
+				"Under it I keep my hair, my ideas and twenty dollars."],
+		["Doris and I haven't spoken in nine years.", "She told everybody my cheesecake was from the store.",
+				"It was from the store. But how did SHE know?!", "Every Christmas I send her a card. Empty. Let her wonder."],
+		["Him from the second floor got a telescope. For the stars, he says.", "I thought: an amateur.",
+				"So I went up with a cake, and I looked. He really looks at stars.", "What a waste of a second floor."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",

@@ -719,7 +719,7 @@ func _process(delta: float) -> void:
 		_snore_t -= delta
 		if state == SLEEP and _snore_t <= 0.0:
 			_snore_t = randf_range(3.4, 4.4)
-			_snore.pitch_scale = randf_range(0.92, 1.05) * (1.15 if int(info["variant"]) == 2 else 0.95)
+			_snore.pitch_scale = randf_range(0.92, 1.05) * (1.15 if int(info["variant"]) in Pedestrian.GRANNIES else 0.95)
 			_snore.play()
 
 

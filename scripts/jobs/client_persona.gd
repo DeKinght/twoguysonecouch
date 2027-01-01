@@ -73,6 +73,9 @@ const NAMES_BRYGADZISTA: Array[String] = ["Foreman Mustache", "Frank Crooked Aga
 const NAMES_KAMERDYNER: Array[String] = ["Mortimer, Some Assembly Required"]
 const NAMES_PIMP: Array[String] = ["Silky From the Velvet Paw", "Leopard Lenny", "Velvet Vic", "Smooth Operator Stan", "Daddy Longcoat", "Mister Ten Percent", "Priscilla's Plus One",
 		"Disco Maurice", "Feather in the Hat", "Lilac Cadillac", "Fur in July", "Three-Ring Ray", "Johnny Warm Milk"]
+const NAMES_MOHEROWA: Array[String] = ["Agnes Behind the Curtain", "Mrs. Pruitt, Block Watch", "Miss Bernice, Third Window", "Gladys Writes It Down", "Mrs. Mohair, Apartment One",
+		"Ethel, Anonymous and Concerned", "Muriel Has Your Plate Number", "Wilma From the Board", "Mrs. Fitch, Crime Desk",
+		"Beatrice, Ear to the Wall", "Mildred Saw You Park", "Opal, Notebook Twelve"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -107,7 +110,7 @@ static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
 			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA,
-			NAMES_KAMERDYNER, NAMES_PIMP][clampi(variant, 0, 19)]
+			NAMES_KAMERDYNER, NAMES_PIMP, NAMES_MOHEROWA][clampi(variant, 0, 20)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
@@ -122,8 +125,10 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 		if r <= 0.0:
 			variant = i
 			break
-	var pool: Array[String] = names_for(variant)
 	var look: int = rng.randi_range(1, 999999)
+	if variant in Pedestrian.GRANNIES:
+		variant = Pedestrian.granny(look)
+	var pool: Array[String] = names_for(variant)
 	while variant == ClientLines.DZIADEK and trait_for(look) == "sknera":  # on nie skąpi, on naprawia
 		look = rng.randi_range(1, 999999)
 	return {"variant": variant, "name": pool[rng.randi_range(0, pool.size() - 1)],
@@ -142,6 +147,8 @@ static func cast(client: Dictionary, kinds: String, who: String) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([client["look"], "klient"])
 	var v: int = pool[rng.randi_range(0, pool.size() - 1)]
+	if v in Pedestrian.GRANNIES and who == "":
+		v = Pedestrian.granny(int(client["look"]))
 	client["variant"] = v
 	if v == ClientLines.KAMERDYNER:      # kamerdyner nie pogania i nie liczy drobnych: albo pomaga nosić, albo pilnuje, żeby stało równo
 		client["trait"] = "pomocny" if rng.randf() < 0.65 else "pedant"

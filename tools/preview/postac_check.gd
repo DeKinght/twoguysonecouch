@@ -17,7 +17,7 @@ func _ready() -> void:
 		elif a.begins_with("kto="):
 			who = a.trim_prefix("kto=")
 	kind = ClientLines.STORY_KEYS.find(who)
-	client = float(Pedestrian.VARIANTS[kind]["client_share"]) > 0.0 or JobBoard.houses().any(func(h: Dictionary) -> bool: return who in (h["client"] as String).split(","))
+	client = float(Pedestrian.VARIANTS[kind]["client_share"]) > 0.0 or kind in Pedestrian.GRANNIES or JobBoard.houses().any(func(h: Dictionary) -> bool: return who in (h["client"] as String).split(","))
 	_texts()
 	if shots != "":
 		if not "gra" in OS.get_cmdline_user_args():

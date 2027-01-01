@@ -326,7 +326,7 @@ func _events() -> void:
 	calls._server_answer(1)
 	await _drive_for(0.3, 0.0)
 	var m: PedestrianManager = PedestrianManager.instance
-	_ok("babcia czeka przy krawężniku", m.peds.has(JobCalls.PASSENGER_ID) and calls.spot != Vector3.INF)
+	_ok("babcia czeka przy krawężniku", m.peds.has(calls.passenger) and calls.spot != Vector3.INF)
 	await _shot("babcia")
 	for step in 2:
 		var stop: Array = _road_by(calls.spot, 7.0)
@@ -335,7 +335,7 @@ func _events() -> void:
 		_place(stop[0], stop[1])
 		await _drive_for(1.6, 0.0)
 		if step == 0:
-			_ok("wsiadła, cel się przeniósł", calls._aboard and not m.peds.has(JobCalls.PASSENGER_ID))
+			_ok("wsiadła, cel się przeniósł", calls._aboard and not m.peds.has(calls.passenger))
 	print("  stan %d, do celu %.1f m, %.1f m/s, zostało %.0f s" % [calls.state, van.global_position.distance_to(calls._drop), van.linear_velocity.length(), calls.left])
 	_ok("dowieziona: +%d zł" % calls.earned, calls.earned > 0 and calls.won == 1)
 

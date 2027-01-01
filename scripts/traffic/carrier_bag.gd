@@ -60,17 +60,23 @@ func _spill(body: RigidBody3D, mid: Vector3, push: Vector3) -> void:
 		can.angular_damp = 1.2
 		can.linear_damp = 0.25
 		var cs := CollisionShape3D.new()
-		var cyl := CylinderShape3D.new()
-		cyl.radius = 0.028 * ped.size
-		cyl.height = 0.095 * ped.size
-		cs.shape = cyl
+		var what: Array = _loose()
+		cs.shape = what[1]
 		can.add_child(cs)
-		can.add_child(Briefcase._visual(_can_mesh(randi() % CANS.size()), ped.size))
+		can.add_child(Briefcase._visual(what[0], ped.size))
 		ped.get_parent().add_child(can)
 		can.global_transform = body.global_transform * Transform3D(Basis(Vector3(1, 0, 0), randf_range(1.0, 2.0)), mid + Vector3(0, 0.05 * i, 0.04 * (i - 1.5)))
 		can.linear_velocity = push.limit_length(4.0) * randf_range(0.3, 0.7) + Vector3(randf_range(-0.8, 0.8), randf_range(1.0, 1.9), randf_range(-0.8, 0.8))
 		can.angular_velocity = Vector3(randf_range(-9, 9), randf_range(-4, 4), randf_range(-9, 9))
 		_cans.append(can)
+
+
+## Co się z niej wysypuje: [model, kolizja]. Z reklamówki puszki, z siatki owoce (ShoppingNet).
+func _loose() -> Array:
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.028 * ped.size
+	cyl.height = 0.095 * ped.size
+	return [_can_mesh(randi() % CANS.size()), cyl]
 
 
 ## Wstał i wszystko pozbierał - to jego majątek.

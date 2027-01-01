@@ -9,7 +9,7 @@ extends RefCounted
 const KINDS: Dictionary = {
 	"pilne": {"part": 0.07, "time": 75.0, "goal": 1, "task": "Deliver this first: {item}"},
 	"paczka": {"part": 0.07, "time": 100.0, "goal": 1, "task": "Take the package to the marked address"},
-	"podwozka": {"part": 0.08, "time": 90.0, "goal": 1, "task": "Give Miss Doris a ride"},
+	"podwozka": {"part": 0.08, "time": 90.0, "goal": 1, "task": "Give {who} a ride"},
 	"klakson": {"part": 0.05, "time": 60.0, "goal": 3, "task": "Honk {n} times under the window"},
 	"taniec": {"part": 0.04, "time": 60.0, "goal": 5, "task": "All dance together for {n} seconds"},
 	"numery": {"part": 0.06, "time": 80.0, "goal": 3, "task": "Pull off {n} stunts: throw, dunk or pass"},
@@ -21,7 +21,8 @@ const KINDS: Dictionary = {
 const PEOPLE: Dictionary = {
 	"szef": {"name": "The Boss"},
 	"szwagier": {"name": "Brother-in-Law"},
-	"halinka": {"name": "Miss Doris"},
+	"halinka": {"name": "Miss Doris", "looks": 2},
+	"jadwiga": {"name": "Miss Agnes", "looks": 20},
 	"zenek": {"name": "Lenny From Number Six"},
 	"gwiazda": {"name": "Vanessa (500K followers)"},
 	"rywal": {"name": "{rival}"},
@@ -53,6 +54,10 @@ const OFFERS: Dictionary = {
 				"Thank you, dears! You drive like my Harold. Harold drove a tank.", "I walked. It was faster."],
 		["halinka", "Dears, the sale on sugar ends in fifteen minutes! Will you take a grandma?",
 				"I made it! Ninety pounds. Will you carry it up to the third floor?", "The sugar's sold out. Edna got there first. It's always Edna."],
+		["jadwiga", "I'm following a man in a hat, and my feet hurt. Pick me up! And act natural!",
+				"Thank you. He only went to the bakery. I've written it down anyway.", "He got away. In a hat. I hope you can live with that."],
+		["jadwiga", "There's a fire truck on the next street, and I'm not there! Come and get me, quick!",
+				"I made it! A cat in a tree! I've got the best spot!", "The cat's already down. I'll have to ask OTHER PEOPLE what happened."],
 	],
 	"klakson": [
 		["szwagier", "Some guy owes me two hundred and he's pretending to be asleep. Go honk at his window, {n} times!",

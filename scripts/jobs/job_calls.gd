@@ -28,9 +28,9 @@ const DRIVE_PACE: float = 7.0                  ## [m/s] średnie tempo jazdy do 
 const WORK_TIME: float = 0.25
 const RIDE_RADIUS: float = 7.5                 ## tak blisko trzeba stanąć, żeby pasażerka wsiadła albo wysiadła
 const PATIENCE: int = 4                        ## tyle dzwonów wytrzyma
-static var PASSENGER_ID: int = _granny_id()
 
 var state: int = State.IDLE
+var passenger: int = 0                         ## pasażerka z "podwozka" (numer pieszego) - ta z dwóch babć, która dzwoniła (na hoście)
 ## Bieżący telefon: {id, who, name, offer, task, win, lose, goal, time, reward, fine, node}.
 var call_data: Dictionary = {}
 var left: float = 0.0
@@ -180,6 +180,7 @@ func _prepare(id: String) -> Dictionary:
 	var nick: String = String(CallCatalog.PEOPLE[who]["name"]).format(fill)
 	if who == "klient" and s.client() != null:
 		nick = String(s.client().client.get("name", nick))
+	fill["who"] = nick
 	var full: int = JobCatalog.perfect_pay(s.job)
 	return {
 		"id": id, "who": who, "name": nick, "offer": String(offer[1]).format(fill), "win": offer[2], "lose": offer[3],
@@ -229,6 +230,7 @@ func _server_answer(peer: int) -> void:
 			time += _drive_time(_van().global_position, at) + _drive_time(at, _drop)
 			_aboard = false
 			_bumps = 0
+			passenger = _granny_id(int(CallCatalog.PEOPLE[call_data["who"]]["looks"]))
 			_stand(at)
 		"paczka":
 			at = _spot_near(_crew_middle(), 12.0, 60.0, true)
@@ -290,9 +292,9 @@ func _track(delta: float) -> void:
 					now = 1
 				else:
 					_aboard = true
-					PedestrianManager.instance.despawn(PASSENGER_ID)
+					PedestrianManager.instance.despawn(passenger)
 					at = _drop
-					_send(&"_rpc_say", ["Step on it, boys! Just be careful. Or don't."])
+					_send(&"_rpc_say", ["Follow that car! No, not that one! THAT one!" if _nosy() else "Step on it, boys! Just be careful. Or don't."])
 		"zaklad":
 			now = 0
 			for it: Grabbable in _session().live_items():
@@ -311,7 +313,7 @@ func _stand(at: Vector3) -> void:
 	var m: PedestrianManager = PedestrianManager.instance
 	if m == null:
 		return
-	var id: int = PASSENGER_ID
+	var id: int = passenger
 	var to: Vector3 = _van().global_position - at
 	m.spawn_special(id, at, atan2(to.x, to.z))
 
@@ -336,7 +338,7 @@ func _finish(win: bool) -> void:
 	if state != State.ACTIVE:
 		return
 	if call_data["id"] == "podwozka" and PedestrianManager.instance != null:
-		var id: int = PASSENGER_ID
+		var id: int = passenger
 		get_tree().create_timer(12.0 if win else 1.0).timeout.connect(func() -> void:
 			if is_instance_valid(PedestrianManager.instance):
 				PedestrianManager.instance.despawn(id))
@@ -372,7 +374,8 @@ func on_van_crash(strength: float) -> void:
 		if _bumps >= PATIENCE:
 			_finish(false)
 			return
-		_send(&"_rpc_say", [["Sweet Jesus!", "My hip! I mean my purse! Both!", "Harold was gentler, and he drove a tank!"][_bumps % 3]])
+		_send(&"_rpc_say", [(["I saw that! And I was sitting in it!", "My eggs! My cabbage! My EVIDENCE!", "That was a stop sign! I wrote to them to put it there!"] if _nosy()
+				else ["Sweet Jesus!", "My hip! I mean my purse! Both!", "Harold was gentler, and he drove a tank!"])[_bumps % 3]])
 	if multiplayer.is_server() and _doing("gladko") and strength >= CRASH and _sum > 1.0:
 		_finish(false)
 
@@ -498,17 +501,22 @@ func _rpc_end(result: String, text: String, pay: int) -> void:
 	ended.emit(result, text, pay)
 
 
-## Numer pieszego, który wypada na babcię (rodzaj postaci zależy od numeru).
-static func _granny_id() -> int:
+## Dzwoni moherowa (obie babcie wożą się tak samo, ale każda gada po swojemu).
+func _nosy() -> bool:
+	return call_data["who"] == "jadwiga"
+
+
+## Numer pieszego, który wypada na tę babcię (rodzaj postaci zależy od numeru).
+static func _granny_id(variant: int) -> int:
 	var id: int = 910000
-	while String(Pedestrian.VARIANTS[Pedestrian.variant_for(id)]["name"]) != "babcia":
+	while Pedestrian.variant_for(id) != variant:
 		id += 1
 	return id
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_say(text: String) -> void:
-	get_tree().call_group("hud", "show_alert", "Miss Doris: %s" % text, "CartoonYellow")
+	get_tree().call_group("hud", "show_alert", "%s: %s" % [Lang.t(String(call_data.get("name", "Miss Doris"))), Lang.t(text)], "CartoonYellow")
 
 
 @rpc("authority", "call_local", "reliable")

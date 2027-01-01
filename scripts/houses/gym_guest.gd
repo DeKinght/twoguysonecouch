@@ -29,6 +29,8 @@ func pick(value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([key, role])
 	var kind: int = {"trenerka": 2, "sauna": 3}.get(role, RUNNERS[rng.randi() % RUNNERS.size()])
+	if role == "trenerka":
+		kind = HouseGuest.granny(self, key)
 	_passerby(kind, rng.randi() % 1000, "Idle_3", 1.0)
 	_model = get_child(get_child_count() - 1)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]

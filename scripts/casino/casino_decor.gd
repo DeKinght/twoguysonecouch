@@ -39,7 +39,7 @@ const PEOPLE: Array = [
 	["Kasjerka", Vector3(4.18, Y0 + 0.36, -2.98), 144.0, 5, ["Idle_3", "Talk_with_Hands_Open", "Agree_Gesture"], false],
 	["Barman", Vector3(4.55, Y1 + 0.16, -2.86), 180.0, 9, ["Idle_3", "Agree_Gesture", "Talk_with_Hands_Open"], false],
 	["Przy barze A", Vector3(4.15, Y1 + 0.80, -1.48), 8.0, 3, ["Talk_with_Hands_Open", "Listening_Gesture"], true], ["Przy barze B", Vector3(5.05, Y1 + 0.80, -1.48), -12.0, 6, ["Listening_Gesture", "Talk_with_Right_Hand_Open"], true],
-	["Przy stoliku A", Vector3(-2.83, Y1 + 0.52, 0.75), 90.0, 4, CHAT, true], ["Przy stoliku B", Vector3(-4.27, Y1 + 0.52, 0.75), -90.0, 2, CHAT, true],
+	["Przy stoliku A", Vector3(-2.83, Y1 + 0.52, 0.75), 90.0, 4, CHAT, true], ["Przy stoliku B", Vector3(-4.27, Y1 + 0.52, 0.75), -90.0, 20, CHAT, true],
 	["Karciarz A", Vector3(0.97, YB + 0.47, 0.06), 35.0, 7, CHAT, true], ["Karciarz B", Vector3(-0.17, YB + 0.47, -0.71), -103.0, 1, CHAT, true],
 	["Sam przy beczce", Vector3(5.04, YB + 0.47, 0.42), 111.0, 3, ["Idle_3", "Listening_Gesture"], true],
 ]

@@ -97,7 +97,7 @@ const TRAIT_NOTICE: Dictionary = {"sknera": 0.3, "pedant": 0.22, "nerwus": 0.14,
 ## nerd ma wszystko spisane w arkuszu, Tonya widzi wszystko, szef patrzy i milczy, taryfiarz zerka w lusterko,
 ## turysta ma zdjęcia każdej rzeczy, ważniak ma wszystko w protokole, Janusz
 ## w kosztach, influ na zdjęciach, mafiozo sam z tego żył, dziadek zna każdy mebel po głosie, a diler nie śpi i patrzy na ręce.
-const VARIANT_NOTICE: Array[float] = [0.0, 0.0, 0.06, -0.03, 0.05, 0.04, 0.03, 0.0, 0.08, 0.05, 0.07, 0.06, 0.1, 0.06, 0.09, -0.05, -0.02, 0.05, 0.08, 0.08]
+const VARIANT_NOTICE: Array[float] = [0.0, 0.0, 0.06, -0.03, 0.05, 0.04, 0.03, 0.0, 0.08, 0.05, 0.07, 0.06, 0.1, 0.06, 0.09, -0.05, -0.02, 0.05, 0.08, 0.08, 0.1]
 
 
 static func info(kind: String) -> Dictionary:
