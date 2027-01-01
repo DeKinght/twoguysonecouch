@@ -551,7 +551,7 @@ static func _cash(m: WorkerMotion, t: float) -> void:
 	# Lewa trzyma rulon całą dłonią: pod okiem przy liczeniu, a na koniec podaje go na otwartej dłoni.
 	var C := EmoteCash
 	var pocket := Vector3(-0.33, 0.36, -0.02)
-	var chest_at := Vector3(-0.07, 0.72, -0.35)
+	var chest_at := Vector3(-0.07, 0.665, -0.36)
 	var low := Vector3(-0.13, 0.64, -0.34)
 	var out := Vector3(-0.14, 0.80, -0.55)
 	m.hold(L, k(t, [[1.0, pocket], [1.25, pocket], [1.7, chest_at, "b"], [3.4, chest_at], [3.75, low], [4.45, low], [4.85, out, "b"], [5.7, out], [6.15, pocket]])
@@ -561,14 +561,14 @@ static func _cash(m: WorkerMotion, t: float) -> void:
 			on(t, 0.85, 6.5, 0.35))
 	m.curl(L, k(t, [[1.0, 0.1], [1.25, 0.42], [4.5, 0.42], [4.85, 0.18], [5.7, 0.18], [5.95, 0.42]]))
 	# Ślini kciuk, a potem szczypie banknot po banknocie i ściąga go z rulonu.
-	var lick: float = on(t, 1.35, 1.95, 0.2)
+	var lick: float = on(t, 1.2, 1.78, 0.2)
 	m.hold(R, MOUTH + Vector3(0.02, -0.01, -0.03), Vector3(0.122, 0.10, 0.014), Vector3(-0.75, 0.55, -0.2), Vector3(-0.2, 0.0, 1.0), lick, 1.0)
-	var count: float = on(t, C.T_COUNT, C.T_COUNT_END, 0.22)
+	var count: float = on(t, C.T_COUNT - 0.25, C.T_COUNT_END + 0.2, 0.25)      # palce są przy rulonie, zanim ruszy pierwszy banknot
 	var flick: float = fposmod((t - C.T_COUNT) * C.RATE, 1.0)
 	var pull: float = smoothstep(0.1, 0.55, flick) * (1.0 - smoothstep(0.68, 1.0, flick))
 	m.hold(R, chest_at + Vector3(0.05, 0.085, -0.01) + Vector3(0.17, 0.035 * sin(pull * PI) + 0.02 * pull, 0.0) * pull, C.PINCH, Vector3(-0.85, -0.25 + 0.35 * pull, -0.35), Vector3(-0.15, -0.95, 0.1), count)
 	# „Ćśś”: palec pionowo na wąsie.
-	var psst: float = on(t, 3.5, 4.65, 0.32)
+	var psst: float = on(t, 3.52, 4.65, 0.32)
 	put(m, R, MOUTH + Vector3(0.06, -0.15, -0.09), Vector3(-0.2, 1.0, 0.05), Vector3(-0.9, 0, 0.35), psst, 1.0)
 	m.curl(R, 0.5)
 	m.point(R, psst)

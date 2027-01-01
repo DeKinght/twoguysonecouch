@@ -8,6 +8,7 @@ const RATE: float = 3.6
 ## Środek rulonu w lewej dłoni i czubki palców, które szczypią banknot, w prawej (WorkerMotion.hold).
 const GRIP := Vector3(0.112, 0.0, 0.028)
 const PINCH := Vector3(0.165, 0.065, 0.015)
+const NOTE: float = 0.17              ## długość banknotu [m]
 const LONG: float = 0.20              ## długość rulonu [m]
 const WAD: String = "res://assets/models/sprzet/falszywe_banknoty.glb"
 
@@ -72,9 +73,11 @@ func update(prev: float, t: float) -> void:
 	_note.visible = t > T_COUNT and t < T_COUNT_END and k > 0.12 and k < 0.72
 	if _note.visible:
 		var roll: Transform3D = place(_at_hand)
-		var from: Vector3 = roll * Vector3(0, LONG * 0.28, 0) + Vector3.UP * 0.055
+		var to: Vector3 = place(_at_pinch).origin
+		var from: Vector3 = to + (roll * Vector3(0, LONG * 0.28, 0) + Vector3.UP * 0.055 - to).limit_length(NOTE)      # banknot się nie rozciąga, tylko wysuwa
+		_note.visible = from.distance_to(to) > 0.02
 		_note.global_transform = Transform3D.IDENTITY
-		_draw_note(from, place(_at_pinch).origin, roll.basis.y * 0.075, Vector3.UP * 0.03 * (1.0 - smoothstep(0.3, 0.55, k)))
+		_draw_note(from, to, roll.basis.y * 0.075, Vector3.UP * 0.03 * (1.0 - smoothstep(0.3, 0.55, k)))
 	if t > T_COUNT and t < T_COUNT_END and floori(step + 0.45) != floori((prev - T_COUNT) * RATE + 0.45):
 		play("bill")
 	if crossed(prev, t, 3.65):
