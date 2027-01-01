@@ -269,9 +269,15 @@ func generate(world_seed: int) -> void:
 	pedestrians.gen = self
 	pedestrians.traffic = traffic
 	add_child(pedestrians)
+	var works := RoadWorks.new()
+	works.name = "RoadWorks"
+	works.gen = self
+	works.traffic = traffic
+	works.peds = pedestrians
+	add_child(works)
 	generated.emit()
 	if multiplayer.is_server():
-		for part: Node in [lamps, fences, props]:   # najpierw przedmioty z wybitych rzeczy, potem ich położenie
+		for part: Node in [lamps, fences, props, works]:   # najpierw przedmioty z wybitych rzeczy, potem ich położenie
 			Net.world_built.connect(Callable(part, &"_catch_up"))
 		Net.world_built.connect(_show_items_to)
 		Net.world_built.connect(_show_doors_to)

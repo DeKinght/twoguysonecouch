@@ -34,6 +34,7 @@ const MOVES: Dictionary = {
 	"air": ["AIRTIME %.1f S", 300],
 	"schody": ["STAIRS ARE FASTER!", 350],
 	"budowa": ["THROUGH THE CONSTRUCTION SITE!", 300],
+	"roboty": ["ROAD'S OPEN!", 250],
 	"river": ["ACROSS THE RIVER!", 900],
 	"park": ["SHORTCUT THROUGH THE PARK!", 200],
 	"zaulek": ["BACK ALLEY!", 200],

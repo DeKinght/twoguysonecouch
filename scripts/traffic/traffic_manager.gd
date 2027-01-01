@@ -66,6 +66,8 @@ var cars: Dictionary = {}          ## id -> TrafficCar
 ## połówki prostokąta (x w bok, y wzdłuż), kierunek "przód", ile sekund stoi (vany, piesi, meble)]
 var obstacles: Array = []
 var _by_node: Dictionary = {}      ## węzeł -> wpis w obstacles
+var blocks: Array = []             ## stałe przeszkody na jezdni (RoadSite: zastawiony pas) - wpisy jak w obstacles
+var _closed: Dictionary = {}       ## moduły zamkniętej drogi (RoadWorks): nikt tam nie skręca ani się nie pojawia
 var _still: Dictionary = {}        ## van / gracz -> ile sekund stoi
 var time: float = 0.0              ## zegar hosta (do stanu wysyłanego klientom)
 
@@ -454,6 +456,8 @@ func _update_obstacles(dt: float) -> void:
 	if peds != null:
 		peds.add_obstacles(dt)
 	_add_furniture(dt)
+	for o: Array in blocks:
+		_add_obstacle(o)
 
 
 ## Meble i rozstawiony sprzęt na dworze: kierowcy pchali kanapę przed maską przez pół ulicy, jakby jej nie widzieli.
@@ -698,6 +702,8 @@ func _try_spawn() -> void:
 	var anchor: Vector3 = _views[_rng.randi_range(0, _views.size() - 1)][0]
 	for attempt in 24:
 		var m: Vector2i = _spawnable[_rng.randi_range(0, _spawnable.size() - 1)]
+		if _closed.has(m):
+			continue
 		var c: Vector3 = gen._center(m)
 		var d: float = Vector2(c.x - anchor.x, c.z - anchor.z).length()
 		if d < SPAWN_MIN or d > SPAWN_MAX or _nearest_player_dist(c) < SPAWN_MIN * 0.8:
@@ -753,6 +759,42 @@ func spawn_named(model_name: String, pos: Vector3, heading: Vector3) -> TrafficC
 	for peer in _peers:
 		_rpc_spawn.rpc_id(peer, id, model, 0, false, t, time)
 	return car
+
+
+## Auto drogowców: stoi zaparkowane na robotach i samo nie znika (sprząta je RoadSite).
+func spawn_work_car(model_name: String, paint: int, pos: Vector3, heading: Vector3) -> TrafficCar:
+	var id: int = _next_id
+	_next_id += 1
+	var model: int = NpcCars.names().find(model_name)
+	var t := Transform3D(Basis(Vector3.UP, atan2(heading.x, heading.z)), pos)
+	var car: TrafficCar = _create(id, model, paint, t, -1, true)
+	car.keep = true
+	_kept_count += 1
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, model, paint, true, t, time)
+	return car
+
+
+## Zamyka drogę dla aut: znikają wyloty modułów `run` i te, którymi się w nie wjeżdża. Zwraca stare maski (open_run).
+func close_run(run: Array) -> Dictionary:
+	var old: Dictionary = {}
+	for m: Vector2i in run:
+		_closed[m] = true
+		for d: int in WorldGenerator.DIRS:
+			var nb: Vector2i = m + WorldGenerator.DIRS[d]
+			if _mask.get(m, 0) & d and not run.has(nb):
+				old[nb] = old.get(nb, _mask[nb])
+				_mask[nb] = int(_mask[nb]) & ~opposite(d)
+		old[m] = _mask[m]
+	for m: Vector2i in run:
+		_mask.erase(m)
+	return old
+
+
+func open_run(old: Dictionary) -> void:
+	for m: Vector2i in old:
+		_mask[m] = int(_mask.get(m, 0)) | int(old[m])
+		_closed.erase(m)
 
 
 ## Kierunek (bit wylotu, jak w masce drogi) najbliższy wektorowi.

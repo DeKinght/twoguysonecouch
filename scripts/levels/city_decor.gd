@@ -156,6 +156,10 @@ func _bench(name: String, at: Vector3, yaw: float) -> void:
 
 ## Rodzaj rzeczy w GardenProps (raz na model).
 func prop_type(name: String) -> String:
+	return define_prop(gen, name)
+
+
+static func define_prop(gen: WorldGenerator, name: String) -> String:
 	if not gen.props.has_type(name):
 		var info: Dictionary = CityDecorCatalog.DATA[name]
 		var mass: float = info["mass"]

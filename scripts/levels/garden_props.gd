@@ -72,6 +72,14 @@ var _leaf_mesh: BoxMesh
 
 ## Wysokość ziemi w punkcie (WorldGenerator.ground_y).
 var ground: Callable
+## Osobny zestaw rzeczy na robotach drogowych (RoadSite): ruch uliczny spoza rodzica, obszar, poza którym aut nie sprawdzamy,
+## i bez samoczynnego powrotu na miejsce (pachołki zbiera młody).
+var traffic: Node
+var area := AABB()
+var auto: bool = true
+
+signal hit(i: int, v: RigidBody3D)      ## host: auto właśnie wybija rzecz
+signal taken(i: int, peer: int)         ## host: gracz zabiera stojącą rzecz
 
 
 func define(type: String, parts: Array, kind: int, box: AABB, mass: float = 10.0, fade: float = 110.0,
@@ -200,25 +208,27 @@ func _physics_process(delta: float) -> void:
 	if _type.is_empty():
 		return
 	var server: bool = multiplayer.is_server()
-	var traffic: Node = get_parent().get_node_or_null("Traffic")
+	var cars: Node = traffic if traffic != null else get_parent().get_node_or_null("Traffic")
 	var prev: Dictionary = {}
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		_check_vehicle(node as RigidBody3D, delta, server, prev)
-	if traffic != null:
-		for car in (traffic.get("cars") as Dictionary).values():
+	if cars != null:
+		for car in (cars.get("cars") as Dictionary).values():
 			_check_vehicle(car as RigidBody3D, delta, server, prev)
 	_prev = prev
-	if server:
+	if server and auto:
 		_respawn_timer -= delta
 		if _respawn_timer <= 0.0:
 			_respawn_timer = 1.0
-			_try_respawn(traffic)
+			_try_respawn(cars)
 
 
 func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary) -> void:
 	if v == null or not is_instance_valid(v):
 		return
 	var pos: Vector3 = v.global_position
+	if area.size.x > 0.0 and not area.has_point(pos):
+		return
 	var id: int = v.get_instance_id()
 	prev[id] = pos
 	if v.sleeping:      # stoi zaparkowane
@@ -272,6 +282,7 @@ func _check_vehicle(v: RigidBody3D, delta: float, server: bool, prev: Dictionary
 						if not v.freeze:
 							v.linear_velocity = v.linear_velocity * float(spec["slow"])
 						taken_by[i] = (v as Van).driver_id() if v is Van else 0
+						hit.emit(i, v)
 						WorldGenerator.tell_crew(self, &"_rpc_knock", [i, vel, pos])
 					Kind.BEND:
 						_animate(i, kind, dir, clampf(0.45 + speed * 0.03, 0.45, 1.0), 0.25)
@@ -633,6 +644,7 @@ func _server_take(i: int, peer: int) -> void:
 	if i < 0 or i >= _type.size() or _knocked.has(i) or int(types[_type[i]]["kind"]) != Kind.KNOCK:
 		return
 	taken_by[i] = peer
+	taken.emit(i, peer)
 	WorldGenerator.tell_crew(self, &"_rpc_knock", [i, Vector3.ZERO, _xf[i].origin])
 
 

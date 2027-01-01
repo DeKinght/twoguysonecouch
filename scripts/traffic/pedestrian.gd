@@ -349,6 +349,11 @@ var butler: Butler                   ## kamerdyner: iskry, drgawki, drzemka, odp
 var face: PedFace                    ## mruganie i mimika
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
+## Robotnik na robotach drogowych (RoadSite): nie znika sam, stoi na swojej budowie i ma narzędzia.
+var works: bool = false
+var fenced: bool = false             ## ... właśnie za swoimi pachołkami
+var road_tool: RoadTool
+var pit: float = 0.0                 ## host: tyle pod ziemią ma stopy (stoi w studzience) [m]
 ## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
 var _hat: HeadWear
 var _getup_left: float = 0.0
@@ -406,7 +411,9 @@ func _ready() -> void:
 		if _phone != null:
 			_phone.pose(_anim_dt())
 		if butler != null:
-			butler.pose())
+			butler.pose()
+		if road_tool != null:
+			road_tool.pose(_anim_dt()))
 	sit = PedSit.new(self)
 	if _v.get("cane", false):
 		_cane = WalkingCane.attach(self)
@@ -1368,7 +1375,7 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 		var dist: float = d.length()
 		if dist > 3.2 or dist < 0.001:
 			continue
-		if persistent:
+		if persistent or works:
 			# Klient sam wybiera, gdzie stanąć przy graczu (JobClient) - tylko lekko się odsuwa,
 			# bez schodzenia z drogi (gracz jest przed nim cały czas, gdy za nim idzie: strona
 			# uniku przeskakiwała co klatkę i klient trząsł się lewo-prawo).
@@ -1414,6 +1421,9 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 
 ## Wysokość ziemi pod pieszym (promień co 0,4 s, wygładzona).
 func _ground(p: Vector3, dt: float) -> float:
+	if pit > 0.0:
+		_ground_t = 0.6      # wychodząc, najpierw wynurza się na starą wysokość: promień spod jezdni niczego by nie znalazł
+		return move_toward(p.y, _ground_y - pit, 2.4 * dt)
 	# W domu (klient, ekipa) w ruchu co klatkę - na schodach stopy zapadały się w stopnie albo wisiały nad nimi.
 	_ground_t = 0.0 if ground_every or (persistent and vel.length() > 0.1) else _ground_t - dt
 	if _ground_t <= 0.0:

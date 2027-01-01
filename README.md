@@ -700,6 +700,12 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
 - **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
+- **Roboty drogowe** (`RoadWorks` w świecie, każde miejsce to `RoadSite`): najwyżej 3 naraz, host losuje je na prostych ulicach z dala od Siedziby i domów ze zlecenia, chętniej po drodze ekipy; po 7-12 minutach
+  znikają, gdy nikt nie patrzy, i powstają gdzie indziej. Zastawiony pas (`dziura`, `studzienka`, `pasy`): auta omijają go lewym (`TrafficManager.blocks`). Cała droga (`rura`, `mlot`): auta tam nie skręcają
+  (`close_run`, `open_run`), gracz może się przebić. Pachołki, zapory, znaki i agregat to zwykłe `GardenProps`, więc dają się rozjechać i nosić; młody zbiera lekkie z powrotem. Szef i młody to przechodnie nr 17 i 16
+  z `works = true`, prowadzi ich `RoadSite` (tylko host), narzędzia, szlugi i piwo trzyma `RoadTool` (u każdego), modele i dziury robi `RoadKit` z `road_hole.gdshader`, dźwięki `RoadSounds`.
+  Kwestie są w `road_lines.gd`. Wszystko można wywołać w kodzie: `RoadWorks.open(moduł, kierunek, rodzaj)`.
+- `roboty_check.tscn -- auta|ekipa|taran|losy`: objazd i zamknięta droga, praca i rozmowy ekipy, staranowanie i zbieranie, limit miejsc; `roboty_net_check.tscn`: to samo widzą host i gość.
 - `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
 - **Mimika** (`PedFace`, `shaders/pedestrian.gdshader`): modele nie mają powiek ani kości twarzy, więc shader domalowuje powiekę w otworze oka (mruganie, przymrużenie, sen), a brwi, usta i szczękę lekko przesuwa.

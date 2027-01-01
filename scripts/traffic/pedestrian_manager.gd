@@ -427,6 +427,20 @@ func spawn_special(id: int, p: Vector3, yaw: float) -> Pedestrian:
 	return ped
 
 
+## Host: robotnik drogowy (RoadSite) - zwykły przechodzień, z którym można pogadać, ale pilnuje swojej budowy.
+func spawn_worker(id: int, p: Vector3, yaw: float) -> Pedestrian:
+	if peds.has(id):
+		_despawn(id)
+	var ped: Pedestrian = _create(id, p, yaw)
+	ped.works = true
+	ped.busy = true
+	ped.has_goal = true
+	ped.goal = p
+	for peer in _peers:
+		_rpc_spawn.rpc_id(peer, id, p, yaw, time)
+	return ped
+
+
 func despawn(id: int) -> void:
 	_despawn(id)
 
@@ -482,8 +496,8 @@ func _limit() -> int:
 func _update_visibility(dt: float) -> void:
 	for id: int in peds.keys():
 		var ped: Pedestrian = peds[id]
-		if ped.persistent:
-			ped.unseen = 0.0  # klient zlecenia - znika tylko z JobClient
+		if ped.persistent or ped.works:
+			ped.unseen = 0.0  # klient zlecenia - znika tylko z JobClient, drogowcy z RoadSite
 			continue
 		var p: Vector3 = ped.global_position
 		var near: float = traffic._nearest_player_dist(p)
@@ -632,6 +646,8 @@ func add_obstacles(dt: float) -> void:
 		var p: Vector3 = ped.global_position
 		if ped.state != Pedestrian.CROSS and gen.surface_at(p) != Surfaces.ASPHALT:
 			continue
+		if ped.works and ped.fenced:
+			continue      # za pachołkami: auta omijają cały zastawiony pas (TrafficManager.blocks)
 		var v: Vector3 = ped.vel
 		traffic._add_obstacle([p, 0.45, v, TrafficManager.OBS_PED, ped, Vector2(0.45, 0.45), Vector3.FORWARD,
 				traffic._still_time(ped, v, dt)])
