@@ -212,6 +212,9 @@ func _hand(times: int) -> void:
 
 func _shoved() -> void:
 	await _calm()
+	if act.hand != ButlerAct.Hand.ON:      # coś spadło obok i dłoń odpadła już od huku
+		act._give_back()
+	act._wait.erase("hand")
 	var n: int = int(act.done.get("hand", 0))
 	for i in 30:
 		if int(act.done.get("hand", 0)) == n:
