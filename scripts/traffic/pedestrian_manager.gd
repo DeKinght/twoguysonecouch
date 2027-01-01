@@ -1,7 +1,7 @@
 class_name PedestrianManager
 extends Node3D
-## Piesi na chodnikach przedmieść i śródmieścia (w dzielnicy przemysłowej nie ma chodników,
-## więc nie ma tam też pieszych).
+## Piesi na chodnikach całego miasta: najwięcej w śródmieściu, najmniej w dzielnicy przemysłowej. W każdej dzielnicy
+## widać kogo innego (DISTRICT_TASTE): robotnik kręci się po przemysłowej, turysta po śródmieściu, babcia po przedmieściach.
 ##
 ## Jak ruch uliczny (TrafficManager): HOST liczy wszystko, pojawia pieszych poza wzrokiem graczy
 ## (SPAWN_MIN..SPAWN_MAX od któregoś z nich) i zabiera tych, których nikt nie widzi i są daleko.
@@ -62,9 +62,31 @@ var _node_busy := PackedByteArray()  ## węzeł chodnika -> 2 śródmieście, 1 
 ## Poza śródmieściem limit pieszych jest mniejszy (ułamek), a nowi rzadziej pojawiają się poza nim.
 const QUIET_SHARE: float = 0.65
 const QUIET_SPAWN_SKIP: float = 0.4
-## Dzielnica przemysłowa: jeszcze mniej pieszych (hale, place, płoty - nikt tam nie spaceruje).
-const INDUSTRY_SHARE: float = 0.3
-const INDUSTRY_SPAWN_SKIP: float = 0.8
+## Dzielnica przemysłowa: jeszcze mniej pieszych (hale, place, płoty - nikt tam nie spaceruje), głównie drogowcy.
+const INDUSTRY_SHARE: float = 0.38
+const INDUSTRY_SPAWN_SKIP: float = 0.7
+## Kogo gdzie widać: [przemysłowa, przedmieścia, śródmieście] (kolejność jak w _node_busy) - tyle razy częściej niż wynika
+## z Pedestrian.VARIANTS "share". 0 = ten rodzaj się tam nie pojawia i sam tam nie wchodzi.
+const DISTRICT_TASTE: Dictionary = {
+	"ziomek": [0.8, 1.0, 1.0],
+	"kark": [1.2, 0.9, 0.9],
+	"babcia": [0.0, 1.6, 0.7],
+	"grubas": [0.5, 1.4, 0.8],
+	"nerd": [0.0, 1.0, 1.2],
+	"tonya": [0.15, 1.1, 1.1],
+	"boss": [0.7, 0.7, 1.1],
+	"taryfiarz": [0.6, 0.7, 1.4],
+	"turysta": [0.0, 0.4, 1.9],
+	"wazniak": [0.15, 0.6, 1.7],
+	"janusz": [1.3, 0.8, 1.1],
+	"influ": [0.0, 0.5, 1.7],
+	"mafiozo": [1.0, 0.6, 1.1],
+	"dziadek": [0.0, 1.3, 0.9],
+	"diler": [1.3, 1.0, 0.8],
+	"zul": [1.2, 0.7, 1.1],
+	"robotnik": [6.0, 0.7, 0.25],
+	"brygadzista": [4.0, 0.45, 0.15],
+}
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
 var _next_id: int = 1
@@ -270,9 +292,33 @@ func _try_spawn() -> void:
 		return
 
 
-func _spawn(n: int) -> Pedestrian:
+## Jak chętnie ten rodzaj bywa w dzielnicy (0 przemysłowa, 1 przedmieścia, 2 śródmieście).
+static func taste(variant: int, place: int) -> float:
+	return DISTRICT_TASTE[Pedestrian.VARIANTS[variant]["name"]][place]
+
+
+## Numer dla nowego przechodnia. Rodzaj wynika z numeru (Pedestrian.variant_for), więc pasującego do dzielnicy szukamy,
+## przeskakując kolejne numery - dzięki temu w sieci nie trzeba nic dosyłać.
+func _take_id(place: int) -> int:
+	var most: float = 0.0
+	for v in Pedestrian.VARIANTS.size():
+		most = maxf(most, taste(v, place))
 	var id: int = _next_id
-	_next_id += 1
+	for attempt in 200:
+		id = _next_id
+		_next_id += 1
+		if _rng.randf() * most < taste(Pedestrian.variant_for(id), place):
+			break
+	return id
+
+
+## Czy ten pieszy pójdzie w stronę węzła `n` (nie wychodzi z siebie do dzielnicy, w której go nie widać).
+func fits(ped: Pedestrian, n: int) -> bool:
+	return n >= _node_busy.size() or taste(ped.variant, _node_busy[n]) > 0.0
+
+
+func _spawn(n: int) -> Pedestrian:
+	var id: int = _take_id(_node_busy[n])
 	var p: Vector3 = graph.pos[n]
 	var ped: Pedestrian = _create(id, p, 0.0)
 	# Każdy idzie trochę innym tempem i trochę inaczej trzyma się chodnika.
@@ -341,8 +387,7 @@ func _spawn_seated(anchor: Vector3) -> bool:
 		var n: int = graph.nearest(p, 40.0)
 		if n < 0:
 			return false
-		var id: int = _next_id
-		_next_id += 1
+		var id: int = _take_id(_node_busy[n])
 		var ped: Pedestrian = _create(id, p, 0.0)
 		if not ped.sit.take(b, false):
 			_despawn(id)

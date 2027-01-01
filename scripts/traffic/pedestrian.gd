@@ -42,27 +42,30 @@ extends AnimatableBody3D
 ## Diler: 1,69 m, granatowa bluza z kapturem na oczach, nerka przez pierś, złoty łańcuch - zgarbiony i w biegu, bo za nim ktoś idzie.
 ## Żul: 1,71 m, czapka z pomponem, płaszcz na sznurku, buty nie do pary - pijany (drunk - klasa PedDrunk) i z reklamówką puszek
 ## (bag - klasa CarrierBag). Bezdomny, więc klientem jest tylko tam, gdzie wpisał go dom (client_share 0), za to chętnie siada na ławkach (bench).
+## Robotnik: 1,70 m, młody od brudnej roboty na drogach - kask, kamizelka z odblaskami, spodnie ochlapane betonem. Nie jest niczyim klientem;
+## kręci się głównie po dzielnicy przemysłowej (PedestrianManager.DISTRICT_TASTE) i zawsze jest na przerwie, więc też lubi ławki.
+## Brygadzista: 1,74 m, jego szef - wielki brzuch, wąs, granatowy kask, żółta kamizelka na rozpiętą koszulę. Też niczyj klient i też z przemysłowej.
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
-		"share": 0.14, "client_share": 0.45},
+		"share": 0.1, "client_share": 0.45},
 	{"name": "kark", "scene": "res://assets/characters/kark/kark.glb", "walk": "Walking",
 		"walk_speed": 0.77, "run_speed": 1.84, "arm_out": 0.0, "leg_out": 0.0, "height": 1.8, "mass": 1.15,
-		"share": 0.09, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
+		"share": 0.06, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.07, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.06, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
-		"share": 0.07, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
+		"share": 0.06, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
 		"rag_belly": 0.05, "rag_girth": {"torso": 1.9, "pelvis": 1.7, "head": 1.6, "upper_arm": 1.5,
 				"lower_arm": 1.35, "upper_leg": 1.7, "lower_leg": 1.5}},
 	{"name": "nerd", "scene": "res://assets/characters/nerd/nerd.glb", "walk": "Walking",
 		"walk_speed": 0.64, "run_speed": 1.5, "arm_out": 8.0, "leg_out": 4.0, "height": 1.64, "mass": 0.85,
-		"share": 0.07, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
+		"share": 0.06, "client_share": 0.25, "pace": 1.1, "body_r": 0.9, "rag_girth": {"torso": 0.85,
 				"pelvis": 0.9, "upper_arm": 0.85, "lower_arm": 0.85, "upper_leg": 0.85, "lower_leg": 0.85},
 		"getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]}},
 	{"name": "tonya", "scene": "res://assets/characters/czarnababa/czarnababa.glb", "walk": "Walking_Woman",
@@ -112,6 +115,14 @@ const VARIANTS: Array = [
 		"walk_speed": 0.63, "run_speed": 2.1, "arm_out": 6.0, "leg_out": 2.0, "height": 1.71, "mass": 1.05, "lie_lift": 0.05,
 		"share": 0.04, "client_share": 0.0, "pace": 0.72, "hunch": 6.0, "drunk": true, "bag": true, "bench": 2.2,
 		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.4, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.15}},
+	{"name": "robotnik", "scene": "res://assets/characters/robotnik/robotnik.glb", "walk": "Walking",
+		"walk_speed": 0.62, "run_speed": 2.1, "arm_out": 7.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.0, "pace": 0.85, "bench": 1.5,
+		"rag_girth": {"torso": 1.4, "pelvis": 1.3, "head": 1.4, "upper_arm": 1.25, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
+	{"name": "brygadzista", "scene": "res://assets/characters/brygadzista/brygadzista.glb", "walk": "Walking",
+		"walk_speed": 0.58, "run_speed": 1.97, "arm_out": 14.0, "leg_out": 4.0, "height": 1.74, "mass": 1.35, "lie_lift": 0.06,
+		"share": 0.05, "client_share": 0.0, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21, "rag_belly": 0.05,
+		"rag_girth": {"torso": 1.95, "pelvis": 1.75, "head": 1.5, "upper_arm": 1.45, "lower_arm": 1.3, "upper_leg": 1.6, "lower_leg": 1.4}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -982,7 +993,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 ## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
-		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54]]
+		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -1190,7 +1201,8 @@ func _turn_back() -> void:
 
 
 ## Następny węzeł z `at` (bez zawracania do `prev`, chyba że to ślepy koniec). Na wprost
-## chętniej niż w bok; na pasy skręca co któryś.
+## chętniej niż w bok; na pasy skręca co któryś. Z dzielnicy, w której go widać, nie wchodzi do takiej, do której
+## nie pasuje (PedestrianManager.DISTRICT_TASTE) - zawraca na granicy.
 func pick_next(prev: int, at: int) -> int:
 	var g: SidewalkGraph = manager.graph
 	if at < 0:
@@ -1198,11 +1210,12 @@ func pick_next(prev: int, at: int) -> int:
 	if not route.is_empty():
 		return route.pop_front()
 	var nbs: Array = g.adj[at]
+	var home: bool = manager.fits(self, at)
 	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):
 		pass  # po przejściu: dalej na chodnik
 	elif g.curb.has(at):
 		var other: int = g.curb[at][1]
-		if nbs.has(other) and prev != other:
+		if nbs.has(other) and prev != other and (not home or manager.fits(self, other)):
 			return other  # przy krawężniku - przez pasy
 	var opts: Array[int] = []
 	var weights: Array[float] = []
@@ -1210,7 +1223,7 @@ func pick_next(prev: int, at: int) -> int:
 	if prev >= 0:
 		din = (g.pos[at] - g.pos[prev]).normalized()
 	for n: int in nbs:
-		if n == prev or g.is_crossing(at, n):
+		if n == prev or g.is_crossing(at, n) or (home and not manager.fits(self, n)):
 			continue
 		var w: float = 1.0
 		if g.curb.has(n):

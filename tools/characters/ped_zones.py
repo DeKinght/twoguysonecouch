@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, uniform_filter
+from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, label, uniform_filter
 
 sys.dont_write_bytecode = True
 from janusz_fix import DIAL, GOLD, LINK, WHITE  # noqa: E402
@@ -173,6 +173,28 @@ ZONES = {
         (KEEP, (195, 171, 143), .20, .43), (KEEP, (225, 205, 175), .20, .43), (KEEP, (130, 112, 62), .22, .36), (KEEP, (33, 24, 18), .42, .48),
         (KEEP, (121, 118, 98), .84, 1), (KEEP, (246, 100, 95), .66, .80), (KEEP, (242, 238, 236), .70, .82), (KEEP, (20, 18, 16), .70, .82),
         (KEEP, (162, 124, 130), .70, .82)],
+    # Robotnik: góra to koszulka, dodatek 1 - kamizelka odblaskowa (taśmy i lamówka bez zmian). Brwi idą za włosami. Pasek zostaje.
+    "robotnik": [
+        (SKIN, (228, 150, 130), .30, 1), (SKIN, (205, 125, 112), .30, 1), (SKIN, (235, 175, 150), .30, 1), (SKIN, (190, 140, 112), .60, .84), (SKIN, (170, 100, 88), .30, 1),
+        (HAIR, (168, 84, 36), .665, .93), (HAIR, (140, 62, 24), .665, .93), (HAIR, (110, 48, 20), .665, .93), (HAIR, (190, 100, 48), .665, .93),
+        (TOP, (70, 84, 102), .33, .68), (TOP, (52, 64, 80), .33, .68), (TOP, (86, 98, 112), .33, .68), (TOP, (74, 82, 80), .33, .68), (TOP, (88, 90, 82), .33, .68), (TOP, (64, 72, 70), .33, .68),
+        (BOTTOM, (60, 58, 53), .05, .325), (BOTTOM, (44, 42, 38), .05, .325), (BOTTOM, (80, 76, 66), .05, .325), (BOTTOM, (72, 58, 46), .09, .31),
+        (HAT, (240, 236, 232), .78, 1), (HAT, (205, 200, 195), .80, 1), (HAT, (170, 165, 160), .83, 1),
+        (SHOES, (112, 86, 50), 0, .125), (SHOES, (84, 62, 36), 0, .125), (SHOES, (135, 106, 66), 0, .125), (SHOES, (60, 44, 26), 0, .10),
+        (EXTRA1, (216, 116, 56), .32, .66), (EXTRA1, (190, 96, 44), .32, .66), (EXTRA1, (232, 140, 78), .32, .66), (EXTRA1, (150, 84, 50), .32, .66),
+        (KEEP, (165, 167, 170), .05, .66), (KEEP, (200, 200, 200), .05, .66), (KEEP, (130, 130, 130), .05, .66), (KEEP, (50, 42, 42), .33, .66), (KEEP, (66, 54, 52), .34, .66),
+        (KEEP, (84, 48, 36), .30, .36), (KEEP, (60, 34, 26), .30, .36), (KEEP, (30, 20, 16), .74, .84)],
+    # Brygadzista: góra to koszula, dodatek 1 - kamizelka odblaskowa (taśmy i lamówka bez zmian). Wąs i brwi idą za włosami, zarost za skórą.
+    "brygadzista": [
+        (SKIN, (219, 147, 124), .10, 1), (SKIN, (199, 115, 96), .10, 1), (SKIN, (234, 176, 149), .10, 1), (SKIN, (172, 125, 103), .60, .90), (SKIN, (167, 135, 109), .59, .76), (SKIN, (150, 118, 94), .59, .70),
+        (HAIR, (113, 103, 94), .66, .88), (HAIR, (94, 82, 72), .66, .88), (HAIR, (67, 60, 54), .66, .86), (HAIR, (90, 73, 62), .77, .88), (HAIR, (130, 118, 108), .66, .88),
+        (TOP, (184, 163, 132), .28, .67), (TOP, (173, 156, 122), .28, .67), (TOP, (209, 189, 152), .28, .67), (TOP, (150, 132, 104), .28, .58), (TOP, (128, 112, 84), .28, .58),
+        (BOTTOM, (23, 31, 38), .05, .34), (BOTTOM, (30, 33, 38), .05, .34), (BOTTOM, (40, 41, 43), .05, .34), (BOTTOM, (56, 52, 46), .09, .33), (BOTTOM, (78, 70, 58), .15, .31),
+        (HAT, (17, 39, 62), .76, 1), (HAT, (30, 48, 70), .76, 1), (HAT, (48, 64, 84), .78, 1), (HAT, (12, 28, 46), .76, 1),
+        (SHOES, (71, 52, 33), 0, .115), (SHOES, (86, 64, 42), 0, .115), (SHOES, (55, 39, 26), 0, .115), (SHOES, (42, 32, 24), 0, .08),
+        (EXTRA1, (174, 186, 73), .28, .68), (EXTRA1, (179, 183, 109), .28, .68), (EXTRA1, (143, 148, 62), .28, .68), (EXTRA1, (110, 114, 52), .28, .68), (EXTRA1, (205, 210, 130), .28, .70),
+        (KEEP, (148, 142, 128), .05, .68), (KEEP, (128, 124, 112), .05, .68), (KEEP, (168, 163, 150), .05, .68), (KEEP, (51, 48, 21), .28, .70), (KEEP, (40, 37, 18), .28, .70), (KEEP, (72, 68, 42), .28, .66),
+        (KEEP, (52, 35, 25), .28, .34), (KEEP, (70, 46, 32), .28, .34), (KEEP, (157, 139, 121), .28, .33), (KEEP, (226, 214, 204), .28, .68), (KEEP, (20, 10, 8), .74, .82)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -189,10 +211,13 @@ FACE = {
     "mafiozo": [(.775, .846, .19, .10)],
     "dziadek": [(.752, .806, .19, .12)],
     "zul": [(.72, .768, .17, .08)],
+    "robotnik": [(.765, .826, .17, .10)],
+    "brygadzista": [(.765, .804, .16, .10)],
 }
 
 # Tkaniny z kilku kolorów, które przechodzą jeden w drugi.
 SOFT = {"czarnygruby": [TOP, EXTRA1, EXTRA2, HAIR], "nerd": [TOP, EXTRA1], "czarnababa": [HAT, EXTRA1]}
+VIVID = {"robotnik": (202, 116, 67), "brygadzista": (176, 187, 76)}  # kamizelki
 
 
 def lab(rgb):
@@ -238,6 +263,10 @@ def zones(name):
     if name == "zul":
         zone[(zone == HAIR) & (height < .645) & (pos[..., 2] < np.where(height > .618, -.03, .04))] = TOP  # kołnierz z tyłu ma kolor brody
         zone[(zone == EXTRA1) & (np.abs(pos[..., 0]) < .30)] = KEEP  # guzik i brud na łacie
+    if name == "robotnik":
+        vest(tex, zone, used, height, pos)
+    if name == "brygadzista":
+        belly_vest(tex, zone, used, height, pos)
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     zone = zone[near[0], near[1]]
     if name == "wazniak":
@@ -258,6 +287,35 @@ def hooded(zone, used, face, height, pos):
     bag = (zone == EXTRA1) & used
     core = binary_opening(bag, np.ones((19, 19), bool))
     zone[bag & ~binary_dilation(core, np.ones((25, 25), bool))] = TOP
+
+
+def vest(tex, zone, used, height, pos):
+    """Robotnik: jasne obwódki taśm mają kolor skóry, ale są cienkie - idą za kamizelką. Brud na taśmach i lamówka mają kolor koszulki,
+    ale to małe plamki - zostają bez zmian."""
+    thin = (zone == SKIN) & used & (height > .375) & (height < .63) & (np.abs(pos[..., 0]) < .26)
+    zone[thin & ~binary_dilation(binary_opening(thin, np.ones((15, 15), bool)), np.ones((9, 9), bool))] = EXTRA1
+    shirt = (zone == TOP) & used
+    zone[shirt & ~binary_dilation(binary_opening(shirt, np.ones((41, 41), bool)), np.ones((45, 45), bool))] = KEEP
+    spots, n = label((zone == EXTRA1) & used & (height > .6))      # opalona szyja tuż nad kołnierzem jest prawie pomarańczowa
+    for i in range(1, n + 1):
+        spot = spots == i
+        if spot.sum() < 1000 and tex[spot][:, 2].mean() > .5 * tex[spot][:, 0].mean():
+            zone[spot] = SKIN
+
+
+def belly_vest(tex, zone, used, height, pos):
+    """Brygadzista: żółtawe obwódki taśm (kolor koszuli) idą za kamizelką, brud na taśmach zostaje bez zmian, a białka oczu są różowawe."""
+    c = tex.astype(np.float32)
+    x = np.abs(pos[..., 0])
+    body = used & (height > .28) & (height < .68)
+    lime = (c[..., 1] >= c[..., 0] - 8) & (c[..., 1] - c[..., 2] > 38)
+    for size in (41, 81, 81):
+        share = uniform_filter((used & np.isin(zone, (KEEP, EXTRA1))).astype(np.float32), size) / np.maximum(uniform_filter(used.astype(np.float32), size), .01)
+        lost = body & np.isin(zone, (TOP, SKIN)) & (share > .6) & ~((x < .15) & (height > .58) & (pos[..., 2] > 0))
+        zone[lost] = np.where(lime, EXTRA1, KEEP)[lost]
+    zone[body & (zone == KEEP) & lime & (c[..., 0] > 120)] = EXTRA1
+    top, low = c.max(-1), c.min(-1)
+    zone[used & (height > .765) & (height < .802) & (x > .045) & (x < .155) & (pos[..., 2] > .1) & (top > 125) & ((top - low) < .28 * top)] = KEEP
 
 
 def trousers(at, pos, tri):
@@ -289,6 +347,14 @@ def soften(tex, zone, masks, used, group):
     masks[ys, xs, index[two[edge]]] = t
 
 
+def vivid(tex, rgb):
+    """Ile w pikselu jaskrawej tkaniny: nasycenie w kierunku jej barwy, liczone bez względu na cień."""
+    c, want = tex.astype(np.float32), np.array(rgb, np.float32)
+    hue = want / want.max()
+    k = ((c - c.min(-1, keepdims=True)) * (hue - hue.min())).sum(-1) / np.maximum(c.max(-1), 1)
+    return np.clip((k / ((hue - hue.min()) ** 2).sum() - 0.22) / 0.38, 0, 1)
+
+
 def check(tex, zone):
     """Koszula taryfiarza w kratę: maska = ile w pikselu ciemnego koloru kraty."""
     light, dark = np.array([222, 212, 188.0]), np.array([46, 108, 111.0])
@@ -316,6 +382,12 @@ def main():
             masks[..., [i for i in range(8) if i != TOP]] *= 1 - shirt[..., None]
         if name in SOFT:
             soften(tex, zone, masks, used, SOFT[name])
+        if name in VIVID:
+            # Kamizelka odblaskowa: im mniej w pikselu jaskrawego koloru (brzeg szarego paska, brud), tym mniej go przefarbowujemy -
+            # inaczej wokół pasków robiła się różowa albo zielona obwódka.
+            share = vivid(tex, VIVID[name])
+            near = used & (zone == KEEP) & binary_dilation(zone == EXTRA1, iterations=5)
+            masks[..., EXTRA1] = np.where(near, share, masks[..., EXTRA1] * share)
         full = masks.reshape(SIZE, WORK // SIZE, SIZE, WORK // SIZE, 8).mean((1, 3))
         for part, k in (("a", 0), ("b", 4)):
             img = Image.fromarray((full[..., k:k + 4] * 255 + 0.5).astype(np.uint8), "RGBA")

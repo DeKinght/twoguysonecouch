@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -35,6 +35,8 @@ const BASE: Array[Array] = [
 	["fcb7a4", "bbbbbb", "222325", "363637", "1e1e21", "151616", "535354", "fefefe"],
 	["fabea7", "a98771", "30343f", "4a4b4d", "", "2e2e31", "2a2b2c", ""],
 	["f7ab9e", "70665f", "66645e", "322822", "76554a", "", "503927", "a99880"],
+	["d28f7b", "995531", "4c5358", "3f3b35", "ece6df", "775e44", "ca7443", ""],
+	["d98f7a", "6b5f55", "b5a081", "1b2127", "12283f", "463421", "b0bb4c", ""],
 ]
 ## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
 const HATS: Array[String] = ["mafiozo"]
@@ -188,6 +190,25 @@ const PALETTES: Array[Array] = [
 		[[BOTTOM], [[""], ["3a3d45"], ["4a4636"], ["2b2b2d"]]],
 		[[HAT, EXTRA1], [["", ""], ["4f5b3e", ""], ["7a3030", "3a3a3c"], ["3e4c63", "4a4038"], ["8a6a2e", ""], ["4a4a4c", "5a3b2a"]]],
 		[[EXTRA2], [[""], ["8d8f8a"], ["9a8f7c"]]],
+	],
+	# Robotnik: najczęściej rudy; skóra dobrana do włosów, od bladej po opaloną w słońcu, kask i kamizelka w kolorach z budowy, reszta z magazynu z ciuchami roboczymi.
+	[
+		[[SKIN, HAIR], [["", ""], ["", ""], ["", ""], ["e2a68f", "b5652f"], ["eab8a2", "c27a3c"], ["dfa48b", "b9925a"], ["d69a7f", "6e4a30"], ["cf9477", "4a3424"]]],
+		[[HAT], [[""], [""], [""], ["f0c02c"], ["f0c02c"], ["e5702a"], ["2f62a8"], ["b5332c"], ["3f7d4c"]]],
+		[[EXTRA1], [[""], [""], [""], ["c9d72f"], ["c9d72f"], ["c9412b"]]],
+		[[TOP], [[""], [""], ["2f3b55"], ["5a5d42"], ["a9a8a2"], ["66302f"], ["4f6d8c"], ["2b2c2e"]]],
+		[[BOTTOM], [[""], [""], ["2f3a4e"], ["5d5140"], ["55575a"], ["4a4f3c"]]],
+		[[SHOES], [[""], [""], ["4a3626"], ["2f2e2d"], ["9a7043"]]],
+	],
+	# Brygadzista: włosy, brwi i wąs w jednym kolorze, najczęściej szpakowate; skóra od bladej po opaloną, kask najczęściej granatowy albo biały.
+	[
+		[[SKIN], [[""], [""], ["ecb7a0"], ["e2a48c"], ["d2957a"], ["c98b6f"]]],
+		[[HAIR], [[""], [""], [""], ["8d8882"], ["a8a39c"], ["4a3a2e"], ["75543a"], ["33302d"]]],
+		[[HAT], [[""], [""], [""], ["e6e2da"], ["e6e2da"], ["dfae2a"], ["ac352e"], ["33704a"]]],
+		[[EXTRA1], [[""], [""], [""], ["d0702f"], ["d0702f"], ["bf4230"]]],
+		[[TOP], [[""], [""], ["8b9fb0"], ["a39f97"], ["767f5f"], ["7f5142"], ["5b6a7c"], ["c9c4ba"]]],
+		[[BOTTOM], [[""], [""], ["3d3831"], ["474b39"], ["4b4c4f"], ["5a4e3e"]]],
+		[[SHOES], [[""], [""], ["2b2928"], ["5f4329"], ["7c5a35"]]],
 	],
 ]
 

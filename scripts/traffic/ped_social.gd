@@ -32,6 +32,8 @@ const TEMPER_SHARE: Array = [
 	[0.3, 0.38, 0.12, 0.02, 0.18],   # dziadek (zrzędzi na wszystko, ale serce ma dobre)
 	[0.06, 0.38, 0.18, 0.2, 0.18],   # diler (nerwy po czterech nocach bez snu, odwaga do pierwszej syreny)
 	[0.26, 0.1, 0.12, 0.1, 0.42],    # żul (wszystko mu jedno, byle było do picia)
+	[0.44, 0.08, 0.1, 0.16, 0.22],   # robotnik (za nerwy mu nie płacą)
+	[0.1, 0.52, 0.26, 0.02, 0.1],    # brygadzista (ciśnienie dwieście, tyle co sprężarka)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -46,9 +48,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7, 4.0, 2.8]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7, 4.0, 2.8, 3.4, 2.9]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3, 0.5, 0.4]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3, 0.5, 0.4, 0.65, 0.95]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0

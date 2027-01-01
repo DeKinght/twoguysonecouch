@@ -66,6 +66,10 @@ const NAMES_DILER: Array[String] = ["Kyle I'm Not Holding", "Marvin (Not Kyle)",
 const NAMES_ZUL: Array[String] = ["Jerry, Former CEO", "Rick Quits Tomorrow", "Wally Bus Fare", "Professor Brandy", "Marion Yesterday",
 		"Casey Point Two", "Gene No Chaser", "Walt on Credit", "Lester Slight Lean", "Lucian From Stairwell B",
 		"Stu Park Bench", "Stan Plastic Bag"]
+const NAMES_ROBOTNIK: Array[String] = ["Kid With a Shovel", "Ronnie on Break", "Kyle First Day", "Danny Eleven Cones", "Fifth Guy Watching", "Tyler Back in Five", "Boss's Nephew",
+		"Bobby Trial Period", "Jimmy Wrong Pipe", "Shovel Steve", "Travis Monday Morning", "Cody Hit a Cable", "Wes Detour", "Luke Until Friday"]
+const NAMES_BRYGADZISTA: Array[String] = ["Foreman Mustache", "Frank Crooked Again", "Boss Seven A.M.", "Big Hank Asphalt", "Chester Bad Back", "Walter Where's the Kid", "Norman By Friday",
+		"Gus Second Bratwurst", "Earl Load-Bearing", "Ray Spirit Level", "Vern Thermos", "Roy Four Years to Go", "Lou Detour", "Otto Concrete"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -99,7 +103,7 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL][clampi(variant, 0, 15)]
+			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA][clampi(variant, 0, 17)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
