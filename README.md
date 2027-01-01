@@ -714,6 +714,11 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Diler** (nr 14), cwaniaczek z trzema telefonami i długiem u Łysego: kaptur zasłania oczy, ale pod nim jest normalna twarz (widać ją, gdy leży). Naprawa modelu z Meshy
   (dłonie, łańcuch, oczy): `tools/characters/diler_fix.py`, potem import, `ped_zones.py diler` i jeszcze raz import. Sprawdziany: `postac_check.tscn -- kto=diler` (teksty, tablice,
   klient zlecenia), `ulica_check.tscn -- kto=diler` (chodnik, ławka, upadek). Oba nadają się do każdej następnej postaci.
+- **Drogowcy** (nr 16 `robotnik` - rudy, od brudnej roboty, i nr 17 `brygadzista` - jego gruby szef z wąsem): tylko przechodnie, nigdy klienci ani opinie (`client_share` 0). Skóra zawsze biała, od bladej
+  po opaloną; losują się kask, kamizelka, koszulka/koszula, spodnie, buty i włosy (u szefa razem z wąsem i brwiami). Gdy się spotkają, mają własne rozmowy. Modele z Meshy poprawiają
+  `tools/characters/robotnik_fix.py` i `brygadzista_fix.py`, maski kolorów liczy `ped_zones.py robotnik brygadzista`.
+- **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
+  (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
   siada na ławkach (`"bench"`). `PedDrunk` (`scripts/traffic/ped_drunk.gd`): idzie zygzakiem, chwieje się, co minutę-dwie sam się przewraca, a szturchnięty czasem się kładzie.
   Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,

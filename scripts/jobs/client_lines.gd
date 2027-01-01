@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -35,10 +35,12 @@ const MAFIOZO: int = 12
 const DZIADEK: int = 13
 const DILER: int = 14
 const ZUL: int = 15          ## klientem bywa tylko tam, gdzie ma go wpisany dom (JobHouse.mission_client): podejrzane roboty
-const VOICES: int = 16
+const ROBOTNIK: int = 16     ## młody od brudnej roboty na drogach, też nie bywa klientem
+const BRYGADZISTA: int = 17  ## jego szef: gruby, z wąsem, wiecznie krzyczy - klientem też nie bywa
+const VOICES: int = 18
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -338,6 +340,16 @@ const VOCATIVE: Dictionary = {
 		"nice": ["boss", "my good boss", "dear boss", "chief", "my prince", "my prince", "my king", "kind sir"],
 		"mid": ["boss", "chief", "my prince", "dear boss", "kind sir"],
 		"angry": ["boss", "you lousy boss", "hey, boss", "my lousy prince"],
+	},
+	16: {
+		"nice": ["boss", "buddy", "man", "chief"],
+		"mid": ["man", "buddy", "pal"],
+		"angry": ["genius", "clown", "tough guy", "pal"],
+	},
+	17: {
+		"nice": ["son", "kid", "buddy", "gentlemen"],
+		"mid": ["son", "gentlemen", "pal"],
+		"angry": ["son", "you amateur", "genius", "butterfingers", "clown"],
 	},
 }
 
@@ -3001,6 +3013,34 @@ const STORIES: Dictionary = {
 				"There are pictures. It was a cherry cake, so the guests thought I'd been shot."],
 		["I'm asleep on a bench one night, I wake up, and there's a senator next to me. A real one!", "He says, hard life? I say, how about yours? We cried together till morning.",
 				"He left me his briefcase. There was a sandwich in it. With a bite out of it."],
+	],
+	"robotnik": [
+		["My first day, the boss says, kid, watch this hole.", "So I watched. Eight hours. Nobody took it.",
+				"At four he comes back and asks why there's nothing in it. Nobody said I was supposed to put a pipe there!"],
+		["We laid asphalt once, a beautiful one, smooth as glass.", "The boss cried. He took a picture. He sent it to his wife.",
+				"In the morning, the gas guys came and dug it up. He cried again. Only different."],
+		["You know I fell asleep in a wheelbarrow once?", "And Kevin didn't look, and he dumped me out with the rubble.",
+				"I woke up at the dump. They gave me a receipt. Two hundred pounds, mixed waste."],
+		["I had a sign once, the one with the guy with the shovel.", "I looked at it, and I thought, he's the only one of us who's working.",
+				"The boss thought the same thing. He's employee of the month."],
+		["My grandpa built roads, my dad built roads.", "And it's the same road. We just can't finish it."],
+		["I got the excavator keys once. For five minutes.", "I parked beautifully. Straight. Between the lines.",
+				"The lines were on a swimming pool."],
+	],
+	"brygadzista": [
+		["In '04 we built a bridge. A beautiful bridge. Two spans.", "We cut the ribbon, the band's playing, the priest's blessing it...",
+				"And a little kid asks, mister, where's the river?", "It's a parking lot now. Nobody knows why it's so high."],
+		["The kid's first day. I say, hold this stake.", "I go to lunch, I come back, he's holding it. Good boy.",
+				"I go home. In the morning I come in... He's STILL holding it.", "I had to hire him. You don't let a stake like that go."],
+		["We had an inspection once. A guy with a briefcase. Measures, writes, shakes his head.", "He takes one step back, to see the whole thing...",
+				"And that's how we found out the trench was deep enough."],
+		["My father was a foreman. He only said three words his whole life.", "Crooked. Again. Lunch.",
+				"He told me I love you once. We called a doctor."],
+		["They gave us a machine that lays asphalt by itself. Laser. Satellite. Swedish.", "It laid two miles overnight. Straight as an arrow.",
+				"Through a pond, a cemetery and my brother-in-law's garage.", "I've got nothing against it. Especially the garage."],
+		["My wife wanted a patio. Romantic. With lanterns.", "So I made her one. Eight inches of reinforced concrete.",
+				"She asked where the flowers go. I said, lady, a TANK can go here.",
+				"I slept on that patio for a week. It didn't settle a millimeter."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",
