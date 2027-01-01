@@ -266,10 +266,10 @@ def hands(m, pos, used):
     print("dłonie: %d px skóry, tatuaż %d px, brzeg rękawa %d px" % (bad.sum(), (k[fore] > .5).sum(), specks.sum()))
 
 
-def signet(m, pos, face, place):
-    """Gruby złoty sygnet na lewym palcu wskazującym, tam gdzie Meshy zostawiło żółtą plamę."""
+def signet(m, pos, face, place, spot=None):
+    """Gruby złoty sygnet na lewym palcu wskazującym, tam gdzie Meshy zostawiło żółtą plamę (albo na palcu `spot`)."""
     dial, flat_at = place
-    center, along, out, across, wide, deep = finger(m)
+    center, along, out, across, wide, deep = finger(spot or FINGER)
     at = lambda a, l, o: center + across * a + along * l + out * o  # noqa: E731
     p, flat = Part(), cell(flat_at, .5, .5)
     n, rows = 24, []
@@ -302,9 +302,13 @@ def signet(m, pos, face, place):
         for k in range(2):
             p.face(a[k], b[k], b[k + 1], a[k + 1])
         p.face(a[3], b[3], top)
+    print("sygnet:", glue(m, p, center + out * deep), len(p.tri), "trójkątów")
+
+
+def glue(m, p, at):
+    """Dokleja część do siatki: rusza się w całości jak skóra albo ubranie w punkcie `at`."""
     k, start = len(p.pos), len(m.pos)
-    # Rusza się jak skóra pod nim.
-    near = cKDTree(m.pos).query(center + out * deep, 8)[1]
+    near = cKDTree(m.pos).query(at, 8)[1]
     bones = np.zeros(len(m.names))
     for i in near:
         np.add.at(bones, m.joints[i].astype(int), m.weights[i] / m.weights[i].sum())
@@ -312,20 +316,20 @@ def signet(m, pos, face, place):
     share = bones[best] / bones[best].sum()
     if m.weights.dtype.kind == "u":
         share = np.round(share * np.iinfo(m.weights.dtype).max)
-    print("sygnet:", [(m.names[b][10:], round(float(s), 2)) for b, s in zip(best, share)], len(p.tri), "trójkątów")
     m.pos, m.nrm = np.concatenate([m.pos, p.pos]), np.concatenate([m.nrm, p.nrm])
     m.uv, m.tri = np.concatenate([m.uv, p.uv]), np.concatenate([m.tri, np.array(p.tri) + start])
     m.joints = np.concatenate([m.joints, np.tile(best.astype(m.joints.dtype), (k, 1))])
     m.weights = np.concatenate([m.weights, np.tile(share.astype(m.weights.dtype), (k, 1))])
+    return [(m.names[b][10:], round(float(s), 2)) for b, s in zip(best, share)]
 
 
-def finger(m):
-    """Lewy wskazujący: środek, kierunek ku paznokciowi, grzbiet dłoni, w poprzek i półosie przekroju."""
-    c, along = np.array(FINGER[0]), np.array(FINGER[1])
+def finger(spot):
+    """Palec: środek, kierunek ku paznokciowi, grzbiet dłoni, w poprzek i półosie przekroju."""
+    c, along = np.array(spot[0]), np.array(spot[1])
     along = along / np.linalg.norm(along)
-    out = np.array(FINGER[2]) - along * (np.array(FINGER[2]) @ along)
+    out = np.array(spot[2]) - along * (np.array(spot[2]) @ along)
     out /= np.linalg.norm(out)
-    return c, along, out, np.cross(along, out), FINGER[3], FINGER[4]
+    return c, along, out, np.cross(along, out), spot[3], spot[4]
 
 
 FINGER = ((0.4465, 0.480, 0.1145), (-0.17, -0.98, 0.09), (0.93, 0.0, 0.36), 0.0262, 0.0252)

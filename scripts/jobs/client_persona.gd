@@ -71,6 +71,8 @@ const NAMES_ROBOTNIK: Array[String] = ["Kid With a Shovel", "Ronnie on Break", "
 const NAMES_BRYGADZISTA: Array[String] = ["Foreman Mustache", "Frank Crooked Again", "Boss Seven A.M.", "Big Hank Asphalt", "Chester Bad Back", "Walter Where's the Kid", "Norman By Friday",
 		"Gus Second Bratwurst", "Earl Load-Bearing", "Ray Spirit Level", "Vern Thermos", "Roy Four Years to Go", "Lou Detour", "Otto Concrete"]
 const NAMES_KAMERDYNER: Array[String] = ["Mortimer, Some Assembly Required"]
+const NAMES_PIMP: Array[String] = ["Silky From the Velvet Paw", "Leopard Lenny", "Velvet Vic", "Smooth Operator Stan", "Daddy Longcoat", "Mister Ten Percent", "Priscilla's Plus One",
+		"Disco Maurice", "Feather in the Hat", "Lilac Cadillac", "Fur in July", "Three-Ring Ray", "Johnny Warm Milk"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -105,7 +107,7 @@ static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
 			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA,
-			NAMES_KAMERDYNER][clampi(variant, 0, 18)]
+			NAMES_KAMERDYNER, NAMES_PIMP][clampi(variant, 0, 19)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
@@ -129,11 +131,11 @@ static func roll(rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## Dom z pasującym klientem (JobHouse.mission_client). Z imieniem: zawsze ta sama osoba w swoich kolorach. Bez imienia: jedna z podanych postaci
-## z losową ksywką. Losuje z ziarna wyglądu, więc reszta zlecenia się od tego nie zmienia, a charakter zostaje wylosowany.
+## (wpisana kilka razy trafia się częściej) z losową ksywką. Losuje z ziarna wyglądu, więc reszta zlecenia się od tego nie zmienia, a charakter zostaje wylosowany.
 static func cast(client: Dictionary, kinds: String, who: String) -> Dictionary:
 	var pool: Array[int] = []
 	for i in Pedestrian.VARIANTS.size():
-		if Pedestrian.VARIANTS[i]["name"] in kinds.split(",", false):
+		for k in kinds.split(",", false).count(Pedestrian.VARIANTS[i]["name"]):
 			pool.append(i)
 	if pool.is_empty():
 		return client

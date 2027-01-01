@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -38,9 +38,10 @@ const BASE: Array[Array] = [
 	["d28f7b", "995531", "4c5358", "3f3b35", "ece6df", "775e44", "ca7443", ""],
 	["d98f7a", "6b5f55", "b5a081", "1b2127", "12283f", "463421", "b0bb4c", ""],
 	["", "", "", "", "", "", "", ""],
+	["885b45", "141313", "59285e", "bb9054", "4f2374", "562b5f", "", ""],
 ]
 ## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
-const HATS: Array[String] = ["mafiozo"]
+const HATS: Array[String] = ["mafiozo", "pimp"]
 ## Kto nosi okulary na końcu nosa (Specs), pejsy w kolorze włosów i frędzle (Dangle).
 const SPECS: Array[String] = ["dziadek"]
 
@@ -213,6 +214,14 @@ const PALETTES: Array[Array] = [
 	],
 	# Kamerdyner: jest jeden na świecie, więc zawsze w swoich kolorach (i bez masek).
 	[],
+	# Pimp: koszula, kapelusz i podeszwy w jednym kolorze; garnitur zawsze w cętki - lampart, pantera śnieżna, jaguar albo beż.
+	[
+		[[SKIN], [[""], [""], ["75492f"], ["63402f"], ["9a6a4e"]]],
+		[[HAIR], [[""], [""], [""], ["24150c"], ["4a4745"]]],
+		[[TOP, HAT, SHOES], [["", "", ""], ["", "", ""], ["6a1626", "5e1422", "5a1422"], ["14523f", "124838", "144a3a"], ["1d2f6e", "1a2a62", "1c2c62"],
+				["1b1a1e", "1d1b20", "1d1b20"], ["8a2458", "7a204e", "7a204e"], ["0f5a66", "0e505a", "0f505a"]]],
+		[[BOTTOM], [[""], [""], [""], ["b9b2a6"], ["a87438"], ["c9a877"]]],
+	],
 ]
 
 ## Gospodyni Willi Influencerki zawsze wygląda jak na plakatach: ziarno, które daje same namalowane kolory.
@@ -263,7 +272,9 @@ static func apply(model: Node3D, variant: int, look: int) -> void:
 
 ## Przebiera model w podane kolory (8 napisów jak w BASE, "" = bez zmian).
 static func dress(model: Node3D, variant: int, colors: Array[String]) -> void:
-	if NAMES[variant] in HATS:
+	if NAMES[variant] == "pimp":      # kapelusz do pary z koszulą, opaska z materiału garnituru
+		PimpHat.wear(model, _color(variant, HAT, colors), _color(variant, BOTTOM, colors))
+	elif NAMES[variant] in HATS:
 		Fedora.wear(model, _color(variant, HAT, colors), _color(variant, EXTRA1, colors))
 	if NAMES[variant] in SPECS:
 		Specs.wear(model)

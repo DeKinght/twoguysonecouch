@@ -17,6 +17,12 @@ var _from := Transform3D.IDENTITY
 var _back: float = -1.0
 
 
+## Godot sam włącza _process przy wejściu do sceny (set_process sprzed _ready nic nie daje) - bez tego świeżo założona
+## rzecz przez pierwszą sekundę leciała na głowę ze środka mapy.
+func _ready() -> void:
+	set_process(_back >= 0.0)
+
+
 static func of(model: Node3D) -> HeadWear:
 	for n: Node in model.find_children("*", "BoneAttachment3D", true, false):
 		if n is HeadWear:

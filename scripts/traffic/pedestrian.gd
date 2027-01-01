@@ -47,6 +47,8 @@ extends AnimatableBody3D
 ## Brygadzista: 1,74 m, jego szef - wielki brzuch, wąs, granatowy kask, żółta kamizelka na rozpiętą koszulę. Też niczyj klient i też z przemysłowej.
 ## Kamerdyner: 1,71 m, pozszywany potwór w bordowym surducie. Nie chodzi po ulicach (share 0), jest tylko klientem nawiedzonego dworu;
 ## ma swoje numery (butler - klasa Butler, na hoście ButlerAct) i jest wczytywany dopiero, gdy jest potrzebny (rare).
+## Pimp: 1,72 m (bez kapelusza), garnitur w panterkę, złoty łańcuch z medalionem, kapelusz z piórem (PimpHat) i laska ze złotą głową lamparta
+## (cane "gold"). Kroczy dumnie; jest klientem klubu nocnego, a na ulicy trafia się rzadko i tylko w dzielnicy handlowej.
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
@@ -59,7 +61,7 @@ const VARIANTS: Array = [
 		"share": 0.06, "client_share": 0.3, "alt_walk": ["Proud_Strut", 0.47], "alt_share": 0.5},
 	{"name": "babcia", "scene": "res://assets/characters/babcia/babcia.glb", "walk": "Walking",
 		"walk_speed": 0.36, "run_speed": 1.1, "arm_out": 6.0, "leg_out": 7.0, "height": 1.55, "mass": 0.8,
-		"share": 0.06, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": true},
+		"share": 0.06, "client_share": 0.25, "pace": 0.55, "hunch": 22.0, "cane": "wood"},
 	{"name": "grubas", "scene": "res://assets/characters/grubas/grubas.glb", "walk": "Walking",
 		"walk_speed": 0.73, "run_speed": 1.72, "arm_out": 18.0, "leg_out": 5.0, "height": 1.7, "mass": 1.35,
 		"share": 0.06, "client_share": 0.25, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21,
@@ -129,6 +131,10 @@ const VARIANTS: Array = [
 		"walk_speed": 0.32, "run_speed": 2.1, "arm_out": 4.0, "leg_out": 2.0, "height": 1.71, "mass": 1.2, "lie_lift": 0.05,
 		"share": 0.0, "client_share": 0.0, "pace": 0.62, "butler": true, "rare": true,
 		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
+	{"name": "pimp", "scene": "res://assets/characters/pimp/pimp.glb", "walk": "Proud_Strut",
+		"walk_speed": 0.42, "run_speed": 1.76, "arm_out": 8.0, "leg_out": 2.0, "height": 1.72, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.0, "pace": 0.62, "body_r": 1.05, "cane": "gold", "alt_walk": ["Walking", 0.72], "alt_share": 0.35,
+		"rag_girth": {"torso": 1.45, "pelvis": 1.35, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -415,8 +421,8 @@ func _ready() -> void:
 		if road_tool != null:
 			road_tool.pose(_anim_dt()))
 	sit = PedSit.new(self)
-	if _v.get("cane", false):
-		_cane = WalkingCane.attach(self)
+	if _v.has("cane"):
+		_cane = WalkingCane.attach(self, _v["cane"])
 	if _v.get("briefcase", false):
 		_case = Briefcase.attach(self)
 	if _v.get("bag", false):
@@ -1049,7 +1055,8 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 ## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
-		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411]]
+		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411],
+		[0.175, 0.205, 0.47]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).

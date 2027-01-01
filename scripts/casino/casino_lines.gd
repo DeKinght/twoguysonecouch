@@ -53,6 +53,8 @@ const PEOPLE: Dictionary = {
 		"They have a whole street in the basement, and not one decent crosswalk.", "Did you eat something, dear? On an empty stomach you only ever lose.", "The man in the painting crossed once. Then he wanted to do it again.", "My pension comes on the first. There's a lot of fun to be had until the first."]],
 	"Kark": ["Shiny Pete", "d5382f", [
 		"I'll raise any bet. And any wardrobe.", "They asked if I can bluff. I said yes. I was lying.", "That lever's too light. I've torn off two.", "I play carefully. I once won a machine, because it came off."]],
+	"Pimp": ["Silky", "9a4fd0", [
+		"Chips match the chain. That's the only reason I'm holding them.", "I'm on a date with Lady Luck. She's late. They're always late.", "Leopard never loses, baby. The man inside does.", "My ladies gave me twenty bucks and a curfew.", "Velvet ropes, gold lamps, no mirrors. Who designed this, a vampire?"]],
 }
 
 ## Rozmowy: [kto, kto, [kwestie na zmianę]].

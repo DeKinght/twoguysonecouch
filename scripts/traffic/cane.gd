@@ -1,6 +1,6 @@
 class_name WalkingCane
 extends Node3D
-## Laska babci (Pedestrian, "cane" w VARIANTS). Kosmetyczna, u każdego gracza liczona z jego kopii pieszego.
+## Laska babci albo pimpa (Pedestrian, "cane" w VARIANTS: "wood" albo "gold" - czarna, ze złotą głową lamparta). Kosmetyczna, u każdego gracza liczona z jego kopii pieszego.
 ##
 ## Prawa dłoń leży na rączce, a gumowa stopka stoi na ziemi: babcia ją mija, po czym przestawia laskę do przodu, jak z prawdziwą.
 ## Przy gestach i noszeniu laska stoi oparta o prawe biodro, w pogoni służy do bicia ("swat"). Przewrócona ją gubi.
@@ -9,17 +9,21 @@ extends Node3D
 
 const WOOD := Color("7a4a25")
 const RUBBER := Color("17150f")
+const LACQUER := Color("141216")
+const GOLD := Color("e6ad3c")
 const HIGH: float = 0.43             ## wysokość rączki [ułamek wzrostu]
 const REACH: float = 0.17            ## tak daleko przed ręką staje stopka [ułamek wzrostu]
 const LIFT: float = 0.045
 const STEP_TIME: float = 0.26
 const ROLL: float = 0.55             ## dłoń leży na rączce z góry, a nie zwisa z niej jak z walizki [rad]
 const FADE_END: float = 60.0
+const IDLE_HAND: Array[String] = ["Listening_Gesture", "Stand_and_Chat"]   ## w tych gestach prawa ręka i tak zwisa, więc trzyma laskę dalej
 
 static var _meshes: Dictionary = {}
 
 var ped: Pedestrian
 var length: float = 0.6
+var style: String = "wood"
 var _arm: Array = []
 var _leg: int = -1
 var _w: float = 1.0                  ## 1 = w ręce, 0 = oparta o biodro
@@ -29,15 +33,16 @@ var _step: float = 1.0
 var _dropped: RigidBody3D
 
 
-static func attach(to: Pedestrian) -> WalkingCane:
+static func attach(to: Pedestrian, what: String = "wood") -> WalkingCane:
 	var c := WalkingCane.new()
+	c.style = what
 	c.name = "Cane"
 	c.ped = to
 	c.top_level = true
 	c.length = _round(HIGH * to.head_height())
 	c._arm = Briefcase._arm(to.skeleton, "Right")
 	c._leg = to.skeleton.find_bone("mixamorig_RightUpLeg")
-	c.add_child(_visual(c.length))
+	c.add_child(_visual(c.length, what))
 	to.add_child(c)
 	return c
 
@@ -50,7 +55,7 @@ func pose(dt: float) -> void:
 		global_position = Vector3(0, -50, 0)
 		return
 	var hold: bool = ped.hold_at[0] == null and ped.rest_on == null and not ped.is_carrying() \
-			and not Pedestrian._gesture_clips.has(ped._clip) and ped._gest_w < 0.3
+			and (not Pedestrian._gesture_clips.has(ped._clip) or ped._clip in IDLE_HAND) and ped._gest_w < 0.3
 	_w = move_toward(_w, 1.0 if hold else 0.0, dt * 3.0)
 	var h: float = ped.head_height()
 	var yaw := Basis(Vector3.UP, ped.global_rotation.y)
@@ -141,7 +146,7 @@ func drop(push: Vector3) -> void:
 	cs.shape = cap
 	cs.position = Vector3(0, -length * 0.5, -0.04)
 	body.add_child(cs)
-	body.add_child(_visual(length))
+	body.add_child(_visual(length, style))
 	ped.get_parent().add_child(body)
 	body.global_transform = global_transform.orthonormalized()
 	body.linear_velocity = push.limit_length(5.0) * 0.6 + Vector3.UP * 1.2
@@ -166,22 +171,25 @@ static func _round(long: float) -> float:
 
 
 ## Wszystkie laski, jakie mogą być potrzebne (przy wczytywaniu miasta). `tall` = wzrost przy wielkości 1.
-static func warm(tall: float) -> void:
+static func warm(tall: float, what: String = "wood") -> void:
 	for i in range(roundi(HIGH * tall * Pedestrian.SIZE_MIN * 50.0), roundi(HIGH * tall * Pedestrian.SIZE_MAX * 50.0) + 1):
-		_mesh(i / 50.0)
+		_mesh(i / 50.0, what)
 
 
-static func _visual(long: float) -> MeshInstance3D:
+static func _visual(long: float, what: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh(long)
+	mi.mesh = _mesh(long, what)
 	mi.visibility_range_end = FADE_END
 	return mi
 
 
 ## Trzonek zwężający się ku dołowi, łuk i rączka zakończona kulką - jedna siatka (kolory w wierzchołkach).
-static func _mesh(long: float) -> ArrayMesh:
-	var key: int = roundi(long * 50.0)
+static func _mesh(long: float, what: String) -> ArrayMesh:
+	var key: String = "%s%d" % [what, roundi(long * 50.0)]
 	if _meshes.has(key):
+		return _meshes[key]
+	if what == "gold":
+		_meshes[key] = _gold(long)
 		return _meshes[key]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -203,6 +211,53 @@ static func _mesh(long: float) -> ArrayMesh:
 	mesh.surface_set_material(0, m)
 	_meshes[key] = mesh
 	return mesh
+
+
+## Laska pimpa: lakierowany trzonek ze złotą skuwką, a na rączce złota głowa lamparta patrzy do przodu (wystaje spod dłoni).
+static func _gold(long: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tube(st, [[Vector3(0, -long + 0.05, -0.062), 0.0115], [Vector3(0, -0.3, -0.062), 0.0135], [Vector3(0, -0.075, -0.062), 0.0145]], LACQUER)
+	st.index()
+	var mesh: ArrayMesh = st.commit()
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_tube(st, [[Vector3(0, -long, -0.062), 0.012], [Vector3(0, -long + 0.006, -0.062), 0.0145], [Vector3(0, -long + 0.055, -0.062), 0.0135]], GOLD)
+	_tube(st, [[Vector3(0, -0.085, -0.062), 0.0165], [Vector3(0, -0.078, -0.062), 0.019], [Vector3(0, -0.062, -0.062), 0.0175], [Vector3(0, -0.02, -0.062), 0.019]], GOLD)
+	_tube(st, [[Vector3(0, -0.002, -0.070), 0.018], [Vector3(0, 0.0, 0.03), 0.0165], [Vector3(0, -0.006, 0.066), 0.0150], [Vector3(0, -0.014, 0.084), 0.009]], GOLD)
+	_ball(st, Vector3(0, 0.006, -0.084), Vector3(0.031, 0.029, 0.033), GOLD)                     # głowa
+	_ball(st, Vector3(0, -0.003, -0.111), Vector3(0.018, 0.013, 0.016), GOLD.lightened(0.08))     # pysk
+	_ball(st, Vector3(0, 0.004, -0.124), Vector3(0.007, 0.005, 0.005), GOLD.darkened(0.55))       # nos
+	for x: float in [-1.0, 1.0]:
+		_ball(st, Vector3(x * 0.023, 0.032, -0.074), Vector3(0.011, 0.012, 0.007), GOLD)
+		_ball(st, Vector3(x * 0.0135, 0.0145, -0.1095), Vector3(0.0055, 0.0042, 0.004), GOLD.darkened(0.75))
+		_ball(st, Vector3(x * 0.022, -0.006, -0.094), Vector3(0.012, 0.014, 0.014), GOLD)
+	st.index()
+	st.commit(mesh)
+	for i in 2:
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = [0.22, 0.3][i]
+		m.metallic = [0.0, 0.85][i]
+		mesh.surface_set_material(i, m)
+	return mesh
+
+
+static func _ball(st: SurfaceTool, at: Vector3, size: Vector3, color: Color) -> void:
+	const A: int = 10
+	const B: int = 6
+	st.set_color(color)
+	for i in B:
+		for k in A:
+			var q: Array = []
+			for c: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
+				var v: float = PI * float(c[0]) / B
+				var u: float = TAU * float(c[1]) / A
+				q.append(Vector3(sin(v) * cos(u), cos(v), sin(v) * sin(u)))
+			for j: int in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(((q[j] as Vector3) / size).normalized())
+				st.add_vertex(at + (q[j] as Vector3) * size)
 
 
 ## Rurka po punktach [[środek, promień], ...] w płaszczyźnie YZ, z zamkniętymi końcami.

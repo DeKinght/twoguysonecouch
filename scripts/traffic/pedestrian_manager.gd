@@ -87,6 +87,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"robotnik": [6.0, 0.7, 0.25],
 	"brygadzista": [4.0, 0.45, 0.15],
 	"kamerdyner": [0.0, 0.0, 0.0],
+	"pimp": [0.0, 0.0, 0.45],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -160,8 +161,8 @@ static func _warm() -> void:
 	for v in Pedestrian.VARIANTS.size():
 		if Pedestrian.VARIANTS[v].get("rare", false):
 			continue
-		if Pedestrian.VARIANTS[v].get("cane", false):
-			WalkingCane.warm(float(Pedestrian.VARIANTS[v]["height"]) * Pedestrian.SCALE)
+		if Pedestrian.VARIANTS[v].has("cane"):
+			WalkingCane.warm(float(Pedestrian.VARIANTS[v]["height"]) * Pedestrian.SCALE, Pedestrian.VARIANTS[v]["cane"])
 		for look in 24 if Pedestrian.VARIANTS[v]["name"] in PedLook.HATS else 8:
 			var model: Node3D = Pedestrian.make_visual(v)
 			PedLook.apply(model, v, look)

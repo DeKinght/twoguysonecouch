@@ -2,7 +2,7 @@ class_name PedLines
 extends RefCounted
 ## Co mówią przechodnie (PedSocial - dymki nad głowami) i co ekipa mówi do nich.
 ##
-## LINES[klucz] = {"all": wspólne, 0..17: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
+## LINES[klucz] = {"all": wspólne, 0..19: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
 ## (PedSocial.TEMPERS)}. {item} / {Item} - nazwa niesionej rzeczy (małą / wielką literą), {zl} - ile dał.
 ## Wspólne kwestie kobiety mówią w formie żeńskiej (ClientLines.feminine: "widziałem" -> "widziałam").
 ## TOPICS[rodzaj] - tematy rozmowy: [pytanie gracza, odpowiedź, ciąg dalszy...].
@@ -101,6 +101,10 @@ const LINES: Dictionary = {
 				"Hello. Twenty-six years in asphalt. Ask me anything. Except about the deadline.",
 				"Movers, huh? You at least work. I've got a guy who leans.", "Good morning. Walk on the left, the right side's settling.",
 				"What are you looking at? It's a belly. It's a counterweight.", "Hey. Nice van. How much asphalt does it hold?"],
+		19: ["Hello, sunshine. Yes, it's leopard. Yes, you may look.", "Good evening. It's always evening where I'm walking.",
+				"Silky. Talent management. Here's my card. Give it back, I've only got the one.", "Hey, baby. Nice van. Ever thought about lilac?",
+				"You're staring at the hat. Everybody stares at the hat.", "Say hi to Priscilla. She's shy, she's a cane.",
+				"Lovely day for a slow walk. I don't own another kind."],
 	},
 	"beg": {   # żul sam żebrze
 		15: ["Boss... two dollars... for a sandwich. A liquid one.",
@@ -193,6 +197,9 @@ const LINES: Dictionary = {
 				"I'd help with that {item}, but my back's got a doctor's note.",
 				"You see, kid, THAT's how you carry a {item}! ...Where the hell is that kid?",
 				"That {item}'s off level. I can see it from here. I've got a spirit level in my eye."],
+		19: ["A {item}? Carry it like it's famous.", "Posture, baby! It's a {item}, not a punishment!", "I had one like that. Mine had fringe.",
+				"Walking with that thing and no rhythm at all. Tragic.", "Don't scratch the {item}. And don't breathe on me.",
+				"Strong arms. Terrible shirt. We can work with that."],
 	},
 	"run": {
 		"all": ["Slow down, you maniac!", "Is there a fire?", "Watch where you're going!", "Save some health for retirement!",
@@ -243,6 +250,8 @@ const LINES: Dictionary = {
 				"Look at that! If my guy ran like that, we'd be in Canada by now!",
 				"Slow down, or you'll trip on that slab! I know that slab! Personally!", "I ran once. In '98. For the last bratwurst.",
 				"Is it the inspector?! Tell him I'm in the trench!"],
+		19: ["Slow down! Nobody ever looked good running!", "Is there a sale? Is it on hats?", "Running! In public! Like an animal!",
+				"Life's a strut, baby, not a sprint.", "You're creating wind! I've got a feather!"],
 	},
 	# --- popychanie ---
 	"bump1": {
@@ -291,6 +300,8 @@ const LINES: Dictionary = {
 		17: ["Watch it! That's load-bearing!", "You bounced off. See? Solid build. Nineteen seventy.",
 				"Hey, hey! Maintain a safe distance! Two meters from the belly!", "Did the kid send you? Tell him no break.",
 				"Eyes front, gentlemen! That's how people fall into trenches!", "Careful. My mustache almost went off."],
+		19: ["Careful, sugar. This suit's older than you.", "You touched the leopard. First pet's free.", "Watch the lapels. White doesn't forgive.",
+				"Mm. Somebody's in a hurry to be near me.", "Excuse YOU, baby.", "The sidewalk's wide. I'm wide too, but in a good way."],
 	},
 	"bump2": {
 		"all": ["Stop pushing me, damn it!", "Bump me one more time...", "Get the hell away from me!",
@@ -348,6 +359,9 @@ const LINES: Dictionary = {
 				"Listen, son, I've got a bad back, a bad crew and a bad mood! DON'T ADD TO IT!",
 				"Push me once more, and you'll be sweeping my site till retirement!",
 				"I'm the one who does the pushing around here! It's in my job description!", "Who certified you to walk?!"],
+		19: ["Twice! One more and you're paying for the dry cleaning!", "Are you rubbing off on me? Because I don't want it.",
+				"Priscilla's losing her patience. And she's hollow, so it goes fast.", "I felt a crease. I FELT A CREASE.",
+				"Back up. Further. Until I'm only a legend to you."],
 	},
 	"down": {
 		"all": ["Ow... my back...", "Oh, shit... what was that...", "I see stars...", "Somebody pick me up...",
@@ -398,6 +412,10 @@ const LINES: Dictionary = {
 				"From down here, I can see it's crooked. All of it. The whole street.", "Lying here. On the clock. The kid's going to laugh.",
 				"Ow... Who poured this?! ...I did. Good work.", "Is my mustache okay? Be honest.",
 				"Thirty years without an accident. Well, without one I'd write down."],
+		19: ["The hat... is it... dry clean only...", "Silky's down. Dim the lights.",
+				"I'm lying in the street. In leopard. People will think I'm a rug.",
+				"Tell the ladies... the vacation forms are... in the top drawer...", "My good side. I fell on my good side.",
+				"Priscilla... go on without me..."],
 	},
 	"gleba": {   # przewrócił się sam (PedDrunk)
 		15: ["Who put this sidewalk up vertically?!", "It's fine, I meant to do that. Shortcut.",
@@ -454,6 +472,8 @@ const LINES: Dictionary = {
 		17: ["PUT ME DOWN! I'm a foreman, not a pallet!", "Not by the vest! By the legs! And bend your knees! Did nobody train you?!",
 				"You need a permit for an oversize load, son!", "You're scratching my sidewalk with my belt buckle!",
 				"Left! LEFT! Jesus, even drag people crooked!", "Write it down as overtime!"],
+		19: ["Not by the collar! By the hand! Like at a ball!", "You're dragging a thousand dollars' worth of suit through a puddle!",
+				"Slower! Let them at least see who it is!", "My heels! They're scraping! Those are one of a kind!"],
 	},
 	# --- po wstaniu ---
 	"rant": {
@@ -536,6 +556,11 @@ const LINES: Dictionary = {
 				"I've yelled at excavator operators bigger than your van, so don't test me!",
 				"There was hot coffee in that thermos! HAND-BREWED! BY MY WIFE!", "Goddamn amateurs! No helmet, no vest, no BRAIN!",
 				"I'll bury you under this street, and I'll put a manhole on top, so your mother can visit!"],
+		19: ["You knocked over an icon! People buy tickets to see me STAND!",
+				"Do you know how long it takes to put this on?! There are buttons you can't even SEE!",
+				"Thirty years in the night life and nobody ever laid a hand on me! They were scared of the bill!",
+				"Look at my knee! There's asphalt on the leopard! Leopards don't live on asphalt!",
+				"I've got a union at home and amateurs on the street! When does Silky rest?!"],
 	},
 	"rant2": {
 		"all": ["You again?! Unbelievable!", "Twice?! Are you insane?!", "Man, get another hobby!",
@@ -594,6 +619,9 @@ const LINES: Dictionary = {
 		17: ["SECOND TIME! On my site, after the second time you go home! With a shovel! On foot!",
 				"Even the KID doesn't do it twice! And he glued himself to a road sign!", "That's it! I'm calling the county! The city! MY WIFE!",
 				"My blood pressure's two hundred! Same as the compressor!", "You're a structural defect, you know that?! A STRUCTURAL DEFECT!"],
+		19: ["Again! What is it about me?! Is it the glow?!", "You've ruined the suit, the mood, and my whole left profile!",
+				"I'm going to have to walk home the long way! Through dark streets! Like an ORDINARY PERSON!",
+				"Mama said dentist! With a dentist, people fall down AFTERWARD!"],
 	},
 	"rant_end": {
 		"all": ["You're not worth the words.", "I'm leaving before I lose it.", "I'll remember you.", "Moron.", "Okay. Not worth it.",
@@ -641,6 +669,8 @@ const LINES: Dictionary = {
 		17: ["Dismissed. I've got another one to yell at.", "Good. I feel better. That's cheaper than pills.",
 				"And that's all I have to say. For now. Report to me tomorrow at seven.", "Go, go. Before I give you a shovel.",
 				"I'm too old for this. And too fat. But mostly too old.", "Okay, acceptance report signed. With reservations."],
+		19: ["I'm done. My voice is insured.", "Go. And buy an iron.", "I forgive you. Slowly.",
+				"That's enough. Anger gives you wrinkles, and these pants have enough."],
 	},
 	"chase": {
 		"all": ["Come here!", "I'm going to get you back!", "Okay, my turn!", "Stop, you bastard!",
@@ -689,6 +719,8 @@ const LINES: Dictionary = {
 		17: ["COME HERE! I'll level you! Down to a tenth of an inch!", "Stop, or I'll send the kid after you! He's slow, but he talks!",
 				"You won't get far! Every road here ends at my barrier!", "I'm rolling! And when I'm rolling, I don't brake!",
 				"You'll be holding my level for a YEAR!", "Come back, you deadline! Every one of you gets away from me!"],
+		19: ["Come back here! I'm strutting as fast as I can!", "Stop! These heels weren't made for this!", "I'll get you! Eventually! With style!",
+				"Priscilla! Trip him!"],
 	},
 	"hit_back": {
 		"all": ["So? How's that feel?", "One to one!", "Now we're even.", "Think about it next time.",
@@ -728,6 +760,8 @@ const LINES: Dictionary = {
 				"Now you need the helmet, don't you?!", "Warranty's five years!"],
 		17: ["There! Signed and stamped!", "That's from the whole crew!", "Accepted without reservations!",
 				"And THAT's what twenty-six years with a shovel gets you!", "Now THAT was level!", "Tamped down! Traffic can go!"],
+		19: ["There! And it matched the outfit!", "That's from Silky! And this is from the leopard!", "Meet Priscilla!", "Beauty hurts, baby!",
+				"Three rings! That's three souvenirs!"],
 	},
 	"giveup": {
 		"all": ["Run, run! Coward!", "I'll get you yet!", "You're not worth my shoes!",
@@ -772,6 +806,8 @@ const LINES: Dictionary = {
 		17: ["Stop... the work... Suspended... due to weather...", "I'm not chasing... I'm supervising... from here...",
 				"Run... The invoice will find you...", "Kid! KID! Chase him for me! ...Of course. Lunch.",
 				"My belly was faster than me. That's not safe."],
+		19: ["Phew... I'm built... for couches...", "Okay... You win... You've got... sneakers...",
+				"I'm sweating. Silky doesn't sweat. Silky glistens. I'm glistening.", "I let him go. He had potential."],
 	},
 	"flee": {
 		"all": ["Help! He's hitting me!", "Police! Somebody!", "Don't hit me, don't hit me!", "Maniac! Run!",
@@ -811,6 +847,7 @@ const LINES: Dictionary = {
 		0: ["Not the face, man! That's the album cover!", "Evacuate! Peace!"],
 		1: ["I'm not running away, I'm warming up!"],
 		5: ["Help! RANDY! Move your ass, Randy!", "Oh, hell no, I'm out!"],
+		19: ["Not the suit! Take the cane! No, not the cane!", "Help! I'm being attacked by bad taste!", "I'm a lover, not a runner!", "Mama! MAMA!"],
 	},
 	"joke": {
 		"all": ["Ha! Good one! Do it again and I'll hit you back.", "Ten out of ten for style!", "And that's how you meet people.",
@@ -855,6 +892,8 @@ const LINES: Dictionary = {
 		1: ["Haha, good one. Nobody's put me on the floor since middle school.", "You rascal. I like rascals."],
 		2: ["Oh, you're a wild one! My Walter was a joker too!"],
 		4: ["Heh heh. That was almost like social contact.", "I'm counting that as an adventure."],
+		19: ["Haha! Oh, that was smooth. Almost as smooth as me.", "Ho ho! The feather's shaking! Stop it!",
+				"I laughed. That'll be ten dollars. I'm kidding. Five.", "Cute. I'll put you on between the magician and the break."],
 	},
 	"phone": {
 		"all": ["Hello, police? There's this guy here in work clothes...", "Hello? Yes, he's hitting people. Yes, on the sidewalk.",
@@ -906,6 +945,10 @@ const LINES: Dictionary = {
 				"Deadline? What deadline? You're breaking up. Shhh. Tunnel.", "How many cones are left?! ...And how many did I give you?!"],
 		1: ["Hello, Tyson? Oh, no, that's the pigeon. Hello, Dave? Get the guys from the gym."],
 		3: ["Hello? Police. And one large pepperoni. Oh, that's the other number."],
+		19: ["Hello, Mama? No, I'm not wearing an undershirt. Because it's LEOPARD, Mama.",
+				"Ladies, calm down. Yes, dental too. Who taught you to negotiate? ...I did?",
+				"Police? A man has damaged a suit. No, nobody's in it. I mean, I'M in it!",
+				"Dry cleaner? It's Silky. Sit down, dear. Are you sitting?"],
 	},
 	"hit_van": {
 		"all": ["Learn to drive, you donkey!", "This is a sidewalk, damn it, not a parking lot!", "Did you find your license in a cereal box?!",
@@ -950,6 +993,8 @@ const LINES: Dictionary = {
 				"Who loaded that thing?! It pulls to the left! I FELT IT!", "I build you people roads, and you drive on ME!"],
 		0: ["Yo, I had a green light! In my heart!"],
 		3: ["Good thing I come with an airbag in front!"],
+		19: ["Hit by a van! Not even a limousine!", "There's a headlight on my lapel!", "Who drives like that?! And in THAT color?!",
+				"I flew. I'll be honest, it must've looked fantastic."],
 	},
 	"hit_car": {
 		"all": ["Watch the road, you moron!", "Sunday driver!", "And he drove off! Of course he did!",
@@ -982,6 +1027,8 @@ const LINES: Dictionary = {
 		1: ["Get out. Go on, get out. Oh, he's gone. Smart."],
 		3: ["I hope you hit every red light, you clown!"],
 		4: ["I wrote down the plate! The first two letters!"],
+		19: ["My Cadillac would never do that to me! It can't move!", "Hit and run! And without an autograph!",
+				"Is the hat okay? Then get the plates!", "I'm in leopard! How do you NOT SEE leopard?!"],
 	},
 	"hit_light": {   # ktoś z ekipy w niego rzucił ({Item} - czym)
 		"all": ["A {item}?! You threw that at me?!", "Ow! What the hell was that? A {item}?!", "Hey! Aim for the trunk!",
@@ -1014,6 +1061,7 @@ const LINES: Dictionary = {
 				"A {item}! From the sky! And they said the helmet's for nothing!"],
 		17: ["Who's throwing a {item} on my site?! Put it back where it came from!", "A {item}! In the belly! It bounced! See? Quality!",
 				"A {item}?! KID, WAS THAT YOU?!"],
+		19: ["A {item}?! People usually throw roses!", "You threw a {item} at leopard! What did you expect, a purr?!"],
 	},
 	"hit_item": {
 		"all": ["There's furniture falling on my head?!", "Who the hell's throwing that?!", "Hold on to your junk!",
@@ -1046,6 +1094,8 @@ const LINES: Dictionary = {
 		0: ["Yo, your gear attacked me!"],
 		1: ["You wanted to put me down with that? Bring something heavier."],
 		5: ["Watch it! That missed my face by an inch! MY FACE!"],
+		19: ["Furniture from the sky! The night life never warned me about the day life!",
+				"Something landed on the hat! The hat was the only thing protecting me!", "Who decorates like that?! From ABOVE?!"],
 	},
 	"hit_other": {
 		"all": ["What is this, bowling?!", "People are flying now, wonderful.", "Who spilled something here?!",
@@ -1076,6 +1126,7 @@ const LINES: Dictionary = {
 		1: ["I broke your fall. You're welcome."],
 		2: ["Get off me, you brute, I have a husband! In heaven!"],
 		4: ["A chain reaction. Fascinating. Ow."],
+		19: ["Get off, sugar, you're on my good sleeve.", "Somebody fell for me. Again.", "Two people on one leopard! That's too many!"],
 	},
 	# --- świadkowie ---
 	"witness": {
@@ -1120,6 +1171,8 @@ const LINES: Dictionary = {
 				"That slab's slippery. I've been writing to the county about it since spring.",
 				"Get up, get up! On my site, nobody lies down before three!", "A bad landing. Two out of ten. The ground's innocent.",
 				"Hey! HEY! Who's in charge here?! ...Nobody?! Then I am!"],
+		19: ["Ooh, a fight! And nobody's sold tickets!", "Boys, boys! From the hips!", "I saw everything. It lacked choreography.",
+				"Not in front of Priscilla!"],
 	},
 	"laugh": {
 		"all": ["Haha! And he's down!", "Get up, it's cold down there!", "What a wipeout!", "A round of applause for the gentleman!", "Is the floor holding?",
@@ -1157,6 +1210,7 @@ const LINES: Dictionary = {
 				"Hehe! The sidewalk's level! I checked! Once!", "Hahaha! And they say WE can't keep anything standing!"],
 		17: ["HA! Like the kid's first day!", "Hahaha! And that's a FLAT surface! I leveled it myself!", "Ha! Get up, or I'll pave you over!",
 				"Hehehe! My belly hurts! All of it! That's a lot!", "Haha! Same time tomorrow? I'll bring the crew!"],
+		19: ["Haha! Down he goes, like my Cadillac's muffler!", "Ho ho! And no grace at all!", "Baby, you don't fall. You descend."],
 	},
 	"near_van": {
 		"all": ["Maniac!!!", "Are you trying to kill me?!", "Slow down, damn it!", "People walk here!", "Holy shit, that was close!",
@@ -1187,6 +1241,8 @@ const LINES: Dictionary = {
 		1: ["Go ahead, hit me. It's your van."],
 		3: ["I'm not jumping! I can't jump!"],
 		4: ["Twelve inches! I measured it by eye!"],
+		19: ["My feather! You took the tip off my feather!", "An inch! One inch and the world would've lost me!",
+				"Slow down! There are beautiful people on this street! Person!"],
 	},
 	"car_theft": {
 		"all": ["Hey! That's my neighbor's car!", "You keep keys in your pocket, not on a piece of wire!", "I'm calling the police! In a minute. Once I find my phone.", "Oh, another guy who \"forgot his keys.\"",
@@ -1213,6 +1269,8 @@ const LINES: Dictionary = {
 		17: ["If you're taking it, take it off my sidewalk. It's been blocking the work for a week.",
 				"Hey! Is that how you hold a crowbar?! Who TAUGHT you?!", "I didn't see anything. I'm looking at the curb. Crooked, damn it.",
 				"Just don't take the yellow truck! It's ours! It doesn't start, but it's ours!"],
+		19: ["Stealing a car in that outfit? You'll bring shame on the car.", "If it's lilac, I'll talk to you differently.",
+				"Ooh, he's hot-wiring it. Sparks. I like sparks."],
 	},
 	"honk": {
 		"all": ["Stop honking, or I'll honk you!", "Go honk at home!", "I can hear it, damn it, I can hear it!", "Who are you honking at, clown?",
@@ -1243,6 +1301,8 @@ const LINES: Dictionary = {
 				"I've got a horn too! IT'S CALLED MY MOUTH!", "You see the detour? No? That's because I haven't put it up yet! BECAUSE OF YOU!"],
 		0: ["That's flat, man. Your horn's out of tune."],
 		1: ["Honk again, and I'll stand in front of your hood and stay there."],
+		19: ["Honking! Like I don't know I'm gorgeous!", "Patience, baby! The crossing's my stage!",
+				"I heard you. I'm slowing down for you personally."],
 	},
 	# --- emotki ekipy ---
 	"emote_pee": {
@@ -1271,6 +1331,7 @@ const LINES: Dictionary = {
 		0: ["Yo, no. Just no."],
 		3: ["I envy the pressure."],
 		4: ["I'm not looking. I'm not looking. Why am I looking?!"],
+		19: ["Sugar, no! That wall was somebody's dream!", "I'm turning around. The hat's turning around. We're all turning around."],
 	},
 	"emote_fart": {
 		"all": ["Who was that?!", "Ew, I'm crossing the street.", "Did something die in there, man?", "Warn a person!",
@@ -1298,6 +1359,7 @@ const LINES: Dictionary = {
 		1: ["Protein, huh? I know that one, buddy."],
 		2: ["That's what you get for eating beans, dear!"],
 		5: ["Oh, hell no! I have a sensitive nose!"],
+		19: ["Oh! That's going to stay in the velvet for weeks!", "Was that you or the sewer? The sewer has more class."],
 	},
 	"emote_nap": {
 		"all": ["Sleeping on the sidewalk. Beautiful.", "Hey, are you alive?", "Rough night, huh?", "Lunch break, I see.",
@@ -1326,6 +1388,7 @@ const LINES: Dictionary = {
 		1: ["Recovery. It's important."],
 		4: ["Sleep mode. I understand."],
 		5: ["Aww. At least take your shoes off, honey."],
+		19: ["On the sidewalk? Without satin?", "Somebody tuck in his jaw."],
 	},
 	"emote_beer": {
 		"all": ["Cheers!", "Beer on the job? Nice.", "What time do you guys get off?", "Is there any for your elders?",
@@ -1353,6 +1416,7 @@ const LINES: Dictionary = {
 		17: ["On the job?! ...What kind?", "Is it level? Hold it level. THERE. You could use that to lay tile.",
 				"After three, I'd join you. What time is it? ...Close enough."],
 		4: ["I'd like a hot chocolate, please."],
+		19: ["Straight from the bottle. Well, some are born without glassware.", "Cheers, baby. Pinky out."],
 	},
 	"emote_smoke": {
 		"all": ["Smoking kills, you know that?", "Can you spare one?", "The smoke's blowing at me!", "Quit, man, I'm telling you.",
@@ -1379,6 +1443,7 @@ const LINES: Dictionary = {
 		0: ["Man, you'll ruin your vocals."],
 		3: ["I quit. Now I eat."],
 		5: ["That's secondhand smoke! I have new hair!"],
+		19: ["Get a cigarette holder. Ten inches. Changes your life.", "Blow it the other way, the leopard coughs."],
 	},
 	# --- dorośli na placu zabaw (PlayToy) ---
 	"emote_plac_hustawka": {
@@ -1400,6 +1465,7 @@ const LINES: Dictionary = {
 		15: ["How do you do that, swing and stay put? With me it's the other way around!"],
 		16: ["I swing like that on the excavator bucket. Don't tell anybody."],
 		17: ["That swing's rated for two hundred pounds. I know, because I'm not allowed on it."],
+		19: ["Higher! Point those toes, baby!"],
 	},
 	"emote_plac_karuzela": {
 		"all": ["Somebody's going to be mopping.", "I feel sick just watching.", "Somebody's about to lose their lunch.", "Hold on to your hat!",
@@ -1420,6 +1486,7 @@ const LINES: Dictionary = {
 		15: ["You have to pay for that, and I get to spin for free!"],
 		16: ["That's how my head spins on Mondays!"],
 		17: ["Spin, spin! That's how our schedule looks from the inside!"],
+		19: ["Spin, spin! And smile on every turn!"],
 	},
 	"emote_plac_kaczka": {
 		"all": ["Is he riding a duck?", "Poor duck.", "Ride 'em, cowboy!", "The duck's winning.", "How much are tickets to this rodeo?",
@@ -1442,6 +1509,7 @@ const LINES: Dictionary = {
 		15: ["The boss is on a horse! Oh, no... what is that? A chicken?"],
 		16: ["It's got better suspension than our truck!"],
 		17: ["A grown man on a duck. And I thought the kid was the bottom."],
+		19: ["A grown man on a duck. I've booked worse."],
 	},
 	"emote_plac_zjezdzalnia": {
 		"all": ["He'll get stuck. I'm telling you, he'll get stuck.", "That's a children's size!", "He should've used butter.", "Do I call the fire department?",
@@ -1462,6 +1530,7 @@ const LINES: Dictionary = {
 		15: ["I went down like that in 2004, and I still haven't landed."],
 		16: ["I went down the rubble chute once. Same thing, only with nails."],
 		17: ["Good slope. Eleven percent. I couldn't have done it better."],
+		19: ["That's how you make an entrance!"],
 	},
 	"lawka": {   # ktoś zabrał ławkę spod tyłka
 		"all": ["I was SITTING there, damn it!", "Who takes a bench with a person on it?!", "Give me back my bench! And my dignity!",
@@ -1491,6 +1560,7 @@ const LINES: Dictionary = {
 				"I sit down once! ONCE! Since seven! Okay, since ten!", "Take the bench, but leave my sandwich!"],
 		17: ["WHO MOVED THE BENCH?! There was a FOREMAN on it!", "Demolition requires thirty days' notice! IN WRITING!",
 				"Put it back! And LEVEL! I'll check!", "I sit down for five minutes, and they take the infrastructure!"],
+		19: ["My throne! Somebody stole my throne!", "You pulled a bench out from under LEOPARD?!"],
 	},
 	"lawka_obok": {   # gracz siadł obok
 		"all": ["Go ahead, there's plenty of room.", "Nice day, huh?", "Feet hurt too, huh?", "On a break? You earned it.",
@@ -1520,6 +1590,7 @@ const LINES: Dictionary = {
 		17: ["Sit. But on the far end, or it'll tip. Simple physics.",
 				"Coffee? From the thermos. Strong. A spoon stands up in it. So does the shovel.",
 				"I'm not resting. I'm observing the settlement of the ground.", "My back says rain. My back's better than the TV."],
+		19: ["Sit, baby. Not on the coat-tails.", "Move over a little. The hat needs its own seat."],
 	},
 	"lawka_zajeta": {   # gracz zajął miejsce, do którego szedł
 		"all": ["I was going there...", "Beautiful. It's taken.", "First come, first sat, huh?", "I had my eye on that from the corner!",
@@ -1542,6 +1613,7 @@ const LINES: Dictionary = {
 		15: ["That's my studio apartment! With a view!", "Taken? Then I'll just... hic! ...stand here. Next to you. For a long time."],
 		16: ["Oh man. I've been walking to that bench since noon.", "That was my workstation!"],
 		17: ["That's my bench. I'm the one who poured the foundation under it.", "Move over. There's half a foreman's width left."],
+		19: ["I was going to sit there. Beautifully."],
 	},
 	"emote_plac_lawka": {
 		"all": ["Sitting there swinging his legs. On the clock.", "That wardrobe won't carry itself!", "Do they pay you to sit?",
@@ -1563,6 +1635,7 @@ const LINES: Dictionary = {
 		15: ["Boss, that's my bedroom. Take your shoes off, please."],
 		16: ["You're doing it right. Lean back more. Now look at the shovel."],
 		17: ["Sitting. In broad daylight. I know a guy like that. I pay him."],
+		19: ["Cross your legs. Look bored. There, now you're somebody."],
 	},
 	"emote_other": {
 		"all": ["What's he doing?", "You see all kinds these days.", "I'm pretending I don't see that.", "Are you feeling okay?",
@@ -1593,6 +1666,7 @@ const LINES: Dictionary = {
 		2: ["See a doctor about that, child."],
 		3: ["My joints ache just from watching."],
 		4: ["Is that a code? Am I supposed to answer?"],
+		19: ["What's that supposed to be? Do it again, but sell it.", "Lovely. My turn. ...No, I don't warm up for free."],
 	},
 	# --- rozmowa ---
 	"talk_angry": {
@@ -1629,6 +1703,7 @@ const LINES: Dictionary = {
 				"Get out of my sight, or I'll find you a job!", "Talk to my belly. It's got more patience.",
 				"No! And that's a final decision! No appeal!"],
 		3: ["I'm offended. And hungry. Don't come near me."],
+		19: ["Silky's not speaking to you. Silky's POSING at you.", "First the dry cleaning bill. Then conversation.", "Talk to the cane."],
 	},
 	"talk_enough": {
 		"all": ["Okay, I've got to run.", "Nice talking, but duty calls.", "Well, take care!",
@@ -1677,6 +1752,7 @@ const LINES: Dictionary = {
 		17: ["All right, enough. Somebody's got to yell over there.", "I'm going. It's been quiet too long. Quiet's the worst sign.",
 				"Okay, the coffee's getting cold, and the kid's getting bold.", "That's it for the meeting. Minutes on my desk. I don't have a desk.",
 				"Time's up. Seven minutes. That's a whole yard of curb."],
+		19: ["That's all, baby. Leave them wanting more.", "Enough. My voice gets too nice after five minutes, and people follow me."],
 	},
 	"bye": {
 		"all": ["Oh well. Bye, then.", "Hello? Okay, I'm going.", "Have a nice day."],
@@ -1702,6 +1778,7 @@ const LINES: Dictionary = {
 				"Okay, back to leaning.", "Later! If you see my boss, you didn't see me!"],
 		17: ["And he left. Without a word. Like every subcontractor.", "Go, go! Drive slow over my bridge!",
 				"Bye! And if you see a kid sleeping in a wheelbarrow, WAKE HIM UP!", "Everybody's in a hurry. And then they ask why it's crooked."],
+		19: ["No goodbye? I'll wave for both of us.", "Go on, go. Everybody looks back in the end."],
 	},
 	"compliment": {
 		"all": ["Oh! Thank you, that's nice to hear.", "Well, look at that, a person with manners!", "You're making me blush.",
@@ -1760,6 +1837,8 @@ const LINES: Dictionary = {
 				"It's the mustache. My wife says so too. I mean, she says shave it.", "I know. I'm built to last. Reinforced.",
 				"Say it again, slowly, I'll have the kid write it down.", "Well, thank you. You're crooked too, but in a nice way.",
 				"Finally somebody who knows a thing or two!"],
+		19: ["I know. But say it slower.", "Thank you, baby. The hat thanks you separately.",
+				"You've got taste! You hide it well, but you've got it!", "Stop it. I mean, go on."],
 	},
 	"insult": {
 		"all": ["Takes one to know one...", "Say that again!", "Do you own a mirror?", "That's big talk from a mover.",
@@ -1816,6 +1895,8 @@ const LINES: Dictionary = {
 				"Your head's like our budget. Nothing in it since January!", "I'd take you on. As filler. Under the gravel.",
 				"You've got a crooked nose. I can fix that. With a mallet.",
 				"Kid! Come here and listen! THAT's how people talk when they skip breakfast!"],
+		19: ["Said the man in those shoes.", "Baby, I've been insulted in eight languages and in rhyme.",
+				"Jealousy. I hear it every day. It's never worn so badly.", "Excuse me?! Say that to the feather!"],
 	},
 	"insult_cry": {
 		"all": ["That wasn't nice...", "Why are people like that...", "Fine. I'll go cry at home.",
@@ -1844,6 +1925,7 @@ const LINES: Dictionary = {
 		2: ["Walter wouldn't have stood for that..."],
 		3: ["Now I'll have to eat my feelings..."],
 		5: ["I just did my makeup... now it's going to run..."],
+		19: ["You can say that about me... but not about the suit...", "Mama SEWED this...", "I'm fine. It's rhinestone dust. In both eyes."],
 	},
 	"sorry_ok": {
 		"all": ["All right. Happens to everybody.", "Truce. But be careful next time.", "Accepted. No hard feelings.",
@@ -1884,6 +1966,7 @@ const LINES: Dictionary = {
 		17: ["Fine. I'll write it off as construction losses.", "Accepted. With a one-year warranty.", "No harm done. There's padding.",
 				"All right. At least you apologize. The kid says it was the wind.",
 				"Forget it. I've had a whole scaffold land on me. And it didn't say a word."],
+		19: ["Forgiven. You apologize beautifully, all in the eyebrows.", "All right, baby. Kiss the cane. I'm kidding. Unless you want to."],
 	},
 	"sorry_no": {
 		"all": ["Shove your apology up your ass!", "Too late!", "I don't believe you one bit."],
@@ -1909,6 +1992,7 @@ const LINES: Dictionary = {
 				"No. Maybe in six to eight weeks. Like everything here.", "Tell it to my sandwich!"],
 		17: ["Sorry?! Put it in writing! In triplicate!", "You can't patch this up! It has to be torn out and laid again!",
 				"No! Appeals on Tuesdays, eight to eight-fifteen!", "My BACK doesn't accept apologies!"],
+		19: ["Sorry doesn't get asphalt out of leopard.", "Write it on a card. With glitter. Then we'll see."],
 	},
 	"sorry_what": {
 		"all": ["What for?", "You didn't do anything. ...Yet.", "Wait, what did you do?!"],
@@ -1933,6 +2017,7 @@ const LINES: Dictionary = {
 				"You drove over the fresh concrete, didn't you? DIDN'T YOU?", "It's cool. Whatever it was. I don't read the emails anyway."],
 		17: ["What did you break? ...Just say it. What did you BREAK?", "You didn't do anything. Yet. I can see it coming.",
 				"What for? Did the kid put you up to this?", "Save it. You'll need it when you see my invoice."],
+		19: ["For what, baby? For the outfit? Apology accepted.", "Nothing happened. But I'll remember it, in case something does."],
 	},
 	"coins_ok": {
 		"all": ["Here's ${zl}, and don't tell anybody.", "Here, ${zl}. Get something to eat.",
@@ -1965,6 +2050,8 @@ const LINES: Dictionary = {
 				"Sure, ${zl}. Working people have to stick together. You work, I stick."],
 		17: ["Here, ${zl}. And buy gloves. Look at those hands.", "${zl}. It comes out of the kid's pay. Don't tell him.",
 				"Take ${zl}. I started with nothing too. And a shovel.", "Here's ${zl}. And eat something. You won't lift anything with that waist."],
+		19: ["Here's ${zl}. Buy a belt. Please.", "${zl}, baby. Tell everybody it was Silky. And tell them about the suit.",
+				"Take ${zl}. I'd only spend it on feathers."],
 	},
 	"coins_scared": {
 		"all": ["Here's ${zl}, take it, don't hit me!", "That's all I've got! ${zl}!"],
@@ -2008,6 +2095,8 @@ const LINES: Dictionary = {
 		17: ["I've got a job for you, not change. Seven a.m. Bring boots.", "Money? The county owes me since spring!",
 				"You've got two hands and a back! Do you know what I'd give for a back?!",
 				"My wife's got the wallet. And the keys. And the last word.", "I only carry a tape measure. Want to know how short you are?"],
+		19: ["Everything I have, I'm wearing.", "Ask the ladies. They've got the money. I get an allowance.",
+				"These pockets are sewn shut. For the silhouette."],
 	},
 	"coins_again": {
 		"all": ["You already got some!", "Don't push it.", "This isn't a subscription."],
@@ -2032,6 +2121,7 @@ const LINES: Dictionary = {
 		16: ["Again? You're like our budget!", "I already gave! What's this, a toll road?", "Come back after the tenth. Bring a chair."],
 		17: ["I gave you an advance already! Where are the results?!", "Again?! What did you do with the last one, asphalt it?!",
 				"The next installment's after the acceptance report!"],
+		19: ["Again? Baby, I'm a legend, not a fountain.", "Twice in one day, and that's MY trick."],
 	},
 	"scare_no": {
 		"all": ["Well? Hilarious.", "How old are you?", "Jesus! You'll give me a heart attack!", "Get help.",
@@ -2063,6 +2153,7 @@ const LINES: Dictionary = {
 				"I've got a teenager behind an excavator. You think THIS is scary?", "Scare me with an audit, then we'll talk."],
 		0: ["Man, I live in a building with thin walls. Nothing gets to me."],
 		4: ["Horror? I've played worse at night, with headphones."],
+		19: ["Boo? Sugar, I've seen the club with the lights ON.", "Not even the feather moved."],
 	},
 	"scare_laugh": {
 		"all": ["Haha, you nut! You almost got me!", "Hahaha, okay, I jumped!", "Oh, Lord, haha! My heart!",
@@ -2081,6 +2172,7 @@ const LINES: Dictionary = {
 		16: ["JESUS! Haha! I thought you were my boss!", "Hahaha! I almost started working!", "Holy shit! Haha! My helmet jumped!"],
 		17: ["JESUS, MARY! Haha! My belly's still shaking! It'll stop in a minute!", "HA! Phew. I thought it was the tax office!",
 				"Hahaha! Do that to the kid! Please! I'll pay you!"],
+		19: ["Ha! I nearly jumped out of the leopard!", "Oh, you got me! Give me your number, we've got a haunted night in October!"],
 	},
 	"swat": {
 		2: ["That's for scaring me!", "The cane! Works every time!"],
@@ -2094,6 +2186,7 @@ const LINES: Dictionary = {
 				"There! That's why you don't scare a guy with a hot coffee!"],
 		17: ["Hands like SHOVELS! Don't sneak up!", "There! Sorry. Twenty-six years of falling bricks!",
 				"WHO'S THERE?! ...Oh. You deserved it anyway."],
+		19: ["Nobody sneaks up on velvet!", "Priscilla's got reflexes! I just hold her!"],
 	},
 	"busy_meet": {
 		"all": ["We're talking, can't you see?", "One second, I'm losing my train of thought.", "Hello, private conversation!",
@@ -2118,6 +2211,7 @@ const LINES: Dictionary = {
 				"Wait. I'm explaining to a citizen why it's his fault."],
 		0: ["Yo, you can feature later."],
 		5: ["Shh! Gossip in progress!"],
+		19: ["One moment, baby. Two beautiful people are talking. One and a half.", "Not now. I'm giving advice. It's about shoes."],
 	},
 	"thief": {
 		"all": ["Me? I'm just... looking.", "No time, I'm in a hurry. A big one.",
@@ -2153,6 +2247,7 @@ const LINES: Dictionary = {
 		2: ["Pour water on them! Cold water!"],
 		3: ["I'd help, but it's my knee."],
 		5: ["Oh, shit! Get me a chair, I want to see!"],
+		19: ["Gentlemen! Not the face! The face is half the salary!", "Somebody hold my hat! No, not you. Not you either."],
 	},
 	# --- mruczy do siebie albo gada przez telefon, mijając ekipę ---
 	"mutter": {
@@ -2251,6 +2346,8 @@ const LINES: Dictionary = {
 				"Where's the pipe... It was on the plan... Where's the plan...", "Not a word to my wife about the second bratwurst.",
 				"Four years to retirement. Four years, three months and a roundabout.", "Oh, my back... Left side's concrete, right side's gravel.",
 				"It's quiet. Why's it so quiet. KID?!"],
+		19: ["Left hip, right hip, cane. Left hip, right hip, cane. Perfect.", "Sick days, maternity, dental... What did I even sign?",
+				"Zebra. He bought ZEBRA.", "Mirror, mirror... oh, it's a shop window. Hello, baby.", "Buy milk. Honey. And hat glue."],
 	},
 }
 
@@ -2654,6 +2751,26 @@ const TOPICS: Array = [
 		["What do you think of our crew?", "You carry it crooked, you park crooked, and you yell too quietly.",
 				"But you're moving. I respect that. I've forgotten what it looks like."],
 	],
+	# kamerdyner (nie bywa na ulicy)
+	[],
+	# pimp
+	[
+		["What do you do for a living?", "Talent management, baby. I discover stars.",
+				"Then they discover the labor code. And now I make the coffee."],
+		["Is that real leopard?", "Polyester. One hundred percent. No leopard would survive this dry cleaning.", "I'm allergic to cats anyway."],
+		["Why the cane? Is it your leg?", "My leg's perfect. Both of them are.", "Priscilla's for balance. The chain pulls me forward."],
+		["Who's Smooth Eddie?", "A man with a smaller hat and bigger debts.", "We were best friends. Then he bought a zebra suit on MY birthday."],
+		["Do you have a nice car?", "A lilac Cadillac. Seats like marmalade.",
+				"It's been in the shop since oh-nine. I take the bus. But I take it beautifully."],
+		["What's a night at the club like?", "Lights, music, perfume... I check the coats.", "Somebody has to. And by ten I'm in my pajamas."],
+		["Is your pajama leopard too?", "Please. I'm not a maniac.", "It's tiger."],
+		["Got any style advice?", "Never match everything. Leave people a little hope.", "And burn that shirt."],
+		["Are those rings real?", "Real rings, real gold, real color.", "My finger's green because of envy."],
+		["Do you dance?", "I did once. They had to close the street.", "It was my back. An ambulance came."],
+		["What does your mom think of all this?", "She thinks I'm a magician.",
+				"Every Christmas I have to pull something out of the hat. Last year it was a ham."],
+		["Would you hire us?", "Turn around. Walk. Stop. Oh, baby.", "Carry couches. It's an honest profession."],
+	],
 ]
 
 const MEETS: Array = [
@@ -2903,4 +3020,10 @@ const MEETS: Array = [
 	{"a": 17, "b": 4, "lines": [[1, "You know there's an app for leveling?"], [0, "And does the app carry curbs?"], [1, "...Not in the free version."]]},
 	{"a": 17, "b": 6, "lines": [[1, "We've got the same tailor, my friend."], [0, "A tentmaker."], [1, "The best in the city."]]},
 	{"a": 17, "b": 14, "lines": [[1, "Hey, man, want to stop feeling your back?"], [0, "What've you got?"], [1, "What are you short on?"], [0, "Two strong guys and a wheelbarrow."], [1, "...Never mind."]]},
+	{"a": 12, "b": 19, "lines": [[1, "Nice hat."], [0, "Nice hat."], [1, "I said it first."], [0, "I said it quieter. That counts more."]]},
+	{"a": 2, "b": 19, "lines": [[0, "Young man, you've got a bird on your head!"], [1, "It's fashion, ma'am."], [0, "My late husband had a rug like that suit."], [1, "Did it look good on him?"]]},
+	{"a": 6, "b": 19, "lines": [[1, "Boss. Lovely coat."], [0, "Lovely... zoo."], [1, "From you, I'll take it."]]},
+	{"a": 11, "b": 19, "lines": [[0, "Oh my God, is that vintage?!"], [1, "The suit or me?"], [0, "Both! Selfie!"], [1, "From the left, baby! ONLY from the left!"]]},
+	{"a": 15, "b": 19, "lines": [[0, "Boss, spare some change for a roll?"], [1, "I like the coat. Distressed. Who made it?"], [0, "Life, boss."], [1, "I've heard of him. Very avant-garde."]]},
+	{"a": 13, "b": 19, "lines": [[0, "Young man, in a suit like that, who needs headlights?"], [1, "That's the idea, sir."], [0, "The seam's crooked at the back. I couldn't sleep if I didn't tell you."], [1, "...Mama!"]]},
 ]

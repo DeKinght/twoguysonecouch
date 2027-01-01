@@ -91,13 +91,14 @@ static func _mesh_for(felt: Color, band: Color) -> ArrayMesh:
 
 
 ## Punkt główki: `a` - kąt (0 = przód), `r` - od środka wierzchu (0) do krawędzi (1), `h` - wysokość ścianki 0..1.
-static func _crown(a: float, r: float, h: float) -> Vector3:
+## `size` - wymiary główki (kapelusz pimpa ma własne).
+static func _crown(a: float, r: float, h: float, size: Vector3 = CROWN) -> Vector3:
 	var s: float = sin(a)
 	var c: float = cos(a)
 	var narrow: float = lerpf(1.0, 0.8, smoothstep(0.15, 1.0, h))
 	# Z przodu główka jest węższa (łezka) i uszczypnięta palcami po obu stronach.
-	var x: float = s * CROWN.x * narrow * (1.0 - 0.14 * maxf(c, 0.0) * h)
-	var z: float = c * CROWN.z * narrow
+	var x: float = s * size.x * narrow * (1.0 - 0.14 * maxf(c, 0.0) * h)
+	var z: float = c * size.z * narrow
 	var pinch: float = 0.0
 	for side: float in [-1.0, 1.0]:
 		var d: float = wrapf(a - side * 0.66, -PI, PI) / 0.33
@@ -105,12 +106,12 @@ static func _crown(a: float, r: float, h: float) -> Vector3:
 	var up: float = smoothstep(0.35, 0.9, h)
 	x *= 1.0 - 0.17 * pinch * up
 	z *= 1.0 - 0.07 * pinch * up
-	var y: float = CROWN.y * h
+	var y: float = size.y * h
 	if h >= 1.0:
 		x *= r
 		z *= r
 		var round_: float = 0.022 * (1.0 - pow(r, 6.0))          # wypukły wierzch
-		var crease: float = 0.038 * exp(-pow(x / 0.062, 2.0)) * smoothstep(1.0, 0.45, absf(z + 0.01) / (CROWN.z * 0.8))
+		var crease: float = 0.038 * exp(-pow(x / 0.062, 2.0)) * smoothstep(1.0, 0.45, absf(z + 0.01) / (size.z * 0.8))
 		y += round_ - crease - 0.02 * smoothstep(0.02, -0.2, z)   # przedziałek i tył trochę niżej
 	return Vector3(x, y, z)
 

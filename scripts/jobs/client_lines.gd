@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -38,10 +38,11 @@ const ZUL: int = 15          ## klientem bywa tylko tam, gdzie ma go wpisany dom
 const ROBOTNIK: int = 16     ## młody od brudnej roboty na drogach, też nie bywa klientem
 const BRYGADZISTA: int = 17  ## jego szef: gruby, z wąsem, wiecznie krzyczy - klientem też nie bywa
 const KAMERDYNER: int = 18   ## tylko w nawiedzonym dworze (JobHouse.mission_client); jego numery robi ButlerAct
-const VOICES: int = 19
+const PIMP: int = 19         ## w zleceniach tylko w klubie nocnym (JobHouse.mission_client), na ulicy rzadko i tylko w handlowej
+const VOICES: int = 20
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -356,6 +357,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["sir", "gentlemen", "good sir"],
 		"mid": ["sir", "gentlemen"],
 		"angry": ["sir", "you barbarian", "gentlemen", "you vandal"],
+	},
+	19: {
+		"nice": ["baby", "sugar", "superstar", "gorgeous", "my man"],
+		"mid": ["baby", "gentlemen", "my man"],
+		"angry": ["you philistine", "sunshine", "you flat-footed amateur", "gentlemen"],
 	},
 }
 
@@ -2702,6 +2708,130 @@ const BY_VOICE: Dictionary = {
 		"woke": ["I wasn't asleep! I was dead for a moment. It's different.", "Hm? What? I'm standing! I've been standing the whole time!",
 				"Forgive me. I shut down when nobody needs me. Since 1834, that's mostly Tuesdays."],
 	},
+	19: {  # pimp - Silky, gładki i próżny menadżer gwiazd, którym tak naprawdę rządzą jego gwiazdy; laska to Priscilla, kazała mu mama
+		"greet": {
+			"nice": ["Gentlemen. Silky. That's the name, the fabric and the way of life.",
+					"Welcome, welcome. Touch the furniture, touch the walls. Don't touch the suit.",
+					"Look at you two. Strong, sweaty, badly dressed. Somebody has to be.", "Come in, baby. Say hello to Priscilla. She's the cane.",
+					"Finally, professionals! I'm a professional too. I've got a card. It's velvet."],
+			"mid": ["You're the movers? I ordered movers. I didn't order those pants.",
+					"I'm in management, gentlemen. Talent management. Don't ask, just admire.",
+					"The hat gets its own box, its own seat and its own seat belt. Questions?",
+					"Slowly, smoothly, quietly. That's how I was raised, and that's how we carry."],
+			"angry": ["I've been posing in this doorway for an hour! Do you know what that does to a hip?!",
+					"Silky doesn't wait. Silky IS waited for. Write that down.", "You're late. Even my watch is late, and it doesn't work."],
+		},
+		"idle": {
+			"nice": ["Everybody thinks I run the show. Baby, the ladies run it. I sign the vacation forms.",
+					"They formed a union last spring. Lovely people. I haven't won an argument since.",
+					"This is leopard print. The leopard is fine. He's a print.", "I don't need the cane. The cane needs me.",
+					"Ten percent is mine, ninety-five is theirs. I was never good at math.",
+					"Every evening, warm milk with honey. The night life is hard on a man.",
+					"You've got a nice walk, big guy. Lift the chin. Now you've got a career."],
+			"mid": ["Smooth Eddie across the street bought a zebra suit. Zebra! That's prey, baby.",
+					"Dry cleaning, once a week. The lady cries. I cry. We get through it.",
+					"I've got a Cadillac. Lilac. In the shop since oh-nine. I visit on Sundays.",
+					"The feather's real. From a pigeon. An elegant pigeon.", "A man without a hat is just a head.",
+					"I've got three rings and two hands. You do the math, I already told you I can't."],
+			"angry": ["My eye is twitching. That's never happened in leopard before.", "I'm calm. I'm velvet. I'm velvet on fire, but I'm velvet.",
+					"Mama told me, be a dentist. Clean hands, she said. And everybody lies down by themselves."],
+		},
+		"happy_idle": ["Ooh, that's smooth! You glide like a waiter with a secret!",
+				"Priscilla's tapping her foot. She only has one, so you know it's serious.", "If you two could dance, I'd sign you tonight.",
+				"Beautiful work. I'd hug you, but the suit says no.", "This is going so well I might wear the white shoes outside."],
+		"angry_idle": ["I've seen better coordination from a folding chair.", "You two are bringing down the property value and my eyelids.",
+				"The ladies would've moved this in an hour. In heels.", "I'm not shouting. Silky doesn't shout. SILKY PROJECTS!",
+				"Keep it up and I'll take the hat off. Nobody's ever been ready for that."],
+		"late": {
+			"nice": ["Relax, baby. I've been fashionably late since nineteen seventy-four.", "Time is a suit. You can always let it out a little.",
+					"No rush. My milk's only getting cold."],
+			"mid": ["The club opens at nine, gentlemen. So does my bedtime.", "I've changed shirts twice while you were on those stairs.",
+					"Slow is classy. This isn't slow. This is a still life."],
+			"angry": ["My Cadillac will be ready before you are!", "This suit was in fashion when you started!",
+					"Move! The ladies are calling, and they don't call to chat!"],
+		},
+		"shoved": {
+			"nice": ["Easy, sugar. That's silk, and it remembers.", "Whoa. Mind the chain, it's heavier than my conscience.",
+					"You brushed the leopard. He's purring, but don't push it."],
+			"mid": ["Hands off the lapels. They're white for a reason. The reason is me.", "One arm's length, please. One arm and one cane.",
+					"You bumped the walk. Now I have to start the walk over.", "Do I look like a door to you? A beautiful door?"],
+			"angry": ["You creased me! DO YOU KNOW WHO IRONS THIS?! Mama!", "Touch the suit again and Priscilla will introduce herself to your shin!",
+					"Nobody pushes Silky! Silky is moved only by music!", "Get off! You smell like cardboard, and now so do I!"],
+		},
+		"damage_small": {
+			"nice": ["A scratch. It'll say it was in a knife fight. Furniture loves a story.",
+					"No tears, baby. I've got a cushion for that. I've got a cushion for everything.",
+					"Happens. I once sat on my own hat. We don't talk about it."],
+			"mid": ["Gently. That's furniture, not a bouncer.", "I heard that. The leopard heard that.",
+					"That's a dent. I don't do dents. I do curves.", "Every bang takes a rhinestone off my soul."],
+			"angry": ["Are you carrying it or auditioning for demolition?!",
+					"One more bang and I'll deduct it from your charm! And you're already in debt!",
+					"Careful! That has feelings, and they're upholstered!"],
+		},
+		"damage_big": {
+			"mid": ["Silence, please. The {item} has left the building.", "There goes the {item}. It had such good lighting.",
+					"I'll tell the ladies the {item} retired. They'll want a card."],
+			"angry": ["The {item}! I paid for that in installments! I'm STILL paying!", "You killed the {item}! In front of Priscilla!",
+					"That was a vintage {item}! Like me! What are you going to do to ME?!"],
+		},
+		"knocked": ["The hat! Save the hat! I'll manage!", "I'm lying on the floor. In leopard. I look like a rug.",
+				"Don't help me up. Turn on better lighting first.", "Priscilla! Where were you, girl?!", "Is the chain straight? Then I'm alive.",
+				"Mama was right about dentistry."],
+		"rivals": ["Who are these people? Gray overalls? At MY address?", "Competition! Smooth Eddie sent you, didn't he?!",
+				"Boys, show them the door. Then close it, there's a draft on my ankles."],
+		"rivals_took": ["They walked out with the {item}! And what a terrible walk!", "The {item}'s gone! Nobody leaves me without a farewell party!",
+				"Hey! The {item} has a contract with ME!"],
+		"rivals_escaped": ["Gone. With the {item}. In sneakers. Sneakers, baby.", "They got away. I'd chase them, but have you seen these shoes?"],
+		"rivals_beaten": ["Ha! Out! And tell Eddie zebras run!", "Ooh, you two do security? Weekends? I've got a rope and everything.",
+				"Beautiful! Violent, but beautifully lit!"],
+		"stolen": ["A thief! In broad daylight! With no style!", "He's got the {item}! Stop him! Somebody with practical shoes!",
+				"The {item} ran off with a stranger. I've seen it happen to better men.", "Hey! Bring back the {item}, and pull up those pants!"],
+		"caught": ["Uh-uh. I've been watching hands professionally for thirty years.",
+				"Put it back, sugar. Stealing's for people without personality.",
+				"Out of the pocket. Slowly. You're ruining the line of those pants.", "I saw that. The cane saw that. The cane's disappointed."],
+		"saw_loot": ["Is that my {item} in your pocket? Don't answer. Just put it back.", "The {item} stays. It's part of the act.",
+				"Baby, that {item} doesn't even go with your shoes."],
+		"placed": {
+			"nice": ["Oh, that's sitting pretty. Like a lady at the bar.", "Perfect. Now I need a spotlight and a small fountain.",
+					"Right there, baby. I can see my reflection in it. What a reflection.", "I love it. Everything in this room's looking at me."],
+			"mid": ["It's fine. It needs fringe, but it's fine.", "A little to the left. No, MY left. My left is the good one.",
+					"Leave it. I'll throw a fur on it."],
+			"angry": ["There?! In that light?! I'll look forty! I'm forty-nine, but still!",
+					"Who taught you to arrange a room, a parking attendant?!"],
+		},
+		"arrive": ["Ooh. High ceilings. The feather's going to love it.", "Is there a mirror? There'd better be a mirror.",
+				"New place. The same me. Lucky place.", "Smell that? Fresh start. And a little mildew."],
+		"taxi": ["I'll take a cab. The Cadillac's resting.", "The hat rides with me. You take the rest.",
+				"See you there, baby. Drive like there's a cake in the back."],
+		"nag": ["Less standing, more swaying. Let's go.", "Gentlemen, I've seen statues with more ambition.",
+				"Chop-chop. The suit's starting to sweat.", "I'm not paying you to look good. That's my department."],
+		"cut": ["Back door, baby. That's where the real VIPs walk.", "Over the railing! I've left plenty of parties that way!",
+				"Turn it sideways! Like me in a narrow mirror!"],
+		"help_take": ["Step aside. Silky carries. Once a year, so take a picture.", "Give me the light one. The one that matches.",
+				"Hold Priscilla. No, like a lady. Oh, never mind, I'll take both."],
+		"help_done": ["Done. Somebody fan me.", "I carried it. Me. In these shoes. Tell everybody.",
+				"And not one wrinkle. In the suit. I didn't check the box."],
+		"help_oops": ["It slipped. The rings. It was the rings.", "I didn't drop it. I released it. Dramatically.", "That's why I'm in management."],
+		"emote_pee": ["On the carpet?! That's shag, baby! It holds a grudge!", "There's a bathroom with a chandelier! Use it!",
+				"I've thrown out celebrities for less."],
+		"emote_fart": ["Something died, and it wasn't dressed for it.", "Not near the velvet! Velvet absorbs!", "Open a window! Save the feather!"],
+		"emote_nap": ["Sleeping? On my time? Without a silk mask?", "Look at him. Mouth open. Nobody's ever going to put that on a poster."],
+		"emote_beer": ["Beer, from a can? My ears are bleeding.", "At least put a little umbrella in it."],
+		"emote_smoke": ["Not near the suit. It's sixty percent flammable.", "Smoke's for stages, baby. And it comes out of a machine."],
+		"emote_boss": ["Cute. Now do it with a cane.", "There's one boss here, and he's leopard."],
+		"emote_nose": ["Sugar, no. There are ladies in the industry.", "Find anything? Don't shake my hand."],
+		"emote_cash_ok": ["Ooh, fan it out! Like a peacock! That's it!", "Money loves attention. So do I. We get along.",
+				"Don't count it. Caress it."],
+		"emote_beer_ok": ["Cheers, baby! I'll have the warm milk!", "To good shoes and bad decisions!"],
+		"emote_smoke_ok": ["Blow it to the left. My right side's being photographed.", "Looks good on you. Shame about the lungs."],
+		"emote_nap_ok": ["Shh. Beauty sleep. He needs a double shift.", "Somebody put a fur on him. Not mine."],
+		"emote_fart_ok": ["Ha! Bass! We could use that at the club!", "Hahaha! Oh, my hat moved!"],
+		"emote_dance": ["Stop. I say this with love. Stop.", "Your feet are in two different songs.",
+				"The couch has more rhythm, and it's still upstairs."],
+		"emote_dance_ok": ["Oh! OH! Who taught you that hip?!", "Yes! From the knee, baby! From the KNEE!",
+				"Somebody call the ladies, I've found an opening act!"],
+		"emote_wave_ok": ["Hello, gorgeous. And hello to you too. I was looking in the mirror.", "A wave. From the wrist. Nice."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -3184,6 +3314,28 @@ const STORIES: Dictionary = {
 				"He wrote me a prescription for superglue and asked for a picture together."],
 		["I applied for a pension. The lady asked for my date of birth.", "I said, which part of me?",
 				"My left leg retired in March. The rest of me is waiting for a decision."],
+	],
+	"pimp": [
+		["So the ladies come to my office, all six of them. I thought it was my birthday.",
+				"They had a folder. Nobody with a folder ever brings cake.", "Two hours later they had a union, a dental plan and my chair.",
+				"Best-run club in the city ever since. I'm not allowed to touch anything."],
+		["You want to know about the suit? Sit down. Not on the suit.", "I was nineteen, I had forty dollars and a dream. The dream cost fifty.",
+				"So Mama sewed it. From the living room curtains.",
+				"For a year the neighbors could see everything we did. And what they saw was STYLE."],
+		["The Cadillac. Lilac, white seats, a horn that plays a waltz.", "I drove it for eleven days. On the twelfth it lay down.",
+				"The mechanic says it needs one part. He's been saying that since oh-nine.", "I think he's living in it."],
+		["Priscilla? I met her at an auction. Lot number seven.",
+				"One other man was bidding. Smooth Eddie. We went up by a dollar at a time, for three hours.",
+				"I won. I had no money left for the bus, and it was nine miles home.", "That's when I learned what a cane is for."],
+		["One night the star of the show gets sick. Full house, the band's playing.",
+				"Everybody looks at me. I look at the door. The door's too far.",
+				"So I went out there. I did the only thing I know. I took my hat off. Slowly.",
+				"Eleven minutes. One lady fainted. It was Mama, she'd come to bring me soup."],
+		["You know what the night life really is? Invoices.",
+				"Feathers, two hundred. Glitter, four hundred. A man who gets glitter out of a carpet, six hundred.",
+				"I once sneezed in March and glitter came out in May.", "And people think I'm rich. Baby, I'm not rich. I'm SHINY."],
+		["I went to the beach once. In the suit. I own no other skin.", "I lay down on the sand, closed my eyes. Beautiful.",
+				"When I woke up, there was a family on me. With sandwiches.", "Lovely people. They thought I was the blanket. I stayed till four."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",
