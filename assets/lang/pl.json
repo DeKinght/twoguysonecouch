@@ -12986,7 +12986,6 @@
 "startup office": "biuro startupu",
 "The investor stopped answering the phone, and the repo man started. Get the desks, the vending machine and the unicorn out before he shows up. The coffee machine's borrowed. The unicorn isn't.": "Inwestor przestał odbierać telefon, a komornik zaczął. Wynieście biurka, automat i jednorożca, zanim przyjedzie. Ekspres jest pożyczony. Jednorożec nie.",
 "old manor": "stary dwór",
-"The manor's cheap because it comes with a tenant. Jerome slams the doors and carries furniture back the moment you look away. Grab what he's carrying and he'll let go. He likes séances and organ music. He does not like people waking Great-Grandma.": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Lubi seanse i organy, nie lubi budzenia prababci.",
 "Jerome's dancing. He won't steal anything for a while.": "Hieronim tańczy. Przez chwilę niczego nie ukradnie.",
 "The only song he knows. The only one you know, too.": "Jedyna piosenka, jaką zna. Jego też.",
 "There's a ghost on the dance floor. The doors get a break.": "Duch na parkiecie. Drzwi mają przerwę.",
@@ -13854,6 +13853,193 @@
 "Roy Four Years to Go": "Romek Cztery Do Emerytury",
 "Lou Detour": "Leszek Objazdowy",
 "Otto Concrete": "Olek Od Betonu",
+"The manor's cheap because it comes with a tenant. Jerome slams the doors and carries furniture back the moment you look away. Grab what he's carrying and he'll let go. He likes séances and organ music. He does not like people waking Great-Grandma. Mortimer the butler will show you in. He's the one with the stitches, and he's more scared than you are.": "Dwór tani, bo z lokatorem. Hieronim zatrzaskuje drzwi i odnosi meble na miejsce, gdy tylko spuścicie je z oka. Złapcie mebel, który niesie, to odpuści. Lubi seanse i organy, nie lubi budzenia prababci. Wprowadzi was Mortimer, kamerdyner. To ten w szwach. Boi się bardziej niż wy.",
+"Welcome to the manor, gentlemen. Please wipe your feet. I wipe mine, and they're not even from the same man.": "Witam we dworze, panowie. Proszę wytrzeć buty. Ja wycieram, a każda noga jest po kim innym.",
+"Good evening. I am Mortimer. Most of me, at any rate.": "Dobry wieczór. Jestem Mortimer. W każdym razie większość mnie.",
+"At last, living people! No offense to the residents.": "Nareszcie ktoś żywy! Bez urazy dla domowników.",
+"Do come in. Mind the third step, the ninth step, and Jerome.": "Zapraszam. Proszę uważać na trzeci stopień, na dziewiąty i na Hieronima.",
+"You must be the movers. I'd shake hands, but it might stay with you.": "Panowie od przeprowadzki, jak mniemam. Podałbym rękę, ale mogłaby u panów zostać.",
+"Good day. I have served this house for a hundred and ninety years. I'd like to sit down now.": "Dzień dobry. Służę w tym domu sto dziewięćdziesiąt lat. Chciałbym już usiąść.",
+"The furniture goes. The ghost stays. Please don't mix them up.": "Meble jadą, duch zostaje. Proszę nie pomylić.",
+"You're late. I've been patient since 1834, gentlemen, and today I ran out.": "Spóźnienie. Mam cierpliwość od 1834 roku, panowie, i dzisiaj się skończyła.",
+"Ah. The movers. I had hoped for someone with fewer thumbs.": "Ach. Tragarze. Liczyłem na kogoś, kto ma mniej lewych rąk. Ja mam jedną.",
+"My left hand belonged to a pianist. The right one, to a pickpocket. Do watch your wallet.": "Lewa ręka jest po pianiście. Prawa po kieszonkowcu. Proszę pilnować portfela.",
+"I'd offer you tea, but the last person who drank it is the reason I have this nose.": "Podałbym herbatę, ale po ostatnim, kto ją wypił, mam ten nos.",
+"Splendid lifting. The Professor lifted me just like that. Onto the table. In pieces.": "Piękny chwyt. Profesor też mnie tak podnosił. Na stół. W kawałkach.",
+"One of my eyes is nearsighted, the other farsighted. Between them, I see the hallway.": "Jedno oko mam krótkowidza, drugie dalekowidza. Razem widzę akurat korytarz.",
+"Take your time. I'm under warranty until the next full moon.": "Proszę się nie spieszyć. Gwarancję mam do następnej pełni.",
+"If you find a finger behind the sideboard, it's mine. The ring one. I've been looking since the war.": "Jeśli za kredensem znajdzie się palec, to mój. Serdeczny. Szukam od wojny.",
+"I'm not staring. That eye simply doesn't close before the other one agrees.": "Nie gapię się. To oko po prostu nie mruga, póki drugie się nie zgodzi.",
+"This plate? It keeps the thoughts in. There used to be more of them.": "Ta blaszka? Żeby myśli nie uciekały. Kiedyś było ich więcej.",
+"My knees are from a dancer. He'd be ashamed of what I do with them.": "Kolana mam po tancerzu. Wstydziłby się, co z nimi robię.",
+"Jerome is not a monster, gentlemen. I'm the monster. He's just rude.": "Hieronim nie jest potworem, panowie. To ja jestem potworem. On jest po prostu niewychowany.",
+"Please don't drop anything near Great-Grandma. I'm not brave enough to apologize to her.": "Proszę niczego nie upuszczać przy prababci. Nie mam odwagi jej przepraszać.",
+"I was struck by lightning to come alive, and it was gentler than this.": "Żeby ożyć, oberwałem piorunem. Był delikatniejszy.",
+"A hundred and ninety years of dusting! For this!": "Sto dziewięćdziesiąt lat ścierania kurzu! I po co?!",
+"My stitches are pulling. They only do that in bad company.": "Szwy mnie ciągną. To zawsze znak, że towarzystwo jest do dupy.",
+"Gentlemen, I feel a warmth in my chest. Either that's gratitude, or the heart's started up.": "Panowie, coś mi ciepło w piersi. Albo wdzięczność, albo ruszyło serce.",
+"I would applaud, but last time I spent the evening under the piano, looking for a hand.": "Zaklaskałbym, ale ostatnim razem cały wieczór szukałem dłoni pod fortepianem.",
+"Marvelous! Whoever put you two together did it better than mine did me.": "Cudownie! Kto was składał, zrobił to lepiej niż mój mnie.",
+"I've smiled! Did you see? It took eleven muscles, and not one was mine.": "Uśmiechnąłem się! Widzieli panowie? Jedenaście mięśni i żaden mój.",
+"I have a torch-and-pitchfork mob's phone number, and I'm not afraid to use it.": "Mam telefon do tłumu z widłami i pochodniami. I nie zawaham się zadzwonić.",
+"I'm built from seven people, and all seven are disappointed.": "Jestem złożony z siedmiu osób i cała siódemka jest zawiedziona.",
+"If you'll excuse me, something in my head has just started to smoke.": "Proszę wybaczyć, coś mi się właśnie zaczęło dymić w głowie.",
+"In 1834 they'd have buried you for that. And then I'd have had a spare.": "W 1834 by was za to zakopali. A ja miałbym części zamienne.",
+"The time is up, gentlemen. But I've been overdue since the nineteenth century, so I understand.": "Czas minął, panowie. Ale ja jestem po terminie od dziewiętnastego wieku, więc rozumiem.",
+"The clock has struck. Jerome struck it. Still, you're late.": "Wybiła godzina. Hieronim ją wybił. Ale spóźnienie i tak jest.",
+"I don't age, gentlemen. I spoil. Please hurry.": "Ja się nie starzeję, panowie. Ja się psuję. Proszę się pospieszyć.",
+"Time's up! I rose from the dead faster than you carry a sofa!": "Po czasie! Szybciej wstałem z martwych, niż wy wynosicie kanapę!",
+"I have waited through two wars and a plague, and NOW I'm losing my temper!": "Przeczekałem dwie wojny i zarazę, a cierpliwość tracę TERAZ!",
+"Careful, please. I come apart at the seams. It isn't a figure of speech.": "Ostrożnie, proszę. Puszczają mi szwy. I to nie jest przenośnia.",
+"After you, sir. And please leave the arm.": "Pan przodem. Tylko rękę proszę zostawić.",
+"No pushing. I was sewn by a professor, not a tailor.": "Proszę nie pchać. Szył mnie profesor, nie krawiec.",
+"Sir, that was my good shoulder. The other one's a loaner.": "Proszę pana, to był mój dobry bark. Drugi mam pożyczony.",
+"Push me again, and you'll be picking me up by the piece!": "Jeszcze raz mnie pan pchnie i będzie mnie pan zbierał w kawałkach!",
+"Hands off! I have few enough of my own!": "Ręce przy sobie! Własnych mam i tak mało!",
+"A scratch. I've got forty. People say it adds character.": "Rysa. Ja mam czterdzieści. Podobno dodają charakteru.",
+"It can be stitched. Everything can be stitched. I'm the proof.": "Zszyje się. Wszystko się da zszyć. Jestem na to dowodem.",
+"I heard that. With the good ear.": "Słyszałem to. Tym dobrym uchem.",
+"I polished that for a century. It took you a second.": "Polerowałem to sto lat. Panom wystarczyła sekunda.",
+"Gently, damn it! It's older than me! Than all of me!": "Delikatnie, do cholery! To starsze ode mnie! Od całego mnie!",
+"If that's how you carry, I shudder to think how you'd do surgery!": "Jak wy tak nosicie, to strach pomyśleć, jak byście operowali!",
+"I'm fine. Could someone count me? There should be two of everything.": "Nic mi nie jest. Czy ktoś mógłby mnie policzyć? Wszystkiego powinno być po dwa.",
+"Please don't get up on my account. I'll do it. In stages.": "Proszę się nie fatygować. Sam wstanę. Etapami.",
+"That's the floor I waxed in 1911. Very good. Very slippery.": "To ta podłoga, którą woskowałem w 1911. Bardzo dobra. Bardzo śliska.",
+"I've been dead, sir. It was more comfortable than that.": "Ja już byłem martwy, proszę pana. Było wygodniej.",
+"There's another crew outside! They didn't even bow!": "Na podjeździe jest druga ekipa! Nawet się nie ukłonili!",
+"Strangers, gentlemen! And for once, they're not transparent!": "Obcy, panowie! I tym razem nieprzezroczyści!",
+"Bravo! They ran as if they'd seen a monster! ...Oh. It was me, wasn't it?": "Brawo! Uciekali, jakby zobaczyli potwora! ...Ach. To przeze mnie, prawda?",
+"A magnificent brawl! If they've left any parts behind, I'm taking them!": "Wspaniała bijatyka! Jeśli zostawili jakieś części, to ja biorę!",
+"Sir. My right hand was a pickpocket. It's embarrassed for you.": "Proszę pana. Moja prawa ręka była kieszonkowcem. Wstyd jej za pana.",
+"Put that back. I don't bite. I can't vouch for the teeth, they're not mine.": "Proszę to odłożyć. Nie gryzę. Za zęby nie ręczę, nie są moje.",
+"Perfect. I'd cry, but that duct belongs to someone else.": "Idealnie. Popłakałbym się, ale kanalik łzowy mam po kimś innym.",
+"Exactly there. It looks as if it had always haunted this spot.": "Dokładnie tutaj. Jakby straszyło w tym miejscu od zawsze.",
+"It stands. Better than I do before noon.": "Stoi. Lepiej niż ja przed południem.",
+"That'll do. At least nobody carries it back here.": "Może być. Tu przynajmniej nikt tego nie odniesie.",
+"Crooked. And I have one shoulder higher than the other, so I know crooked!": "Krzywo. A ja mam jedno ramię wyżej, więc się na krzywym znam!",
+"I have arrived. The driver got out at a red light and ran. I drove the rest myself.": "Dotarłem. Taksówkarz wysiadł na czerwonym i uciekł. Resztę drogi prowadziłem sam.",
+"So this is the new house. No cobwebs, no screams. I shall need some time to adjust.": "A więc to nowy dom. Żadnych pajęczyn, żadnych krzyków. Będę się musiał przyzwyczaić.",
+"Lovely. Quiet. Jerome's not here, is he? ...Is he?": "Ślicznie. Cicho. Hieronima tu nie ma, prawda? ...Prawda?",
+"I'll go ahead in a cab. I always sit in front. In the trunk, people ask questions.": "Pojadę przodem taksówką. Zawsze siadam z przodu. W bagażniku ludzie zadają pytania.",
+"I'm off to the new house, gentlemen. Please don't tell Jerome the address.": "Jadę do nowego domu, panowie. Proszę nie podawać Hieronimowi adresu.",
+"Gentlemen, standing still is my job.": "Panowie, od stania w miejscu jestem tu ja.",
+"You've gone stiff. I can lend you some oil.": "Zesztywnieli panowie. Mogę pożyczyć oliwy.",
+"Allow me to go first. If something's going to fall, let it fall on me. I've got spares.": "Pozwolą panowie, że przodem. Jak coś ma spaść, to na mnie. Ja mam zapasowe.",
+"Allow me. Carrying is what these arms were dug up for.": "Pan pozwoli. Po to te ręce wykopano.",
+"I shall take this. The left hand objects, but it's been outvoted.": "Ja to wezmę. Lewa ręka protestuje, ale została przegłosowana.",
+"Served at the curb. Shall I ring the bell?": "Podano do krawężnika. Zadzwonić dzwonkiem?",
+"Delivered. And with both hands still attached. A good day.": "Dostarczone. I obie dłonie na miejscu. Dobry dzień.",
+"Oh dear. That was the pianist. He never could carry anything.": "O rety. To ten pianista. Nigdy nie umiał nosić.",
+"My apologies. Loose grip. Loose wrist. Loose everything.": "Przepraszam. Luźny chwyt. Luźny nadgarstek. Wszystko mam luźne.",
+"Sir! Even the dead go outside!": "Proszę pana! Nawet umarli wychodzą na dwór!",
+"I have mopped up blood, ectoplasm and wine. But this, sir, is beneath me.": "Ścierałem krew, ektoplazmę i wino. Ale to, proszę pana, jest poniżej mojej godności.",
+"Was that Jerome? No. Jerome has no body to do it with.": "Czy to Hieronim? Nie. Hieronim nie ma czym.",
+"And I was told that I'm the one who's decomposing.": "A mówili, że to ja się rozkładam.",
+"Is he dead? No? A pity. Lovely arms.": "Nie żyje? Żyje? Szkoda. Ładne ręce.",
+"There's a crypt for that, sir. With blankets.": "Od tego jest krypta, proszę pana. Z kocem.",
+"Alcohol, sir? I was kept in it for a year.": "Alkohol? Mnie w nim trzymali przez rok.",
+"Drinking in the drawing room. Without a glass. I've seen ghosts with better manners.": "Pić w salonie. Bez szklanki. Widywałem duchy z lepszymi manierami.",
+"No fire, please! I've had bad experiences with torches!": "Bez ognia, proszę! Mam złe wspomnienia z pochodniami!",
+"Put it out, sir. Half of me is flammable, and I don't know which half.": "Proszę zgasić. Połowa mnie jest łatwopalna i nie wiem która.",
+"You point beautifully. My finger falls off when I do that.": "Pięknie pan wskazuje. Mnie przy tym odpada palec.",
+"Be careful up there, sir. That's how the Professor got my brain in.": "Ostrożnie tam, proszę pana. Tamtędy Profesor wkładał mi mózg.",
+"Money! I haven't been paid since 1834. I've been too polite to bring it up.": "Pieniądze! Nie dostałem pensji od 1834. Nie wypadało się upomnieć.",
+"To your health, gentlemen. And to whatever mine is called.": "Zdrowie panów. I to moje, jakkolwiek się nazywa.",
+"Smoke, sir, smoke. I do it too, only it comes out of my ears.": "Proszę palić. Ja też dymię, tylko uszami.",
+"Rest in peace, sir. I mean, rest. Just rest.": "Spoczywaj pan w pokoju. To znaczy, spoczywaj pan. W salonie.",
+"Ha! Forgive me. One of my donors was twelve at heart.": "Ha! Proszę wybaczyć. Jeden z moich dawców miał w środku dwanaście lat.",
+"Please stop, sir. My knees remember dancing, and they're trying to join in.": "Proszę przestać. Moje kolana pamiętają taniec i próbują się przyłączyć.",
+"Bravo! My knees were a dancer's! The rest of me was a bricklayer, so I'll just nod.": "Brawo! Kolana mam po tancerzu! Resztę po murarzu, więc tylko pokiwam głową.",
+"I'd wave back, sir, but it tends to fly off.": "Odmachałbym, ale dłoń lubi wtedy odlecieć.",
+"Good day, sir. A wave! And no scream first! How refreshing.": "Dzień dobry. Ktoś mi macha! I najpierw nie wrzasnął! Miła odmiana.",
+"AAAGH! A GHOST! ...Oh. It's you, Jerome. We've TALKED about the doors.": "AAA! DUCH! ...Ach. To ty, Hieronim. ROZMAWIALIŚMY o drzwiach.",
+"It's him! Don't look! If you don't look, he doesn't exist!": "To on! Nie patrzeć! Jak się nie patrzy, to go nie ma!",
+"A hundred and ninety years, and I still jump! Every! Single! Time!": "Sto dziewięćdziesiąt lat, a ja się dalej boję! Za! Każdym! Razem!",
+"Save me, gentlemen! I'm only a monster!": "Ratunku, panowie! Ja jestem tylko potworem!",
+"Oh. OH. Two hundred and twenty volts. I feel a hundred and fifty again!": "Och. OCH. Dwieście dwadzieścia woltów. Czuję się, jakbym miał znowu sto pięćdziesiąt!",
+"IT'S ALIVE! It's me! I'm alive! Who wants something carried?!": "ŻYJE! To ja! To ja żyję! Komu coś ponieść?!",
+"Not the organ! Jerome's been playing that tune since 1871! Since 1871!": "Tylko nie organy! Hieronim gra to w kółko od 1871! OD 1871!",
+"Stop, I beg you! My head's only held on with twelve stitches!": "Błagam, przestać! Głowa trzyma mi się na dwunastu szwach!",
+"You've woken Great-Grandma?! I can't... bzzt... I simply... bzzzt...": "Obudziliście prababcię?! Ja nie... bzzt... ja po prostu... bzzzt...",
+"Something just snapped in my head. Literally. Excuse me, gentle... bzzzt...": "Coś mi strzeliło w głowie. Dosłownie. Proszę wybaczyć, pano... bzzzt...",
+"Good morning. What year is it? ...Oh, no. That one.": "Dzień dobry. Który mamy rok? ...O nie. Ten.",
+"I'm back. I saw a light. It was the hallway lamp.": "Wróciłem. Widziałem światło. To była lampa w korytarzu.",
+"Ah. My hand. Please don't step on it, it bruises.": "Ach. Moja dłoń. Proszę na nią nie nadepnąć, robią się siniaki.",
+"Excuse me. I seem to have dropped something. It's waving.": "Przepraszam. Chyba coś mi upadło. Macha.",
+"There it goes again. It was a pianist's. It wants to be free.": "Znowu uciekła. Jest po pianiście. Ciągnie ją do sztuki.",
+"There. Lefty-loosey, righty-tighty.": "No. W prawo się dokręca, w lewo odkręca.",
+"Back on. Nobody saw anything, gentlemen.": "Na miejscu. Nikt nic nie widział, panowie.",
+"Good as new. That is, as good as 1834.": "Jak nowa. To znaczy, jak z 1834.",
+"I wasn't asleep! I was dead for a moment. It's different.": "Nie spałem! Przez chwilę nie żyłem. To co innego.",
+"Hm? What? I'm standing! I've been standing the whole time!": "Hm? Co? Stoję! Cały czas stoję!",
+"Forgive me. I shut down when nobody needs me. Since 1834, that's mostly Tuesdays.": "Proszę wybaczyć. Wyłączam się, gdy nikt mnie nie potrzebuje. Od 1834 to głównie wtorki.",
+"sir": "proszę pana",
+"gentlemen": "przyjaciele",
+"good sir": "szanowny panie",
+"you barbarian": "barbarzyńco",
+"you vandal": "wandalu",
+"The Professor made me during a storm. He shouted, it's alive! I shouted too. I was cold.": "Profesor zrobił mnie podczas burzy. Krzyknął: żyje! Ja też krzyknąłem. Zimno mi było.",
+"Then he looked at me for a while and said, well, somebody has to serve dinner.": "Potem długo na mnie patrzył i mówi: no, ktoś musi podać kolację.",
+"The soup was cold too. It was that kind of evening.": "Zupa też była zimna. Taki to był wieczór.",
+"Once, villagers came with torches and pitchforks. I opened the door and asked, whom shall I announce?": "Raz przyszli chłopi z widłami i pochodniami. Otworzyłem i pytam: kogo mam zaanonsować?",
+"Nobody had ever asked them that. One started to cry.": "Nikt ich nigdy o to nie zapytał. Jeden się popłakał.",
+"I took their pitchforks at the coat check. They still haven't come back for them.": "Widły wzięli do szatni. Do dziś nie odebrali.",
+"Jerome died in 1871. He tripped over a sideboard he was carrying by himself.": "Hieronim umarł w 1871. Potknął się o kredens, który niósł sam.",
+"That's why he carries everything back. It's called unfinished business.": "Dlatego wszystko odnosi na miejsce. Niedokończone sprawy, rozumieją panowie.",
+"So please, gentlemen, lift in pairs. I couldn't stand a second one.": "Więc proszę: cięższe rzeczy we dwóch. Drugiego takiego bym nie zniósł.",
+"I went on a date once. She said I had beautiful eyes.": "Byłem raz na randce. Powiedziała, że mam piękne oczy.",
+"I said, thank you, the brown one's from a notary in town.": "Ja na to: dziękuję, to brązowe jest po notariuszu z miasteczka.",
+"It turned out she knew the notary. Rather well, in fact.": "Okazało się, że notariusza znała. I to dosyć blisko.",
+"I went to the doctor about my back. He asked, since when does it hurt?": "Poszedłem z plecami do lekarza. Pyta: od kiedy boli?",
+"I said, I'd have to ask its previous owner.": "Mówię: musiałbym zapytać poprzedniego właściciela.",
+"He wrote me a prescription for superglue and asked for a picture together.": "Wypisał receptę na klej i poprosił o wspólne zdjęcie.",
+"I applied for a pension. The lady asked for my date of birth.": "Składałem papiery o emeryturę. Pani pyta o datę urodzenia.",
+"I said, which part of me?": "Mówię: której części?",
+"My left leg retired in March. The rest of me is waiting for a decision.": "Lewa noga jest na emeryturze od marca. Reszta czeka na decyzję.",
+"Mortimer, Some Assembly Required": "Mortimer, Do Samodzielnego Montażu",
+"Impeccable. I'd give them a hand, but I only have the one that's mine.": "Nienagannie. Podałbym im rękę, ale własną mam tylko jedną.",
+"Five stars. In one hundred and ninety years of service, I have never been served so well.": "Pięć gwiazdek. Sto dziewięćdziesiąt lat służę, a nikt jeszcze tak nie obsłużył mnie.",
+"They looked me in the eyes. Both of them, and each is a different color. True professionals.": "Patrzyli mi w oczy. W oba, a każde jest inne. Prawdziwi zawodowcy.",
+"Very decent. One star stays in my pocket. I don't know whose pocket it was.": "Bardzo przyzwoicie. Jedną gwiazdkę zostawiam w kieszeni. Nie wiem, czyja to była kieszeń.",
+"Good work. Nobody screamed, apart from me.": "Dobra robota. Nikt nie krzyczał, oprócz mnie.",
+"Average. Like me: some parts good, some parts from the cemetery.": "Średnio. Jak ja: trochę części dobrych, trochę z cmentarza.",
+"Three stars. It holds together, but you can see the stitches.": "Trzy gwiazdki. Trzyma się, ale widać szwy.",
+"I say this with regret, and with a borrowed tongue: poor.": "Mówię to z żalem i pożyczonym językiem: słabo.",
+"Two stars. The ghost carried better, and he was working against us.": "Dwie gwiazdki. Duch nosił lepiej, a był po drugiej stronie.",
+"One star. I have been dug up with more care.": "Jedna gwiazdka. Delikatniej mnie wykopywali.",
+"I was made by a madman, in a cellar, at night. It was better organized than this.": "Zrobił mnie wariat, w piwnicy, w nocy. Lepiej to było zorganizowane.",
+"The mob with the torches at least closed the door behind them.": "Tłum z pochodniami przynajmniej zamknął za sobą drzwi.",
+"I remain your humble servant. All seven of me.": "Pozostaję uniżonym sługą. Cała siódemka.",
+"Do visit. I'll set the table. Jerome will unset it.": "Zapraszam w gości. Nakryję do stołu. Hieronim sprzątnie, zanim panowie usiądą.",
+"Recommended, with a slight bow. A deep one costs me my head.": "Polecam, z lekkim ukłonem. Przy głębokim odpada mi głowa.",
+"With respect, Mortimer, butler.": "Z poważaniem, Mortimer, kamerdyner.",
+"I'll return to the matter in another hundred years.": "Wrócę do sprawy za następne sto lat.",
+"No hard feelings. I'm not sure I've got any.": "Bez urazy. Nie wiem, czy mam czym się urazić.",
+"I've returned the white gloves to the drawer. Both of them. Let that sink in.": "Białe rękawiczki wróciły do szuflady. Obie. Proszę to przemyśleć.",
+"I have given Jerome your address.": "Podałem Hieronimowi wasz adres.",
+"May your own left hand leave you too.": "Oby was też opuściła lewa ręka.",
+"I caught one of them robbing us. My right hand gave him a few tips afterward.": "Jednego przyłapałem na kradzieży. Prawa ręka dała mu potem parę wskazówek.",
+"They thrashed the competition right on the lawn. I collected two teeth. They fit.": "Sprali konkurencję na trawniku. Znalazłem dwa zęby. Pasują.",
+"They scared off a burglar before I could even bow to him.": "Przegonili złodzieja, zanim zdążyłem mu się ukłonić.",
+"Not a single scratch. I was so moved I checked twice, once with each eye.": "Ani jednej rysy. Ze wzruszenia sprawdziłem dwa razy, każdym okiem osobno.",
+"Everything arrived in one piece. I envy it.": "Wszystko dojechało w jednym kawałku. Zazdroszczę.",
+"They were late. I had time to rust.": "Spóźnili się. Zdążyłem zardzewieć.",
+"I waited so long that two of my donors came to visit.": "Czekałem tak długo, że dwóch dawców przyszło w odwiedziny.",
+"They ran over one of their own. I had the needle ready, but he got up.": "Przejechali własnego kolegę. Miałem już igłę w ręku, ale wstał.",
+"They drank beer in the drawing room. I, too, have been preserved in alcohol, so I kept quiet.": "Pili piwo w salonie. Mnie też konserwowano w alkoholu, więc milczałem.",
+"They smoked near me. I am partly straw, gentlemen.": "Palili tuż przy mnie. Jestem częściowo ze słomy, panowie.",
+"One of them peed in a house with four chamber pots from 1790.": "Jeden nasikał w domu, w którym są cztery nocniki z 1790 roku.",
+"Somebody broke wind, and for the first time, the ghost opened a window instead of slamming it.": "Ktoś puścił bąka i duch pierwszy raz w życiu otworzył okno, zamiast nim trzasnąć.",
+"One fell asleep on the floor. I measured him, just in case.": "Jeden zasnął na podłodze. Na wszelki wypadek go zmierzyłem.",
+"They fell over so often that I offered them my spare knees.": "Przewracali się tak często, że zaproponowałem im zapasowe kolana.",
+"One let go and left the other with all the weight. That's how we got Jerome.": "Jeden puścił i zostawił kolegę z całym ciężarem. Tak właśnie dorobiliśmy się Hieronima.",
+"They spun the van in circles. My head turned all the way around. It does that.": "Kręcili busem kółka. Głowa obróciła mi się do tyłu. Ma to w zwyczaju.",
+"They shoved passersby. I shove no one. I might lose the hand.": "Popychali przechodniów. Ja nikogo nie popycham, bo mogłaby mi zostać dłoń.",
+"They knocked me over. I'm still missing something, but I can't tell what.": "Przewrócili mnie. Czegoś mi dalej brakuje, tylko nie wiem czego.",
+"I fell down the way I was assembled: piece by piece.": "Przewróciłem się tak, jak mnie złożono: po kawałku.",
+"They made me so angry that I blew a fuse. I had to go to the cellar and change it.": "Tak mnie wkurzyli, że poszedł bezpiecznik. Musiałem zejść do piwnicy i go wymienić.",
+"They said good evening, and nobody ran. I've written down the date.": "Powiedzieli dobry wieczór i nikt nie uciekł. Zapisałem sobie datę.",
+"I was allowed to help. The pianist's hand dropped one thing, but it did so with feeling.": "Pozwolili mi pomagać. Ręka po pianiście upuściła jedną rzecz, ale z uczuciem.",
 "Throw what you're holding": "Rzut trzymaną rzeczą",
 "hold down": "przytrzymaj",
 "Rotate what you're holding": "Obracanie trzymanej rzeczy",
@@ -14085,7 +14271,6 @@
 "muchachos": "muchachos",
 "contractors": "panowie wykonawcy",
 "employees": "pracownicy",
-"gentlemen": "przyjaciele",
 "Clack-clack-clack-clack.": "Tak-tak-tak-tak.",
 "The hits you texted your ex to": "Przeboje, przy których pisałeś do byłej",
 "Regret Cola. Taste it twice. Once going down.": "Regret Cola. Poczujesz ją dwa razy. Raz w dół.",
@@ -14666,6 +14851,12 @@
 "^The\\ insurance\\ guy's\\ watching\\ the\\ van's\\ tracker\\.\\ ([^.!?\\n]{0,90}?)\\ meters\\ with\\ cargo\\ and\\ not\\ one\\ crash\\.\\ I'm\\ begging\\ you\\.$",
 "Ubezpieczyciel patrzy na nadajnik w busie. {0} metrów z ładunkiem i ani jednego dzwona. Błagam.",
 " meters with cargo and not one crash. I'm begging you.",
+79
+],
+[
+"^After\\ they\\ left,\\ I\\ counted\\ the\\ silver\\.\\ Missing:\\ ([^.!?\\n]{0,90}?)\\.\\ Jerome\\ swears\\ he's\\ innocent,\\ and\\ he\\ can't\\ hold\\ a\\ spoon\\.$",
+"Po wyjściu policzyłem srebra. Brakuje: {0}. Hieronim przysięga, że to nie on, a łyżki i tak nie utrzyma.",
+". Jerome swears he's innocent, and he can't hold a spoon.",
 79
 ],
 [
@@ -15377,6 +15568,12 @@
 63
 ],
 [
+"^Somebody\\ walked\\ off\\ with\\ the\\ ([^.!?\\n]{0,90}?)\\.\\ And\\ they\\ didn't\\ even\\ scream\\ when\\ they\\ saw\\ me\\.\\ Rude\\.$",
+"{C0}. Ktoś to wyniósł. I nawet nie wrzasnął na mój widok. Cham.",
+". And they didn't even scream when they saw me. Rude.",
+63
+],
+[
 "^They\\ left\\ with\\ the\\ ([^.!?\\n]{0,90}?)\\.\\ That's\\ all\\ right\\.\\ I've\\ got\\ the\\ plates,\\ the\\ faces\\ and\\ the\\ shoes\\.$",
 "Odjechali z: {0}. Spokojnie. Zapamiętałem tablice, twarze i buty.",
 ". That's all right. I've got the plates, the faces and the shoes.",
@@ -15512,6 +15709,12 @@
 "^The\\ police\\ are\\ sniffing\\ around:\\ for\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ (.*?)\\ traffic\\ cops\\ will\\ be\\ watching\\ your\\ van$",
 "Policja węszy: przez {0} {1} drogówka będzie patrzeć na wasz bus",
 " traffic cops will be watching your van",
+61
+],
+[
+"^They\\ got\\ away\\.\\ With\\ the\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ shall\\ inform\\ Great\\-Grandma\\.\\ By\\ letter\\.\\ From\\ far\\ away\\.$",
+"Uciekli. {C0} też. Powiadomię prababcię. Listownie. Z daleka.",
+". I shall inform Great-Grandma. By letter. From far away.",
 61
 ],
 [
@@ -15659,6 +15862,18 @@
 59
 ],
 [
+"^They're\\ taking\\ the\\ ([^.!?\\n]{0,90}?)!\\ I'd\\ chase\\ them,\\ but\\ I\\ can\\ only\\ run\\ as\\ fast\\ as\\ my\\ slower\\ leg!$",
+"{C0}! Zabierają! Goniłbym, ale biegam tak szybko jak moja wolniejsza noga!",
+"! I'd chase them, but I can only run as fast as my slower leg!",
+59
+],
+[
+"^Thieves!\\ They\\ have\\ the\\ ([^.!?\\n]{0,90}?)!\\ Jerome,\\ for\\ once\\ in\\ your\\ death,\\ do\\ something\\ useful!$",
+"Złodzieje! Mają łup: {0}! Hieronim, raz po śmierci zrób coś pożytecznego!",
+"! Jerome, for once in your death, do something useful!",
+59
+],
+[
 "^They\\ destroyed\\ my\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ took\\ what\\ was\\ left\\ to\\ the\\ scrapyard\\.\\ It\\ covered\\ lunch\\.$",
 "Zniszczyli: {0}. Resztki zaniosłem na skup. Na obiad starczyło.",
 ". I took what was left to the scrapyard. It covered lunch.",
@@ -15728,6 +15943,24 @@
 "^They\\ forgot\\ some\\ of\\ my\\ things\\ \\(([^.!?\\n]{0,90}?)\\ of\\ them\\)\\.\\ Maybe\\ they\\ left\\ them\\ as\\ a\\ souvenir\\.$",
 "Część rzeczy zapomnieli ({0} szt.). Chyba na pamiątkę zostawili.",
 " of them). Maybe they left them as a souvenir.",
+58
+],
+[
+"^The\\ ([^.!?\\n]{0,90}?)\\ is\\ dead\\.\\ That\\ isn't\\ always\\ the\\ end,\\ gentlemen\\.\\ Is\\ there\\ a\\ storm\\ tonight\\?$",
+"{C0}. Zgon na miejscu. To nie zawsze koniec, panowie. Będzie dziś burza?",
+" is dead. That isn't always the end, gentlemen. Is there a storm tonight?",
+58
+],
+[
+"^The\\ ([^.!?\\n]{0,90}?)!\\ You've\\ killed\\ it!\\ And\\ the\\ Professor\\ is\\ dead\\ too,\\ so\\ who'll\\ bring\\ it\\ back\\?!$",
+"{C0}! Zabiliście! A Profesor też nie żyje, więc kto to wskrzesi?!",
+"! You've killed it! And the Professor is dead too, so who'll bring it back?!",
+58
+],
+[
+"^Kindly\\ return\\ the\\ ([^.!?\\n]{0,90}?)\\.\\ I've\\ counted\\ everything\\ here\\.\\ Every\\ night\\.\\ Since\\ 1834\\.$",
+"{C0}. Proszę zwrócić. Wszystko tu policzyłem. Co noc. Od 1834.",
+". I've counted everything here. Every night. Since 1834.",
 58
 ],
 [
@@ -16025,6 +16258,24 @@
 55
 ],
 [
+"^([^.!?\\n]{0,90}?):\\ destroyed\\.\\ I\\ gathered\\ the\\ pieces\\ and\\ waited\\ for\\ lightning\\.\\ Nothing\\.$",
+"{C0}: zniszczone. Zebrałem kawałki i czekałem na piorun. Nic.",
+": destroyed. I gathered the pieces and waited for lightning. Nothing.",
+55
+],
+[
+"^They\\ broke\\ my\\ ([^.!?\\n]{0,90}?)\\.\\ I've\\ been\\ broken\\ too,\\ but\\ somebody\\ bothered\\ to\\ sew\\ me\\ up\\.$",
+"Rozwalili: {0}. Mnie też kiedyś rozwalono, ale komuś chciało się zszywać.",
+". I've been broken too, but somebody bothered to sew me up.",
+55
+],
+[
+"^Items\\ that\\ never\\ arrived:\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ suspect\\ Jerome\\.\\ I\\ always\\ suspect\\ Jerome\\.$",
+"Nie dojechało rzeczy: {0}. Podejrzewam Hieronima. Zawsze podejrzewam Hieronima.",
+". I suspect Jerome. I always suspect Jerome.",
+55
+],
+[
 "^My\\ ([^.!?\\n]{0,90}?)\\ got\\ the\\ worst\\ of\\ it\\.\\ We\\ looked\\ at\\ each\\ other,\\ and\\ we\\ both\\ understood\\.$",
 "Najbardziej oberwało: {0}. Popatrzyliśmy na siebie i oboje zrozumieliśmy.",
 " got the worst of it. We looked at each other, and we both understood.",
@@ -16118,6 +16369,12 @@
 "^You\\ know\\ you\\ could\\ bury\\ that\\ ([^.!?\\n]{0,90}?),\\ right\\?\\ I've\\ got\\ a\\ hole\\.\\ I\\ mean,\\ I'll\\ have\\ one\\.$",
 "Wiesz, że to można zakopać? {C0} i dziura, pasuje. Dziurę mam. Znaczy, będę miał.",
 ", right? I've got a hole. I mean, I'll have one.",
+54
+],
+[
+"^On\\ the\\ way\\ they\\ ran\\ people\\ over,\\ ([^.!?\\n]{0,90}?)\\ of\\ them\\.\\ I've\\ asked\\ about\\ the\\ remains\\.$",
+"Po drodze potrącili przechodniów, sztuk: {0}. Zapytałem, czy coś zostało.",
+" of them. I've asked about the remains.",
 54
 ],
 [
@@ -16325,6 +16582,12 @@
 52
 ],
 [
+"^Crashes\\ along\\ the\\ way:\\ ([^.!?\\n]{0,90}?)\\.\\ And\\ people\\ say\\ that\\ I'm\\ stitched\\ together\\.$",
+"Stłuczek po drodze: {0}. I to o mnie mówią, że jestem pozszywany.",
+". And people say that I'm stitched together.",
+52
+],
+[
 "^The\\ ([^.!?\\n]{0,90}?)\\ was\\ deleted\\ without\\ a\\ backup!\\ I'm\\ filing\\ an\\ incident\\ report!$",
 "{0} usunięte bez kopii zapasowej! Zgłaszam incydent!",
 " was deleted without a backup! I'm filing an incident report!",
@@ -16418,6 +16681,30 @@
 "^Who\\ carries\\ an?\\ ([^.!?\\n]{0,90}?)\\ like\\ that\\?!\\ From\\ the\\ bottom,\\ damn\\ it,\\ FROM\\ THE\\ BOTTOM!$",
 "Kto tak nosi?! {C0}, i za górę?! Od dołu, kurwa, OD DOŁU!",
 " like that?! From the bottom, damn it, FROM THE BOTTOM!",
+51
+],
+[
+"^A\\ thief\\ has\\ the\\ ([^.!?\\n]{0,90}?)!\\ Stop\\ him!\\ I\\ need\\ to\\ see\\ his\\ hands!\\ I\\ might\\ need\\ them!$",
+"Złodziej! Ma łup: {0}! Łapać! Chcę zobaczyć jego ręce! Mogą mi się przydać!",
+"! Stop him! I need to see his hands! I might need them!",
+51
+],
+[
+"^Done\\ in\\ ([^.!?\\n]{0,90}?)\\ minutes\\.\\ I\\ need\\ longer\\ than\\ that\\ to\\ blink\\.\\ With\\ both\\ eyes\\.$",
+"Skończyli w {0} minut. Ja dłużej mrugam. Obydwoma oczami.",
+" minutes. I need longer than that to blink. With both eyes.",
+51
+],
+[
+"^Police\\ fines:\\ ([^.!?\\n]{0,90}?)\\.\\ The\\ officer\\ asked\\ for\\ my\\ papers\\.\\ I\\ have\\ seven\\ sets\\.$",
+"Mandatów: {0}. Policjant poprosił mnie o dokumenty. Mam siedem kompletów.",
+". The officer asked for my papers. I have seven sets.",
+51
+],
+[
+"^My\\ furniture\\ flew\\ ([^.!?\\n]{0,90}?)\\ feet\\.\\ Jerome\\ applauded\\.\\ I\\ didn't\\ know\\ he\\ could\\.$",
+"Meble latały na {m0} stóp. Hieronim bił brawo. Nie wiedziałem, że potrafi.",
+" feet. Jerome applauded. I didn't know he could.",
 51
 ],
 [
@@ -17039,6 +17326,12 @@
 46
 ],
 [
+"^Not\\ the\\ ([^.!?\\n]{0,90}?)!\\ Something's\\ shorting\\ out\\ in\\ my\\ head!\\ I\\ can\\ smell\\ it!$",
+"{C0}! Tylko nie to! Coś mi zwiera w głowie! Czuję swąd!",
+"! Something's shorting out in my head! I can smell it!",
+46
+],
+[
 "^Stop,\\ thief!\\ He\\ took\\ the\\ ([^.!?\\n]{0,90}?)!\\ And\\ me\\ he\\ didn't\\ even\\ ask\\ for\\ change!$",
 "Łapać złodzieja! Poszło: {0}! A mnie to nawet nie okradł, cham!",
 "! And me he didn't even ask for change!",
@@ -17315,6 +17608,12 @@
 44
 ],
 [
+"^Damage:\\ ([^.!?\\n]{0,90}?)\\.\\ For\\ that\\ kind\\ of\\ money,\\ you\\ could\\ build\\ two\\ of\\ me\\.$",
+"Szkód na {0}. Za tyle można złożyć dwóch takich jak ja.",
+". For that kind of money, you could build two of me.",
+44
+],
+[
 "^The\\ ([^.!?\\n]{0,90}?)!\\ I'll\\ say\\ it\\ was\\ like\\ that\\.\\ I\\ say\\ that\\ about\\ myself\\ too\\.$",
 "{0}! Powiem, że już tak było. O sobie też tak mówię.",
 "! I'll say it was like that. I say that about myself too.",
@@ -17564,6 +17863,30 @@
 "^An?\\ ([^.!?\\n]{0,90}?)!\\ From\\ the\\ sky!\\ And\\ they\\ said\\ the\\ helmet's\\ for\\ nothing!$",
 "{C0}! Z nieba! A mówili, że kask niepotrzebny!",
 "! From the sky! And they said the helmet's for nothing!",
+42
+],
+[
+"^The\\ ([^.!?\\n]{0,90}?)!\\ Even\\ the\\ peasants\\ with\\ torches\\ left\\ that\\ alone!$",
+"{C0}! Nawet chłopi z pochodniami tego nie ruszyli!",
+"! Even the peasants with torches left that alone!",
+42
+],
+[
+"^A\\ thief\\ took\\ my\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ hope\\ he\\ at\\ least\\ needed\\ it\\ for\\ parts\\.$",
+"Był złodziej. Zabrał: {0}. Oby chociaż na części.",
+". I hope he at least needed it for parts.",
+42
+],
+[
+"^([^!?\\n]{0,70}?)\\ drove\\ off\\ with\\ my\\ ([^.!?\\n]{0,90}?)\\.\\ They\\ saw\\ me\\ and\\ only\\ took\\ it\\ faster\\.$",
+"Odjechali: {0}. Łup: {1}. Zobaczyli mnie i tylko przyspieszyli.",
+". They saw me and only took it faster.",
+42
+],
+[
+"^My\\ ([^.!?\\n]{0,90}?)\\ got\\ scratched\\.\\ I\\ offered\\ it\\ a\\ plaster\\.\\ It\\ declined\\.$",
+"Porysowane: {0}. Zaproponowałem plaster. Bez odpowiedzi.",
+" got scratched. I offered it a plaster. It declined.",
 42
 ],
 [
@@ -18380,6 +18703,24 @@
 "^Take\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ started\\ with\\ nothing\\ too\\.\\ And\\ a\\ shovel\\.$",
 "Bierz, {0}. Ja też zaczynałem od zera. I od łopaty.",
 ". I started with nothing too. And a shovel.",
+36
+],
+[
+"^There\\ goes\\ the\\ ([^.!?\\n]{0,90}?)\\.\\ I'll\\ get\\ the\\ needle\\ and\\ thread\\.$",
+"{C0}. No i po wszystkim. Pójdę po igłę i nici.",
+". I'll get the needle and thread.",
+36
+],
+[
+"^The\\ ([^.!?\\n]{0,90}?)\\ appears\\ to\\ be\\ leaving\\ in\\ your\\ pocket,\\ sir\\.$",
+"{C0}. Zdaje się, że to wychodzi w pana kieszeni.",
+" appears to be leaving in your pocket, sir.",
+36
+],
+[
+"^Worst\\ of\\ all:\\ my\\ ([^.!?\\n]{0,90}?)\\.\\ It\\ now\\ has\\ more\\ scars\\ than\\ I\\ do\\.$",
+"Najgorzej wyszło to: {0}. Ma teraz więcej blizn niż ja.",
+". It now has more scars than I do.",
 36
 ],
 [
@@ -19934,6 +20275,12 @@
 "^(.*?):\\ companies\\ of\\ rank\\ ([-−+]?(?:[-]|\\$?\\d[\\d,.]*))\\ and\\ up\\ only$",
 "{0}: tylko dla firm od rangi {1}",
 ": companies of rank ",
+24
+],
+[
+"^The\\ ([^.!?\\n]{0,90}?)\\.\\ I\\ knew\\ it\\ when\\ it\\ was\\ a\\ tree\\.$",
+"{C0}. Pamiętam to jeszcze jako drzewo.",
+". I knew it when it was a tree.",
 24
 ],
 [

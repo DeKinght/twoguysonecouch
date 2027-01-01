@@ -112,7 +112,8 @@ func _things(ped: Pedestrian) -> Array[Node3D]:
 
 func _texts() -> void:
 	var v: int = kind
-	_ok(ClientPersona.names_for(v).size() >= 12 and ClientLines.STORY_KEYS.size() == Pedestrian.VARIANTS.size() and ClientLines.VOICES == Pedestrian.VARIANTS.size(),
+	var street: bool = float(Pedestrian.VARIANTS[v]["share"]) > 0.0      # kamerdyner nie chodzi po ulicach i jest jeden
+	_ok(ClientPersona.names_for(v).size() >= (12 if street else 1) and ClientLines.STORY_KEYS.size() == Pedestrian.VARIANTS.size() and ClientLines.VOICES == Pedestrian.VARIANTS.size(),
 			"%s: postać nr %d, ma ksywki" % [who, v])
 	for table: Array in [Pedestrian.FIGURE, PedSit.SEAT_OF, PedLook.NAMES, PedLook.BASE, PedLook.PALETTES, PedSocial.TEMPER_SHARE, PedSocial.CHASE_SPEED,
 			PedSocial.STRIKE_KNOCK, JobClient.VOICED, JobClient.STORY, LootCatalog.VARIANT_NOTICE]:
@@ -124,7 +125,7 @@ func _texts() -> void:
 		if not (ClientLines.BY_VOICE[v] as Dictionary).has(key):
 			missing.append(key)
 	for key: String in PedLines.LINES:
-		if not client and key == "coins_scared":
+		if not street or not client and key == "coins_scared":
 			continue
 		if (PedLines.LINES[key] as Dictionary).has(model) and not (PedLines.LINES[key] as Dictionary).has(v):
 			missing.append(key)

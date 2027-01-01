@@ -200,6 +200,7 @@ func please() -> void:
 	_rage = 0
 	_set_nice(true)
 	_say("please")
+	get_tree().call_group("butler", "seance")
 
 
 ## Obudzona prababcia: trzaska drzwiami jednymi po drugich i kończy z uprzejmością.
@@ -211,11 +212,15 @@ func anger() -> void:
 	_rage = ANGER
 	_slam_in = 1.0
 	_say("anger")
+	get_tree().call_group("butler", "short_out")
 
 
 ## Ktoś gra na organach (grupa "organ"): zostawia wszystko i tańczy w salonie.
 func play(_roll: int) -> void:
-	if not multiplayer.is_server() or mode == Mode.CARRY:
+	if not multiplayer.is_server():
+		return
+	get_tree().call_group("butler", "organ")
+	if mode == Mode.CARRY:
 		return
 	_net_at = get_parent_node_3d().to_global(stage)
 	_leave_in = DANCE_TIME
@@ -328,6 +333,7 @@ func _begin_fetch() -> bool:
 	_net_at = _floor_of(best) + side * 3.0
 	_net_yaw = atan2(-side.x, -side.z)
 	_set_mode(Mode.FETCH, "fetch")
+	get_tree().call_group("butler", "spook", _net_at)
 	return true
 
 
@@ -359,6 +365,7 @@ func _begin_slam() -> bool:
 	_leave_in = 1.6 if _rage <= 0 else 0.35
 	_set_mode(Mode.SLAM, "slam" if _rage <= 0 else "")
 	best.interact()
+	get_tree().call_group("butler", "spook", middle)
 	return true
 
 

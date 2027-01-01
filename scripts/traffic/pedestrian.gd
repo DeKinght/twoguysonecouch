@@ -45,6 +45,8 @@ extends AnimatableBody3D
 ## Robotnik: 1,70 m, młody od brudnej roboty na drogach - kask, kamizelka z odblaskami, spodnie ochlapane betonem. Nie jest niczyim klientem;
 ## kręci się głównie po dzielnicy przemysłowej (PedestrianManager.DISTRICT_TASTE) i zawsze jest na przerwie, więc też lubi ławki.
 ## Brygadzista: 1,74 m, jego szef - wielki brzuch, wąs, granatowy kask, żółta kamizelka na rozpiętą koszulę. Też niczyj klient i też z przemysłowej.
+## Kamerdyner: 1,71 m, pozszywany potwór w bordowym surducie. Nie chodzi po ulicach (share 0), jest tylko klientem nawiedzonego dworu;
+## ma swoje numery (butler - klasa Butler, na hoście ButlerAct) i jest wczytywany dopiero, gdy jest potrzebny (rare).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
@@ -123,6 +125,10 @@ const VARIANTS: Array = [
 		"walk_speed": 0.58, "run_speed": 1.97, "arm_out": 14.0, "leg_out": 4.0, "height": 1.74, "mass": 1.35, "lie_lift": 0.06,
 		"share": 0.05, "client_share": 0.0, "pace": 0.8, "body_r": 1.15, "rag_friction": 0.21, "rag_belly": 0.05,
 		"rag_girth": {"torso": 1.95, "pelvis": 1.75, "head": 1.5, "upper_arm": 1.45, "lower_arm": 1.3, "upper_leg": 1.6, "lower_leg": 1.4}},
+	{"name": "kamerdyner", "scene": "res://assets/characters/kamerdyner/kamerdyner.glb", "walk": "Monster_Walk",
+		"walk_speed": 0.32, "run_speed": 2.1, "arm_out": 4.0, "leg_out": 2.0, "height": 1.71, "mass": 1.2, "lie_lift": 0.05,
+		"share": 0.0, "client_share": 0.0, "pace": 0.62, "butler": true, "rare": true,
+		"rag_girth": {"torso": 1.4, "pelvis": 1.35, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
 ]
 ## Skala modeli jak robotnik (CharacterModel.IMPORTED_SCALE): ziomek 1,70 m -> ok. 1,36 m,
 ## kark 1,80 m -> ok. 1,44 m (proporcje wzrostu zostają).
@@ -173,7 +179,19 @@ const GESTURE_CLIPS: Dictionary = {
 	"stomp": "Angry_Stomp",
 	"agree": "Agree_Gesture",
 	"listen": "Listening_Gesture",
+	"bow": "Formal_Bow",                # od "bow" w dół ma je tylko kamerdyner (Butler)
+	"shock": "Electrocution_Reaction",
+	"short": "Electrocuted_Fall",
+	"headache": "Headache_Relief",
+	"scream": "Zombie_Scream",
 }
+## Klipy grane raz: [od której sekundy, do której, tempo]. Potem zwykłe stanie, aż gest się zmieni.
+const ONCE: Dictionary = {
+	"Formal_Bow": [1.2, 5.6, 1.15], "Electrocution_Reaction": [0.0, 4.6, 1.3], "Electrocuted_Fall": [0.0, 3.6, 1.0],
+	"Headache_Relief": [0.0, 4.7, 1.0], "Zombie_Scream": [0.0, 2.75, 1.0],
+}
+## Gesty, przy których ręce zwisają jak przy staniu.
+const HANDS_DOWN: Array[String] = ["sleep"]
 ## Gesty-ciosy (PedSocial): szybkie, odgrywane od początku.
 const STRIKES: Array[String] = ["shove", "swat", "ouch", "ouch_head"]
 static var _gesture_clips: Dictionary = {}  ## klip -> true (wartości GESTURE_CLIPS)
@@ -316,6 +334,7 @@ var ragdoll: Ragdoll
 var _shape: CollisionShape3D
 var look: int = -1             ## ziarno kolorów skóry, włosów i ubrań (PedLook), zwykle = id
 var _clip: String = ""
+var _once: String = ""         ## klip grany raz (ONCE), który już zaczął
 var _fix_w: float = 1.0
 var _hunch_w: float = 1.0  ## przygarbienie (babcia) - też w gestach, bez niego tylko leżąc / wstając
 var _walk_clip: String = ""
@@ -326,6 +345,7 @@ var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
 var drunk: PedDrunk
+var butler: Butler                   ## kamerdyner: iskry, drgawki, drzemka, odpadająca dłoń
 var face: PedFace                    ## mruganie i mimika
 ## Telefon influ - też układa się sam.
 var _phone: SelfiePhone
@@ -384,7 +404,9 @@ func _ready() -> void:
 			_phone = SelfiePhone.attach(self)      # dzwoni, więc ma z czego
 			face.pace.props = true
 		if _phone != null:
-			_phone.pose(_anim_dt()))
+			_phone.pose(_anim_dt())
+		if butler != null:
+			butler.pose())
 	sit = PedSit.new(self)
 	if _v.get("cane", false):
 		_cane = WalkingCane.attach(self)
@@ -396,7 +418,10 @@ func _ready() -> void:
 		drunk = PedDrunk.new(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
+	if _v.get("butler", false):
+		butler = Butler.attach(self)
 	face = PedFace.attach(self)
+	face.uneven = butler != null
 	face.pace.props = _cane != null or _case != null or _phone != null
 	LampGate.mark(self)
 	ragdoll = Ragdoll.new()
@@ -455,8 +480,14 @@ func _run_speed() -> float:
 	return RUN_SPEED * (1.0 + pace()) * 0.5
 
 
+## Kto nie chodzi po ulicach (share 0), nie wyjdzie z losowania numeru - ma swój: CAST_BASE + rodzaj (w zakresie klientów zleceń).
+const CAST_BASE: int = 1_900_000
+
+
 ## Rodzaj pieszego z jego id (jak wzrost - bez przesyłania).
 static func variant_for(ped_id: int) -> int:
+	if ped_id >= CAST_BASE and ped_id < CAST_BASE + VARIANTS.size():
+		return ped_id - CAST_BASE
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(ped_id * 6151 + 3571)
 	var x: float = r.randf()
@@ -479,7 +510,7 @@ static func make_visual(kind: int = 0, with_fix: bool = false) -> Node3D:
 	if VARIANTS[kind].has("alt_walk"):
 		loops.append(VARIANTS[kind]["alt_walk"][0])
 	for clip: String in loops:
-		if ap.has_animation(clip):
+		if ap.has_animation(clip) and not ONCE.has(clip):
 			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		mi.extra_cull_margin = 1.0  # ragdoll odsuwa kości od pozy spoczynkowej
@@ -589,6 +620,20 @@ func _play(clip: String, blend: float = 0.25) -> void:
 	anim.play(clip, blend)
 
 
+## Numer do odegrania raz, od początku do końca cięcia (ONCE); potem stoi, dopóki gest się nie zmieni.
+func _play_once(clip: String) -> void:
+	var cut: Array = ONCE[clip]
+	if _once != clip:
+		_once = clip
+		_play(clip, 0.25)
+		anim.seek(float(cut[0]))
+	if _clip == clip and anim.current_animation == clip and anim.current_animation_position < float(cut[1]):
+		anim.speed_scale = float(cut[2])
+	else:
+		_play(CLIP_IDLE, 0.45)
+		anim.speed_scale = 1.0
+
+
 ## Dostał czymś (u wszystkich): całe ciało odchyla się od uderzenia i chwilę się buja.
 func flinch(dir: Vector3, power: float) -> void:
 	var local: Vector3 = global_basis.orthonormalized().inverse() * dir
@@ -656,11 +701,15 @@ func _update_anim(speed: float, st: int, delta: float) -> void:
 			anim.speed_scale *= -1.0  # niesie mebel tyłem
 	else:
 		var gc: String = GESTURE_CLIPS.get(gesture, "")
-		if gc != "" and not is_carrying() and anim.has_animation(gc):
-			_play(gc, 0.45)  # klient gada / słucha / dzwoni
-		else:
+		if gc == "" or is_carrying() or not anim.has_animation(gc):
 			_play(CLIP_IDLE, 0.35)
-		anim.speed_scale = 1.0
+			_once = ""
+			anim.speed_scale = 1.0
+		elif ONCE.has(gc):
+			_play_once(gc)
+		else:
+			_play(gc, 0.45)  # klient gada / słucha / dzwoni
+			anim.speed_scale = 1.0
 
 
 # --- Host: chodzenie ----------------------------------------------------------------------------
@@ -993,7 +1042,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 ## Sylwetka przy size = 1 [m], wg rodzaju: brzuch przed osią ciała, ucho w bok od kości głowy, czubek nad kością głowy.
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
-		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5]]
+		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -1005,7 +1054,7 @@ func head_height() -> float:
 func _gesture_arms() -> void:
 	var dt: float = _anim_dt()
 	var now: String = "film" if gesture == "" and _phone != null and _phone.wants_to_film() else gesture
-	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and state != DOWN and state != UP \
+	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and not HANDS_DOWN.has(now) and state != DOWN and state != UP \
 			and not is_carrying()
 	if want and now != _gest_last:
 		if _gest_w > 0.05:

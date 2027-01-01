@@ -74,6 +74,10 @@ const DATA: Dictionary = {
 		"x": [-1455, -540, 532, 1455], "lids": ["d3927b", "d7937e"], "skin": [1, 1],
 		"top": [2889, 2927, 2954, 2977, 3001, 3014, 3014, 3013, 3012, 3001, 2952, 2935, 2999, 3008, 3010, 3012, 3014, 3012, 2981, 2947, 2913, 2869],
 		"low": [2760, 2666, 2615, 2596, 2595, 2601, 2614, 2635, 2667, 2730, 2824, 2822, 2732, 2671, 2632, 2607, 2597, 2594, 2600, 2627, 2680, 2750]},
+	"kamerdyner": {"mouth": Vector3(0.11, 0.162, 0.206), "gain": Vector2(1.5, 0.6), "brow": Vector3(0.372, 0.33, 0.02),
+		"x": [-1447, -520, 518, 1447], "lids": ["736d71", "776f72"], "skin": [0, 0],
+		"top": [2886, 3009, 3101, 3165, 3199, 3228, 3250, 3244, 3236, 3215, 3134, 3165, 3217, 3243, 3242, 3240, 3217, 3188, 3157, 3096, 2996, 2836],
+		"low": [2725, 2742, 2760, 2778, 2795, 2814, 2832, 2863, 2901, 2955, 3022, 2998, 2944, 2893, 2855, 2823, 2805, 2791, 2779, 2766, 2743, 2718]},
 }
 
 ## Mina = uśmiech, brwi (-1 wściekłe, 1 smutne), zmrużenie.
@@ -88,8 +92,10 @@ const TEMPERS: Dictionary = {
 const GESTURES: Dictionary = {
 	"angry": ANGRY, "stomp": ANGRY, "fist": ANGRY, "shove": ANGRY, "swat": ANGRY, "ouch": HURT, "ouch_head": HURT,
 	"agree": Vector3(0.8, 0.2, 0.35), "talk_passion": Vector3(0.6, 0.3, 0.2), "hip": Vector3(-0.3, -0.4, 0.0),
-	"cross": Vector3(-0.4, -0.5, 0.0),
+	"cross": Vector3(-0.4, -0.5, 0.0), "bow": Vector3(0.5, 0.2, 0.0), "shock": Vector3(1.0, 0.9, 0.0), "short": HURT,
+	"headache": Vector3(-0.9, 0.7, 0.6), "scream": Vector3(-0.6, 1.0, 0.0),
 }
+const YELLS: Array[String] = ["scream", "shock"]      ## przy tych gestach ma otwarte usta
 const FAR: float = 16.0             ## dalej miny nie widać - nic nie liczymy
 const GRUDGE: float = 14.0          ## tyle [s] po ostrej kwestii jeszcze się boczy
 const BLINK: float = 0.17
@@ -100,6 +106,7 @@ var ped: Pedestrian
 var body: Node3D                    ## czyja to twarz (stąd liczy się odległość)
 var base: Vector3 = CALM            ## mina na co dzień (klientowi ustawia ją JobClient z nastroju)
 var asleep: bool = false
+var uneven: bool = false            ## każde oko mruga po swojemu (kamerdyner: każde jest po kim innym)
 var _skins: Array[MeshInstance3D] = []
 var _mina: Vector3 = CALM
 var _lids: float = 0.0
@@ -115,6 +122,8 @@ var _near: bool = false
 var pace: AnimPace                  ## czy ktoś na niego patrzy
 var _sent := Vector4.ZERO
 var _sent_talk: float = 0.0
+var _lag: float = 0.2               ## o tyle później mruga lewe oko [s]
+var _sent_left: float = -1.0
 
 
 static func attach(to: Pedestrian) -> PedFace:
@@ -179,6 +188,8 @@ func _process(delta: float) -> void:
 	_mina = _mina.lerp(_wanted(), 1.0 - exp(-delta * 7.0))
 	_lids = lerpf(_lids, _droop(), 1.0 - exp(-delta * 6.0))
 	_show(Vector4(maxf(_lids, _blink(delta)), _mina.x, _mina.y, _mina.z), _jaw())
+	if uneven:
+		_left_eye()
 
 
 func _lying() -> bool:
@@ -195,6 +206,8 @@ func _talks() -> bool:
 
 ## Opuszczona szczęka (0-1).
 func _jaw() -> float:
+	if ped != null and ped.gesture in YELLS and not _lying():
+		return 0.75 + 0.25 * sin(_t * 23.0)
 	return absf(sin(_t * 9.0)) * (0.55 + 0.45 * sin(_t * 3.7)) if _talks() else 0.0
 
 
@@ -213,7 +226,7 @@ func _wanted() -> Vector3:
 
 ## Jak nisko wiszą powieki bez mrugania.
 func _droop() -> float:
-	if asleep:
+	if asleep or ped.gesture == "sleep":
 		return 1.0
 	if ped.state == Pedestrian.DOWN:
 		return 1.0 if _down_t < 1.6 else 0.5   # najpierw go zamroczyło
@@ -230,10 +243,25 @@ func _blink(delta: float) -> float:
 	if _blink_in <= 0.0:
 		_blink_t = 0.0
 		_blink_in = 0.3 if randf() < 0.12 else randf_range(1.8, 5.5)   # czasem mrugnie dwa razy
+		_lag = randf_range(0.12, 0.6)
+	return _closing(_blink_t)
+
+
+## Jak bardzo powieka jest opuszczona `t` sekund po mrugnięciu.
+func _closing(t: float) -> float:
 	var time: float = BLINK * (2.2 if _tipsy() else 1.0)
-	if _blink_t >= time:
+	if t < 0.0 or t >= time:
 		return 0.0
-	return smoothstep(0.0, 0.35, _blink_t / time) * (1.0 - smoothstep(0.5, 1.0, _blink_t / time))
+	return smoothstep(0.0, 0.35, t / time) * (1.0 - smoothstep(0.5, 1.0, t / time))
+
+
+## Lewe oko mruga z opóźnieniem, a we śnie zostaje trochę otwarte.
+func _left_eye() -> void:
+	var v: float = maxf(minf(_lids, 0.62), _closing(_blink_t - _lag))
+	if absf(v - _sent_left) > 0.004:
+		_sent_left = v
+		for mi in _skins:
+			mi.set_instance_shader_parameter("lid_left", v)
 
 
 func _show(v: Vector4, jaw: float) -> void:

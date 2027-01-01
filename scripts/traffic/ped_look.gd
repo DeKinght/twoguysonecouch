@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -37,6 +37,7 @@ const BASE: Array[Array] = [
 	["f7ab9e", "70665f", "66645e", "322822", "76554a", "", "503927", "a99880"],
 	["d28f7b", "995531", "4c5358", "3f3b35", "ece6df", "775e44", "ca7443", ""],
 	["d98f7a", "6b5f55", "b5a081", "1b2127", "12283f", "463421", "b0bb4c", ""],
+	["", "", "", "", "", "", "", ""],
 ]
 ## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
 const HATS: Array[String] = ["mafiozo"]
@@ -210,6 +211,8 @@ const PALETTES: Array[Array] = [
 		[[BOTTOM], [[""], [""], ["3d3831"], ["474b39"], ["4b4c4f"], ["5a4e3e"]]],
 		[[SHOES], [[""], [""], ["2b2928"], ["5f4329"], ["7c5a35"]]],
 	],
+	# Kamerdyner: jest jeden na świecie, więc zawsze w swoich kolorach (i bez masek).
+	[],
 ]
 
 ## Gospodyni Willi Influencerki zawsze wygląda jak na plakatach: ziarno, które daje same namalowane kolory.
@@ -290,8 +293,9 @@ static func _material(painted: BaseMaterial3D, skin: Skin, variant: int, colors:
 	m.set_shader_parameter("paint_tex", painted.albedo_texture)
 	m.set_shader_parameter("surface_tex", painted.roughness_texture)
 	m.set_shader_parameter("normal_tex", painted.normal_texture)
-	m.set_shader_parameter("zones_a", load(DIR + NAMES[variant] + "_a.png"))
-	m.set_shader_parameter("zones_b", load(DIR + NAMES[variant] + "_b.png"))
+	if not (PALETTES[variant] as Array).is_empty():
+		m.set_shader_parameter("zones_a", load(DIR + NAMES[variant] + "_a.png"))
+		m.set_shader_parameter("zones_b", load(DIR + NAMES[variant] + "_b.png"))
 	var delta := PackedVector3Array()
 	var gain := PackedFloat32Array()
 	var bias := PackedFloat32Array()

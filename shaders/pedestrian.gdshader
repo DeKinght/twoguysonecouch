@@ -8,8 +8,8 @@ render_mode cull_disabled;
 uniform sampler2D paint_tex : filter_linear_mipmap_anisotropic;
 uniform sampler2D surface_tex : filter_linear_mipmap_anisotropic;  // G szorstkość, B metal
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
-uniform sampler2D zones_a : filter_linear_mipmap_anisotropic;  // skóra, włosy, góra, dół
-uniform sampler2D zones_b : filter_linear_mipmap_anisotropic;  // czapka, buty, dodatek 1, dodatek 2
+uniform sampler2D zones_a : hint_default_transparent, filter_linear_mipmap_anisotropic;  // skóra, włosy, góra, dół
+uniform sampler2D zones_b : hint_default_transparent, filter_linear_mipmap_anisotropic;  // czapka, buty, dodatek 1, dodatek 2
 
 uniform vec3 delta[8];  // nowy kolor strefy - namalowany
 // Cień w strefie = jasność tekstury * gain + bias (1 tam, gdzie tekstura ma kolor bazowy strefy).
@@ -21,6 +21,7 @@ uniform vec4 bias_b = vec4(1.0);
 // Mimika (PedFace): powieka, uśmiech (-1..1), brwi (-1 wściekły .. 1 smutny), zmrużenie od dołu.
 instance uniform vec4 face = vec4(0.0);
 instance uniform float talk = 0.0;  // opuszczona szczęka 0..1
+instance uniform float lid_left = -1.0;  // powieka lewego oka, gdy mruga osobno (kamerdyner); -1 = razem z prawym
 uniform mat4 to_head = mat4(0.0);   // z położenia spoczynkowego do układu kości głowy
 uniform vec3 mouth = vec3(0.1, 0.0, 0.0);  // kącik x, kącik y, środek y
 uniform vec2 mouth_gain = vec2(1.0);       // jak mocno się uśmiecha i krzywi (naburmuszony musi się bardziej postarać)
@@ -75,7 +76,7 @@ void vertex() {
 }
 
 // Powieka na oku k (0 prawe, 1 lewe): x - krycie skórą, y - krycie linią rzęs, z - cień.
-vec3 eyelid(vec2 p, int k) {
+vec3 eyelid(vec2 p, int k, float shut) {
 	float x0 = eye_x[k * 2];
 	float x1 = eye_x[k * 2 + 1];
 	float u = (p.x - x0) / (x1 - x0);
@@ -92,12 +93,12 @@ vec3 eyelid(vec2 p, int k) {
 	low = mix(low, mid, out_);
 	float soft = max(fwidth(p.y), 0.0004);
 	float rise = mix(low, top, face.w * 0.4);
-	float edge = mix(top, low, face.x);
+	float edge = mix(top, low, shut);
 	edge = max(edge, rise);
 	float inside = (1.0 - smoothstep(top - 0.001, top + 0.001, p.y)) * smoothstep(low - 0.0015, low + 0.0005, p.y);
-	float upper = smoothstep(edge - soft, edge + soft, p.y) * step(0.01, face.x);
+	float upper = smoothstep(edge - soft, edge + soft, p.y) * step(0.01, shut);
 	float lower = (1.0 - smoothstep(rise - soft, rise + soft, p.y)) * step(0.01, face.w);
-	float line = (1.0 - smoothstep(0.0012, 0.0022 + soft, abs(p.y - edge))) * smoothstep(0.0, 0.15, face.x) * (1.0 - out_);
+	float line = (1.0 - smoothstep(0.0012, 0.0022 + soft, abs(p.y - edge))) * smoothstep(0.0, 0.15, shut) * (1.0 - out_);
 	float shade = mix(0.95, 1.05, clamp((p.y - edge) / 0.02, 0.0, 1.0));
 	return vec3(max(upper, lower) * inside, line, shade);
 }
@@ -111,10 +112,10 @@ void fragment() {
 	vec4 za = texture(zones_a, UV);
 	vec4 zb = texture(zones_b, UV);
 	vec3 lid = vec3(0.0);
-	if (has_eyes && face.x + face.w > 0.0 && head_at.z > 0.0) {
+	if (has_eyes && max(face.x, lid_left) + face.w > 0.0 && head_at.z > 0.0) {
 		int k = head_at.x < 0.0 ? 0 : 1;
 		vec4 tone = k == 0 ? lid_r : lid_l;
-		lid = eyelid(head_at.xy, k);
+		lid = eyelid(head_at.xy, k, k == 1 && lid_left >= 0.0 ? lid_left : face.x);
 		paint = mix(paint, tone.rgb * lid.z, lid.x);
 		paint = mix(paint, tone.rgb * 0.22, lid.y * 0.85);
 		float cover = max(lid.x, lid.y);

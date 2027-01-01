@@ -717,6 +717,11 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Drogowcy** (nr 16 `robotnik` - rudy, od brudnej roboty, i nr 17 `brygadzista` - jego gruby szef z wąsem): tylko przechodnie, nigdy klienci ani opinie (`client_share` 0). Skóra zawsze biała, od bladej
   po opaloną; losują się kask, kamizelka, koszulka/koszula, spodnie, buty i włosy (u szefa razem z wąsem i brwiami). Gdy się spotkają, mają własne rozmowy. Modele z Meshy poprawiają
   `tools/characters/robotnik_fix.py` i `brygadzista_fix.py`, maski kolorów liczy `ped_zones.py robotnik brygadzista`.
+- **Kamerdyner** (nr 18, „Mortimer”), pozszywany służący z nawiedzonego dworu: klient tylko w `stary_dwor.tscn` (`mission_client`), poza tym nie ma go nigdzie (`share` i `client_share` 0, a `"rare"` znaczy,
+  że jego pozy do wstawania liczą się dopiero, gdy jest potrzebny). `Butler` (`scripts/traffic/butler.gd`) to, co widać u każdego: drgająca głowa, iskry z blaszki na czole, nierówne mruganie, drzemka na stojąco i odpadająca lewa dłoń
+  (siatka wycięta z modelu). `ButlerAct` (`scripts/jobs/butler_act.gd`, tylko host) decyduje kiedy: ukłon na powitanie, krzyk na widok ducha, prąd po seansie, ból głowy przy organach, zwarcie po obudzeniu prababci.
+  `Haunting` woła go przez grupę `"butler"`. Animacje grane raz, a nie w pętli: `Pedestrian.ONCE`. Model z Meshy poprawia `tools/characters/kamerdyner_fix.py` (podbródek był przypięty do szyi),
+  dźwięki robi `tools/audio/butler_sounds.py`. Sprawdziany: `kamerdyner_check.tscn -- <ziarno> [1|2]` i `kamerdyner_net_check.tscn` (dwa procesy).
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
   (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie

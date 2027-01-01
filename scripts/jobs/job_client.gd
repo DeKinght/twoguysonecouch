@@ -35,7 +35,7 @@ const FOLLOW_SLACK: float = 1.6
 ## Tyle miejsca [m] od łokci do ściany potrzeba na gestykulowanie.
 const GESTURE_ROOM: float = 0.45
 ## Gesty z rękami przy ciele - można i w drzwiach.
-const ROOMY_GESTURES: Array[String] = ["phone", "listen", "cross"]
+const ROOMY_GESTURES: Array[String] = ["phone", "listen", "cross", "headache", "sleep"]
 ## Opowiada (z pierdla, z osiedla) tylko w takim humorze.
 const STORY_MOOD: float = 45.0
 const THINK: float = 0.25
@@ -67,6 +67,9 @@ var mood: float = MOOD_START
 var where: int = 0
 var ped_id: int = -1
 var houses: Array[JobHouse] = []
+
+## Numery kamerdynera (tylko host i tylko u niego).
+var butler: ButlerAct
 
 ## Host: liczniki do opinii (też w JobSession.events jako client_*).
 var tally: Dictionary = {}
@@ -193,6 +196,8 @@ func _process(_delta: float) -> void:
 	if pd != null:
 		pd.set_look(int(client.get("look", 1)))  # kolory jak na zdjęciu w zleceniu
 		pd.face.base = PedFace.of_mood(mood)
+		if pd.butler != null:
+			pd.butler.mood = mood
 	if _bubble != null:
 		_bubble.ped = pd
 		_bubble.mood = mood
@@ -220,6 +225,11 @@ func _host_init() -> void:
 	var nav: HouseNav = _navs[0]
 	var spot: Vector3 = _start_spot(nav)
 	_spawn_at(spot, _rng.randf() * TAU)
+	if int(client.get("variant", 0)) == ClientLines.KAMERDYNER:
+		butler = ButlerAct.new()
+		butler.name = "Butler"
+		butler.client = self
+		add_child(butler)
 	_ready_host = true
 
 
@@ -252,8 +262,11 @@ func _start_spot(nav: HouseNav) -> Vector3:
 
 func _spawn_at(p: Vector3, yaw: float) -> void:
 	if ped_id < 0:
+		var v: int = int(client.get("variant", 0))
 		ped_id = ID_BASE
-		while Pedestrian.variant_for(ped_id) != int(client.get("variant", 0)):
+		if float(Pedestrian.VARIANTS[v]["share"]) <= 0.0:
+			ped_id = Pedestrian.CAST_BASE + v
+		while Pedestrian.variant_for(ped_id) != v:
 			ped_id += 1
 	var pd: Pedestrian = _manager.spawn_special(ped_id, p, yaw)
 	pd.speed_base = Pedestrian.WALK_SPEED * (1.2 if trait_id == "nerwus" else 1.0) * pd.pace()
@@ -272,6 +285,8 @@ func _catch_up(peer: int) -> void:
 	_rpc_setup.rpc_id(peer, ped_id, where)
 	_rpc_mood.rpc_id(peer, mood)
 	_rpc_gesture.rpc_id(peer, _gesture)
+	if butler != null:
+		butler.catch_up(peer)
 
 
 func _send(method: String, args: Array) -> void:
@@ -407,8 +422,11 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 	_walk.open_doors(pd)
 	_walk.close_doors(pd)
 	_check_events(pd, session)
-	_watch_loot(pd)
+	if butler == null or not butler.asleep:
+		_watch_loot(pd)
 	if not pd.is_standing():
+		return
+	if butler != null and butler.think(pd, _players_here()):
 		return
 	if _do_search(pd) or _do_listen(pd):
 		return
@@ -417,9 +435,12 @@ func _think(pd: Pedestrian, session: JobSession) -> void:
 	if _maybe_move_house(pd, session) or _step_out(pd):
 		return
 	var players: Array[Player] = _players_here()
-	if not _greeted and not players.is_empty() and _closest(pd, players)[1] < 7.0:
+	if not _greeted and not players.is_empty() and _closest(pd, players)[1] < 7.0 and (butler == null or _say_t <= 0.0):
 		_greeted = true
 		_say_event("greet", "normal", true)
+		if butler != null:
+			butler.bow(_closest(pd, players)[0] as Player)
+			return
 	match trait_id:
 		"nerwus":
 			_do_follow(pd, players, 1.5, true, 1.25)
@@ -930,22 +951,28 @@ func _check_events(pd: Pedestrian, session: JobSession) -> void:
 	# Przewrócony (bus, pchnięcie, rzucony mebel).
 	var down: bool = pd.state == Pedestrian.DOWN
 	if down and not _was_down:
-		_hurt(14.0, "")
-		_note("client_knocked")
+		if butler == null or not butler.own_fall:
+			_hurt(14.0, "")
+			_note("client_knocked")
+		if butler != null:
+			butler.jolt(pd)
 		_stop(pd)
 		if _help_phase == 3:
 			_help_drop(pd, true)
 	if not down and _was_down and pd.is_standing():
-		_say_event("knocked", "angry", true)
-		_set_gesture("fist")
+		if butler == null or not butler.got_up():
+			_say_event("knocked", "angry", true)
+			_set_gesture("fist")
 		_act = ""
-	_was_down = down
+	_was_down = down or (_was_down and not pd.is_standing())      # dopóki się nie pozbiera (UP to jeszcze nie stanie)
 	# Popychanie (gracz na niego napiera).
 	_push_t -= THINK
 	if pd._push.length() > 0.6 and _push_t <= 0.0:
 		_push_t = 4.0
 		_hurt(2.5, "")
 		_say_event("shoved", "angry" if trait_id == "nerwus" else "normal", false)
+		if butler != null:
+			butler.jolt(pd)
 	if session == null:
 		return
 	# Zniszczone rzeczy (znikają) i postawione na miejscu.
@@ -1198,6 +1225,8 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 	var session := get_parent() as JobSession
 	var point: float = maxf(12.0, JobCatalog.cargo_value(session.job) * 0.0027 if session != null else 0.0)
 	_hurt(clampf(float(loss) / point, 1.0, 12.0) * k, "")
+	if butler != null:
+		butler.startle(loss >= point * 10.0)
 	# Komentuje tylko to, co widział (blisko niego albo duża strata).
 	var pd: Pedestrian = ped()
 	var near: bool = pd != null and _players_here().any(func(pl: Player) -> bool:
@@ -1253,6 +1282,8 @@ func on_talk(player: Player, _what: String) -> void:
 	if not _ready_host or pd == null or player == null or player.global_position.distance_to(pd.global_position) > 5.0:
 		return
 	_distract(player)
+	if butler != null:
+		butler.wake()
 	if _say_t > 0.0:
 		return
 	_face(pd, player.global_position)
@@ -1274,6 +1305,8 @@ func _set_mood(m: float) -> void:
 	mood_changed.emit()
 	if mood_word(mood) != old_word and multiplayer.is_server():
 		_set_gesture("fist" if mood < 25.0 else _gest_base)
+		if butler != null and mood < 25.0:
+			butler.short_out()
 
 
 func _note(event: String) -> void:
@@ -1302,6 +1335,8 @@ func _maybe_move_house(pd: Pedestrian, session: JobSession) -> bool:
 		return false
 	_say_event("taxi", "normal", true)
 	_help_drop(pd, false)
+	if butler != null:
+		butler.reset()
 	_manager.despawn(ped_id)
 	where = -1
 	_taxi_t = TAXI_TIME
@@ -1379,8 +1414,8 @@ func _own_tongue(line: String) -> String:
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
-const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.75, 0.7, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8]
-const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.3, 0.32, 0.36, 0.34, 0.4, 0.38, 0.4, 0.4, 0.4]
+const VOICED: Array[float] = [0.4, 0.4, 0.7, 0.4, 0.4, 0.55, 0.7, 0.7, 0.75, 0.75, 0.7, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.92]
+const STORY: Array[float] = [0.12, 0.22, 0.3, 0.25, 0.2, 0.25, 0.18, 0.28, 0.45, 0.3, 0.32, 0.36, 0.34, 0.4, 0.38, 0.4, 0.4, 0.4, 0.42]
 
 
 func _story_chance() -> float:
@@ -1488,6 +1523,18 @@ func _rpc_gesture(g: String) -> void:
 	var pd: Pedestrian = ped()
 	if pd != null:
 		pd.gesture = g
+
+
+## Kamerdynerowi odpadła dłoń (leży w `at`) albo wróciła na nadgarstek.
+@rpc("authority", "call_local", "reliable")
+func _rpc_hand(off: bool, at: Vector3, yaw: float) -> void:
+	var pd: Pedestrian = ped()
+	if pd == null or pd.butler == null:
+		return
+	if off:
+		pd.butler.drop_hand(at, yaw)
+	else:
+		pd.butler.take_hand()
 
 
 @rpc("authority", "call_remote", "reliable")

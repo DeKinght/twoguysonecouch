@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -37,10 +37,11 @@ const DILER: int = 14
 const ZUL: int = 15          ## klientem bywa tylko tam, gdzie ma go wpisany dom (JobHouse.mission_client): podejrzane roboty
 const ROBOTNIK: int = 16     ## młody od brudnej roboty na drogach, też nie bywa klientem
 const BRYGADZISTA: int = 17  ## jego szef: gruby, z wąsem, wiecznie krzyczy - klientem też nie bywa
-const VOICES: int = 18
+const KAMERDYNER: int = 18   ## tylko w nawiedzonym dworze (JobHouse.mission_client); jego numery robi ButlerAct
+const VOICES: int = 19
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -350,6 +351,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["son", "kid", "buddy", "gentlemen"],
 		"mid": ["son", "gentlemen", "pal"],
 		"angry": ["son", "you amateur", "genius", "butterfingers", "clown"],
+	},
+	18: {
+		"nice": ["sir", "gentlemen", "good sir"],
+		"mid": ["sir", "gentlemen"],
+		"angry": ["sir", "you barbarian", "gentlemen", "you vandal"],
 	},
 }
 
@@ -2576,6 +2582,126 @@ const BY_VOICE: Dictionary = {
 				"Oh, my king! Like at the harvest festival, before they turned off the lights!"],
 		"emote_wave_ok": ["He waved at me! At ME! I'm going to tell the whole bench!", "Good day, dear boss! Both of you!"],
 	},
+	18: {  # kamerdyner - pozszywany w 1834 z siedmiu osób, nienaganne maniery, boi się ducha; każda część ciała jest po kimś
+		"greet": {
+			"nice": ["Welcome to the manor, gentlemen. Please wipe your feet. I wipe mine, and they're not even from the same man.",
+					"Good evening. I am Mortimer. Most of me, at any rate.", "At last, living people! No offense to the residents.",
+					"Do come in. Mind the third step, the ninth step, and Jerome."],
+			"mid": ["You must be the movers. I'd shake hands, but it might stay with you.",
+					"Good day. I have served this house for a hundred and ninety years. I'd like to sit down now.",
+					"The furniture goes. The ghost stays. Please don't mix them up."],
+			"angry": ["You're late. I've been patient since 1834, gentlemen, and today I ran out.",
+					"Ah. The movers. I had hoped for someone with fewer thumbs."],
+		},
+		"idle": {
+			"nice": ["My left hand belonged to a pianist. The right one, to a pickpocket. Do watch your wallet.",
+					"I'd offer you tea, but the last person who drank it is the reason I have this nose.",
+					"Splendid lifting. The Professor lifted me just like that. Onto the table. In pieces.",
+					"One of my eyes is nearsighted, the other farsighted. Between them, I see the hallway.",
+					"Take your time. I'm under warranty until the next full moon.",
+					"If you find a finger behind the sideboard, it's mine. The ring one. I've been looking since the war."],
+			"mid": ["I'm not staring. That eye simply doesn't close before the other one agrees.",
+					"This plate? It keeps the thoughts in. There used to be more of them.",
+					"My knees are from a dancer. He'd be ashamed of what I do with them.",
+					"Jerome is not a monster, gentlemen. I'm the monster. He's just rude.",
+					"Please don't drop anything near Great-Grandma. I'm not brave enough to apologize to her."],
+			"angry": ["I was struck by lightning to come alive, and it was gentler than this.", "A hundred and ninety years of dusting! For this!",
+					"My stitches are pulling. They only do that in bad company."],
+		},
+		"happy_idle": ["Gentlemen, I feel a warmth in my chest. Either that's gratitude, or the heart's started up.",
+				"I would applaud, but last time I spent the evening under the piano, looking for a hand.",
+				"Marvelous! Whoever put you two together did it better than mine did me.",
+				"I've smiled! Did you see? It took eleven muscles, and not one was mine."],
+		"angry_idle": ["I have a torch-and-pitchfork mob's phone number, and I'm not afraid to use it.",
+				"I'm built from seven people, and all seven are disappointed.",
+				"If you'll excuse me, something in my head has just started to smoke.",
+				"In 1834 they'd have buried you for that. And then I'd have had a spare."],
+		"late": {
+			"nice": ["The time is up, gentlemen. But I've been overdue since the nineteenth century, so I understand."],
+			"mid": ["The clock has struck. Jerome struck it. Still, you're late.", "I don't age, gentlemen. I spoil. Please hurry."],
+			"angry": ["Time's up! I rose from the dead faster than you carry a sofa!",
+					"I have waited through two wars and a plague, and NOW I'm losing my temper!"],
+		},
+		"shoved": {
+			"nice": ["Careful, please. I come apart at the seams. It isn't a figure of speech.", "After you, sir. And please leave the arm."],
+			"mid": ["No pushing. I was sewn by a professor, not a tailor.", "Sir, that was my good shoulder. The other one's a loaner."],
+			"angry": ["Push me again, and you'll be picking me up by the piece!", "Hands off! I have few enough of my own!"],
+		},
+		"damage_small": {
+			"nice": ["A scratch. I've got forty. People say it adds character.", "It can be stitched. Everything can be stitched. I'm the proof."],
+			"mid": ["I heard that. With the good ear.", "I polished that for a century. It took you a second."],
+			"angry": ["Gently, damn it! It's older than me! Than all of me!", "If that's how you carry, I shudder to think how you'd do surgery!"],
+		},
+		"damage_big": {
+			"mid": ["The {item}. I knew it when it was a tree.", "There goes the {item}. I'll get the needle and thread.",
+					"The {item} is dead. That isn't always the end, gentlemen. Is there a storm tonight?"],
+			"angry": ["The {item}! You've killed it! And the Professor is dead too, so who'll bring it back?!",
+					"The {item}! Even the peasants with torches left that alone!",
+					"Not the {item}! Something's shorting out in my head! I can smell it!"],
+		},
+		"knocked": ["I'm fine. Could someone count me? There should be two of everything.",
+				"Please don't get up on my account. I'll do it. In stages.", "That's the floor I waxed in 1911. Very good. Very slippery.",
+				"I've been dead, sir. It was more comfortable than that."],
+		"rivals": ["There's another crew outside! They didn't even bow!", "Strangers, gentlemen! And for once, they're not transparent!"],
+		"rivals_took": ["They're taking the {item}! I'd chase them, but I can only run as fast as my slower leg!",
+				"Thieves! They have the {item}! Jerome, for once in your death, do something useful!"],
+		"rivals_escaped": ["They got away. With the {item}. I shall inform Great-Grandma. By letter. From far away."],
+		"rivals_beaten": ["Bravo! They ran as if they'd seen a monster! ...Oh. It was me, wasn't it?",
+				"A magnificent brawl! If they've left any parts behind, I'm taking them!"],
+		"stolen": ["A thief has the {item}! Stop him! I need to see his hands! I might need them!",
+				"Somebody walked off with the {item}. And they didn't even scream when they saw me. Rude."],
+		"caught": ["Sir. My right hand was a pickpocket. It's embarrassed for you.",
+				"Put that back. I don't bite. I can't vouch for the teeth, they're not mine."],
+		"saw_loot": ["The {item} appears to be leaving in your pocket, sir.",
+				"Kindly return the {item}. I've counted everything here. Every night. Since 1834."],
+		"placed": {
+			"nice": ["Perfect. I'd cry, but that duct belongs to someone else.", "Exactly there. It looks as if it had always haunted this spot."],
+			"mid": ["It stands. Better than I do before noon.", "That'll do. At least nobody carries it back here."],
+			"angry": ["Crooked. And I have one shoulder higher than the other, so I know crooked!"],
+		},
+		"arrive": ["I have arrived. The driver got out at a red light and ran. I drove the rest myself.",
+				"So this is the new house. No cobwebs, no screams. I shall need some time to adjust.",
+				"Lovely. Quiet. Jerome's not here, is he? ...Is he?"],
+		"taxi": ["I'll go ahead in a cab. I always sit in front. In the trunk, people ask questions.",
+				"I'm off to the new house, gentlemen. Please don't tell Jerome the address."],
+		"nag": ["Gentlemen, standing still is my job.", "You've gone stiff. I can lend you some oil."],
+		"cut": ["Allow me to go first. If something's going to fall, let it fall on me. I've got spares."],
+		"help_take": ["Allow me. Carrying is what these arms were dug up for.", "I shall take this. The left hand objects, but it's been outvoted."],
+		"help_done": ["Served at the curb. Shall I ring the bell?", "Delivered. And with both hands still attached. A good day."],
+		"help_oops": ["Oh dear. That was the pianist. He never could carry anything.", "My apologies. Loose grip. Loose wrist. Loose everything."],
+		"emote_pee": ["Sir! Even the dead go outside!", "I have mopped up blood, ectoplasm and wine. But this, sir, is beneath me."],
+		"emote_fart": ["Was that Jerome? No. Jerome has no body to do it with.", "And I was told that I'm the one who's decomposing."],
+		"emote_nap": ["Is he dead? No? A pity. Lovely arms.", "There's a crypt for that, sir. With blankets."],
+		"emote_beer": ["Alcohol, sir? I was kept in it for a year.",
+				"Drinking in the drawing room. Without a glass. I've seen ghosts with better manners."],
+		"emote_smoke": ["No fire, please! I've had bad experiences with torches!",
+				"Put it out, sir. Half of me is flammable, and I don't know which half."],
+		"emote_boss": ["You point beautifully. My finger falls off when I do that."],
+		"emote_nose": ["Be careful up there, sir. That's how the Professor got my brain in."],
+		"emote_cash_ok": ["Money! I haven't been paid since 1834. I've been too polite to bring it up."],
+		"emote_beer_ok": ["To your health, gentlemen. And to whatever mine is called."],
+		"emote_smoke_ok": ["Smoke, sir, smoke. I do it too, only it comes out of my ears."],
+		"emote_nap_ok": ["Rest in peace, sir. I mean, rest. Just rest."],
+		"emote_fart_ok": ["Ha! Forgive me. One of my donors was twelve at heart."],
+		"emote_dance": ["Please stop, sir. My knees remember dancing, and they're trying to join in."],
+		"emote_dance_ok": ["Bravo! My knees were a dancer's! The rest of me was a bricklayer, so I'll just nod."],
+		"emote_wave_ok": ["I'd wave back, sir, but it tends to fly off.", "Good day, sir. A wave! And no scream first! How refreshing."],
+		"spooked": ["AAAGH! A GHOST! ...Oh. It's you, Jerome. We've TALKED about the doors.",
+				"It's him! Don't look! If you don't look, he doesn't exist!", "A hundred and ninety years, and I still jump! Every! Single! Time!",
+				"Save me, gentlemen! I'm only a monster!"],
+		"seance": ["Oh. OH. Two hundred and twenty volts. I feel a hundred and fifty again!",
+				"IT'S ALIVE! It's me! I'm alive! Who wants something carried?!"],
+		"organ": ["Not the organ! Jerome's been playing that tune since 1871! Since 1871!",
+				"Stop, I beg you! My head's only held on with twelve stitches!"],
+		"short": ["You've woken Great-Grandma?! I can't... bzzt... I simply... bzzzt...",
+				"Something just snapped in my head. Literally. Excuse me, gentle... bzzzt..."],
+		"short_up": ["Good morning. What year is it? ...Oh, no. That one.", "I'm back. I saw a light. It was the hallway lamp."],
+		"hand": ["Ah. My hand. Please don't step on it, it bruises.", "Excuse me. I seem to have dropped something. It's waving.",
+				"There it goes again. It was a pianist's. It wants to be free."],
+		"hand_back": ["There. Lefty-loosey, righty-tighty.", "Back on. Nobody saw anything, gentlemen.", "Good as new. That is, as good as 1834."],
+		"woke": ["I wasn't asleep! I was dead for a moment. It's different.", "Hm? What? I'm standing! I've been standing the whole time!",
+				"Forgive me. I shut down when nobody needs me. Since 1834, that's mostly Tuesdays."],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -3041,6 +3167,23 @@ const STORIES: Dictionary = {
 		["My wife wanted a patio. Romantic. With lanterns.", "So I made her one. Eight inches of reinforced concrete.",
 				"She asked where the flowers go. I said, lady, a TANK can go here.",
 				"I slept on that patio for a week. It didn't settle a millimeter."],
+	],
+	"kamerdyner": [
+		["The Professor made me during a storm. He shouted, it's alive! I shouted too. I was cold.",
+				"Then he looked at me for a while and said, well, somebody has to serve dinner.",
+				"The soup was cold too. It was that kind of evening."],
+		["Once, villagers came with torches and pitchforks. I opened the door and asked, whom shall I announce?",
+				"Nobody had ever asked them that. One started to cry.",
+				"I took their pitchforks at the coat check. They still haven't come back for them."],
+		["Jerome died in 1871. He tripped over a sideboard he was carrying by himself.",
+				"That's why he carries everything back. It's called unfinished business.",
+				"So please, gentlemen, lift in pairs. I couldn't stand a second one."],
+		["I went on a date once. She said I had beautiful eyes.", "I said, thank you, the brown one's from a notary in town.",
+				"It turned out she knew the notary. Rather well, in fact."],
+		["I went to the doctor about my back. He asked, since when does it hurt?", "I said, I'd have to ask its previous owner.",
+				"He wrote me a prescription for superglue and asked for a picture together."],
+		["I applied for a pension. The lady asked for my date of birth.", "I said, which part of me?",
+				"My left leg retired in March. The rest of me is waiting for a decision."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",

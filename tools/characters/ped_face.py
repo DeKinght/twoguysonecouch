@@ -32,7 +32,7 @@ N=11
 E={'kark':[(-.083,.222,.05,.032,None),(.083,.222,.05,.032,None)],'babcia':[(-.085,.095,.044,.024,.017),(.085,.092,.044,.024,.017)],'grubas':[(-.092,.268,.052,.026,.03),(.095,.268,.055,.026,.03)],
 'nerd':[(-.085,.275,.045,.042,.041),(.085,.275,.045,.042,.041)],'czarnababa':[(-.08,.225,.046,.03,.033),(.08,.225,.046,.03,.033)],'meksykanin':[(-.09,.27,.05,.028,.03),(.09,.27,.05,.028,.03)],
 'chinczyk':[(-.078,.25,.04,.022,.026),(.08,.25,.04,.022,.026)],'wazniak':[(-.1,.3,.054,.026,.027),(.1,.3,.056,.026,.027)],'influ':[(-.09,.215,.056,.038,.041),(.09,.215,.056,.038,.041)],
-'mafiozo':[(-.093,.298,.054,.026,.028),(.095,.298,.052,.026,.028)],'dziadek':[(-.1,.253,.064,.036,.035),(.1,.253,.064,.036,.035)],'zul':[(-.095,.236,.055,.034,.034),(.098,.236,.055,.034,.034)],'robotnik':[(-.093,.297,.054,.026,.03),(.092,.297,.054,.026,.03)],'brygadzista':[(-.094,.28,.055,.026,.025),(.099,.28,.055,.026,.025)]}
+'mafiozo':[(-.093,.298,.054,.026,.028),(.095,.298,.052,.026,.028)],'dziadek':[(-.1,.253,.064,.036,.035),(.1,.253,.064,.036,.035)],'zul':[(-.095,.236,.055,.034,.034),(.098,.236,.055,.034,.034)],'kamerdyner':[(-.1,.3,.056,.034,.032),(.1,.3,.056,.034,.032)],'robotnik':[(-.093,.297,.054,.026,.03),(.092,.297,.054,.026,.03)],'brygadzista':[(-.094,.28,.055,.026,.025),(.099,.28,.055,.026,.025)]}
 cells=[];res={}
 for n in sys.argv[2:] or E:
     H,uv,tri,tex=load(n); sc=rs.EmbreeScene(); TriangleMesh(sc,H[tri].astype('f4'))
@@ -42,7 +42,7 @@ for n in sys.argv[2:] or E:
         q=sc.run(O,np.tile(np.array([[0,0,-1]],'f4'),(len(O),1)),output=1); t=np.maximum(q['primID'],0); b=np.stack([1-q['u']-q['v'],q['u'],q['v']],1)
         U=(uv[tri[t]]*b[...,None]).sum(1); alb=tex[np.clip((U[:,1]*tex.shape[0]).astype(int),0,tex.shape[0]-1),np.clip((U[:,0]*tex.shape[1]).astype(int),0,tex.shape[1]-1)].reshape(h,px,3).astype(float)
         mx,mn=alb.max(2),alb.min(2); sat=(mx-mn)/(mx+1); box=(np.abs(X-cx)<hw)&(np.abs(Y-cy)<hh); yy=Y[:,0]
-        white=box&(sat<(.27 if n=='brygadzista' else .20))&(mx>125); lab,k=ni.label(ni.binary_closing(white,iterations=3)); sz=ni.sum(white,lab,range(1,k+1)); white&=np.isin(lab,1+np.flatnonzero(sz>.12*sz.max()))
+        white=box&(sat<(.27 if n=='brygadzista' else .20))&(mx>(185 if n=='kamerdyner' else 125)); lab,k=ni.label(ni.binary_closing(white,iterations=3)); sz=ni.sum(white,lab,range(1,k+1)); white&=np.isin(lab,1+np.flatnonzero(sz>.12*sz.max()))
         cols=np.flatnonzero(white.sum(0)>2); a,z=cols.min(),cols.max()
         spot=(np.abs(X-cx)<.018)&(np.abs(Y-(cy+(up or .02)))<.003); lid=np.median(alb[spot],0)
         low=np.full(px,np.nan);top=low.copy()
@@ -71,7 +71,7 @@ for n in sys.argv[2:] or E:
             f=lambda Q:np.interp(X[0],[x0+u*.000375 for u,v in Q],[y1-v*.000375 for u,v in Q]); a=int(K[0][0]*1.5); z=int(K[-1][0]*1.5); top=f(K); low=f(L); lid=np.median(alb[(np.abs(X-cx)<.02)&(np.abs(Y-(cy-.032))<.003)],0)
         top=ni.median_filter(np.where(np.isnan(top),low,top),25); lo2=ni.gaussian_filter1d(np.where(np.isnan(low),P(X[0]),low)[a:z+1],6); to2=ni.gaussian_filter1d(top[a:z+1],6)
         xs=np.linspace(a,z,N); gt=np.interp(xs,np.arange(a,z+1),to2); gl=np.interp(xs,np.arange(a,z+1),lo2)
-        zt=np.asarray(Image.open(R+'looks/'+n+'_a.png').convert('RGBA')).astype(float)/255; UU=U.reshape(h,px,2); ss=spot if up else (np.abs(X-cx)<.02)&(np.abs(Y-(cy-.032))<.003); q2=UU[ss]
+        zp=R+'looks/'+n+'_a.png'; zt=np.asarray(Image.open(zp).convert('RGBA')).astype(float)/255 if os.path.exists(zp) else np.zeros((8,8,4)); UU=U.reshape(h,px,2); ss=spot if up else (np.abs(X-cx)<.02)&(np.abs(Y-(cy-.032))<.003); q2=UU[ss]
         skin=float(np.median(zt[np.clip((q2[:,1]*zt.shape[0]).astype(int),0,zt.shape[0]-1),np.clip((q2[:,0]*zt.shape[1]).astype(int),0,zt.shape[1]-1),0]))
         print(n,'skóra na powiece %.2f'%skin)
         res.setdefault(n,[]).append(dict(x=[round(float(X[0,a]),4),round(float(X[0,z]),4)],top=[round(float(v),4) for v in gt],bot=[round(float(v),4) for v in gl],skin=round(skin),lid='%02x%02x%02x'%tuple(int(v) for v in lid)))

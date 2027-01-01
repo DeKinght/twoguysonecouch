@@ -70,6 +70,7 @@ const NAMES_ROBOTNIK: Array[String] = ["Kid With a Shovel", "Ronnie on Break", "
 		"Bobby Trial Period", "Jimmy Wrong Pipe", "Shovel Steve", "Travis Monday Morning", "Cody Hit a Cable", "Wes Detour", "Luke Until Friday"]
 const NAMES_BRYGADZISTA: Array[String] = ["Foreman Mustache", "Frank Crooked Again", "Boss Seven A.M.", "Big Hank Asphalt", "Chester Bad Back", "Walter Where's the Kid", "Norman By Friday",
 		"Gus Second Bratwurst", "Earl Load-Bearing", "Ray Spirit Level", "Vern Thermos", "Roy Four Years to Go", "Lou Detour", "Otto Concrete"]
+const NAMES_KAMERDYNER: Array[String] = ["Mortimer, Some Assembly Required"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -103,7 +104,8 @@ const TRAIT_ORDER: Array[String] = ["nerwus", "wyluz", "pedant", "gadula", "skne
 static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
-			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA][clampi(variant, 0, 17)]
+			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA,
+			NAMES_KAMERDYNER][clampi(variant, 0, 18)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).
@@ -139,6 +141,8 @@ static func cast(client: Dictionary, kinds: String, who: String) -> Dictionary:
 	rng.seed = hash([client["look"], "klient"])
 	var v: int = pool[rng.randi_range(0, pool.size() - 1)]
 	client["variant"] = v
+	if v == ClientLines.KAMERDYNER:      # kamerdyner nie pogania i nie liczy drobnych: albo pomaga nosić, albo pilnuje, żeby stało równo
+		client["trait"] = "pomocny" if rng.randf() < 0.65 else "pedant"
 	if who != "":
 		client["look"] = PedLook.plain_look(v)
 		client["name"] = who

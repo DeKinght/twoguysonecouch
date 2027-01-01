@@ -86,6 +86,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"zul": [1.2, 0.7, 1.1],
 	"robotnik": [6.0, 0.7, 0.25],
 	"brygadzista": [4.0, 0.45, 0.15],
+	"kamerdyner": [0.0, 0.0, 0.0],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -157,6 +158,8 @@ static func _warm() -> void:
 		SelfiePhone._mesh_for(c)
 	SelfiePhone._flash_mesh()
 	for v in Pedestrian.VARIANTS.size():
+		if Pedestrian.VARIANTS[v].get("rare", false):
+			continue
 		if Pedestrian.VARIANTS[v].get("cane", false):
 			WalkingCane.warm(float(Pedestrian.VARIANTS[v]["height"]) * Pedestrian.SCALE)
 		for look in 24 if Pedestrian.VARIANTS[v]["name"] in PedLook.HATS else 8:
@@ -174,11 +177,11 @@ func is_host() -> bool:
 	return multiplayer.multiplayer_peer == null or multiplayer.is_server()
 
 
-## Pozy odniesienia do wstawania (pierwsze klatki animacji) i stania (Pedestrian.refs).
-func prepare_refs() -> void:
-	if not Pedestrian.refs.is_empty():
-		return
+## Pozy odniesienia do wstawania (pierwsze klatki animacji) i stania (Pedestrian.refs). Rzadkich (kamerdyner) dopiero, gdy któryś się zjawi.
+func prepare_refs(rare: bool = false) -> void:
 	for variant in Pedestrian.VARIANTS.size():
+		if Pedestrian.refs.has(variant) or Pedestrian.VARIANTS[variant].get("rare", false) and not rare:
+			continue
 		var refs: Dictionary = {}
 		var v: Node3D = Pedestrian.make_visual(variant)
 		v.visible = false
@@ -429,6 +432,8 @@ func despawn(id: int) -> void:
 
 
 func _create(id: int, p: Vector3, yaw: float) -> Pedestrian:
+	if not Pedestrian.refs.has(Pedestrian.variant_for(id)):
+		prepare_refs(true)
 	var ped := Pedestrian.new()
 	ped.name = "Ped%d" % id
 	ped.id = id
