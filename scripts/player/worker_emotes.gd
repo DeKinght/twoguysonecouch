@@ -398,22 +398,23 @@ static func _pee(m: WorkerMotion, t: float) -> void:
 ## Drzemka: ziewa i przeciąga się, siada, kładzie z rękami pod głową i nogą na nodze. Brzuch chodzi jak miech, a pobudka jest nagła.
 static func _nap(m: WorkerMotion, t: float) -> void:
 	var yawn: float = on(t, 0.0, 1.05, 0.35)
-	var down: float = k(t, [[0.85, 0.0], [1.55, 0.45, "i"], [1.95, 0.45], [2.7, 1.0], [EmoteNap.T_WAKE, 1.0], [9.62, 0.42, "o"], [10.1, 0.45], [10.8, 0.0]])
+	var down: float = k(t, [[0.85, 0.0], [1.55, 0.45, "i"], [1.9, 0.45], [2.95, 1.0], [EmoteNap.T_WAKE, 1.0], [9.7, 0.42], [10.1, 0.45], [10.8, 0.0]])
 	var sat: float = smoothstep(0.0, 0.42, down)
 	var lay: float = smoothstep(0.45, 1.0, down)
 	var snore: float = sin((t - 2.0) * TAU / EmoteNap.BREATH) * lay
 	var thud: float = hit(t, 1.55, 0.4)
-	var startle: float = on(t, EmoteNap.T_WAKE + 0.05, 10.05, 0.26)
+	var startle: float = on(t, EmoteNap.T_WAKE + 0.1, 10.15, 0.34)
 	m.hips(Vector3(0, 0.02 * yawn - 0.215 * sat, 0.16 * sat))
 	m.pelvis(Vector3(16.0 * sat * (1.0 - lay) + 82.0 * lay, 0, 0))
 	m.chest(Vector3(11.0 * yawn - 22.0 * sat * (1.0 - lay) - 8.0 * thud + 6.0 * snore * lay + 7.0 * startle, 5.0 * sin(t * 5.0) * yawn, 0))
 	m.head(Vector3(15.0 * yawn - 9.0 * thud - 16.0 * lay + 8.0 * snore + 8.0 * startle, 30.0 * sin((t - 9.4) * 9.5) * startle, 7.0 * lay))
-	var under: float = smoothstep(1.95, 3.0, t) * (1.0 - smoothstep(EmoteNap.T_WAKE - 0.2, EmoteNap.T_WAKE + 0.3, t))
+	var under: float = smoothstep(1.95, 3.0, t) * (1.0 - smoothstep(EmoteNap.T_WAKE + 0.2, EmoteNap.T_WAKE + 0.6, t))
 	for i in 2:
 		var s: float = -1.0 if i == L else 1.0
 		put(m, i, Vector3(s * 0.40, 1.00 + 0.02 * sin(t * 4.0), 0.03), Vector3(s * 0.35, 0.9, 0.1), Vector3(0, 0.2, -1), yawn)
 		m.hand(i, Vector3(s * 0.27, 0.10, 0.36), on(t, 1.05, 3.2, 0.5) + on(t, 9.95, 10.9, 0.4), 0.0, 0.0)
-		m.hand(i, Vector3(s * 0.30, 0.17, 0.72), under, 0.0, 0.0)
+		# Miejsce pod głową wstaje razem z tułowiem, więc dłonie nie przelatują przez ciało.
+		m.hand(i, Vector3(s * 0.43, 0.76, 0.06).lerp(Vector3(s * 0.30, 0.17, 0.72), lay) + Vector3(s * 0.08, 0.06, 0) * sin(PI * lay), under, 0.0, 0.0)
 		m.aim_hand(i, Vector3(-s * 0.9, -0.15, 0.35), under)
 		put(m, i, Vector3(s * 0.40, 0.62 + 0.05 * sin(t * 27.0 + i * PI), 0.0), Vector3(s * 0.5, 0.7, -0.4), Vector3(0, 0, -1), startle)
 		m.curl(i, k(t, [[0.0, 0.9], [0.9, 0.9], [1.2, 0.2], [9.2, 0.25], [9.4, 0.0], [10.2, 0.2]]))
@@ -527,7 +528,7 @@ static func _cash(m: WorkerMotion, t: float) -> void:
 	var flick: float = fposmod(t * EmoteCash.RATE, 1.0)
 	put(m, R, Vector3(0.06 + 0.11 * smoothstep(0.0, 0.7, flick), 0.80 + 0.06 * sin(flick * PI), -0.44), Vector3(-0.7, 0.25 + 0.3 * sin(flick * PI), -0.5), Vector3(-0.1, -0.9, 0.3), count)
 	# „Ćśś”: palec pionowo na wąsie.
-	var psst: float = on(t, 3.5, 4.55, 0.22)
+	var psst: float = on(t, 3.5, 4.65, 0.32)
 	put(m, R, MOUTH + Vector3(0.05, -0.10, -0.09), Vector3(-0.2, 1.0, 0.05), Vector3(-0.9, 0, 0.35), psst, 1.0)
 	m.curl(R, 0.35)
 	m.point(R, psst)
@@ -552,7 +553,7 @@ static func _nose(m: WorkerMotion, t: float) -> void:
 	var roll: float = on(t, 3.35, EmoteNose.T_FLICK, 0.2)
 	_left(m, k(t, [[EmoteNose.T_OUT, Vector3(0.24, 0.92, -0.32)], [2.8, Vector3(0.38, 0.84, -0.27), "b"], [3.15, Vector3(0.30, 0.86, -0.28)], [3.9, Vector3(0.28, 0.84, -0.29)], [EmoteNose.T_FLICK - 0.1, Vector3(0.34, 0.86, -0.14)],
 			[EmoteNose.T_FLICK + 0.05, Vector3(0.26, 0.88, -0.36), "i"]]) + Vector3(sin(t * 22.0) * 0.006, 0, 0) * roll, Vector3(-0.1, 0.95, -0.25), Vector3(-0.7, 0, 0.7), show_it)
-	var after: float = on(t, EmoteNose.T_FLICK - 0.08, EmoteNose.T_FLICK + 0.5, 0.15)
+	var after: float = on(t, EmoteNose.T_FLICK - 0.08, EmoteNose.T_FLICK + 0.65, 0.2)
 	_left(m, Vector3(0.27, 0.86, -0.33), Vector3(-0.05, 0.35, -0.9), Vector3(-0.7, -0.6, 0.1), after)
 	var wipe: float = on(t, EmoteNose.T_FLICK + 0.35, 5.7, 0.25)
 	_left(m, Vector3(0.34, 0.45 + 0.055 * sin(t * 13.0), 0.02), Vector3(0.05, -0.95, -0.2), Vector3(-1, 0, 0), wipe)
@@ -611,7 +612,7 @@ static func _dance(m: WorkerMotion, t: float) -> void:
 	m.head(Vector3(6.0 + 3.0 * cos(hula), 9.0 * sin(hula * 0.5), 6.0 * sin(hula + 0.6)) * c)
 	# 4. Zamach i obrót na jednej nodze, ręce przy piersi.
 	var wind: float = on(t, 5.45, 5.85, 0.16)
-	var tuck: float = on(t, 5.75, 6.95, 0.2)
+	var tuck: float = on(t, 5.75, 7.2, 0.28)
 	m.hips(Vector3(0, -0.06 * wind + 0.035 * tuck, 0))
 	m.chest(Vector3(-4.0 * wind + 5.0 * tuck, 26.0 * wind, 0))
 	m.head(Vector3(4.0 * tuck, 20.0 * wind - 16.0 * tuck, 0))
@@ -631,7 +632,7 @@ static func _dance(m: WorkerMotion, t: float) -> void:
 	m.akimbo(L, e)
 	for i in 2:
 		var s: float = -1.0 if i == L else 1.0
-		put(m, i, Vector3(s * 0.36, 0.97, 0.02), Vector3(-s * 0.75, 0.45, 0.45), Vector3(0, 0.1, -1), c)
+		put(m, i, Vector3(s * 0.44, 0.97, -0.02), Vector3(-s * 0.45, 0.85, 0.2), Vector3(0, 0.1, -1), c)
 		m.foot(i, Vector3(s * 0.065, 0, 0), 0.0, -s * 18.0, c)
 		put(m, i, Vector3(s * 0.09, 0.72, -0.33), Vector3(-s * 0.7, 0.55, -0.3), Vector3(0, 0, 1), tuck)
 		put(m, i, Vector3(0.10 - s * -0.28, 0.66, -0.26), Vector3(-0.6, 0.1, -0.6), Vector3(0, -1, 0), wind)
