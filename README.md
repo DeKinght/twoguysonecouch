@@ -141,6 +141,7 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   `flip` (co takt na drugą stronę), `k` z rodzajem dojazdu (`"b"` przestrzeliwuje, `"i"` rozpędza się, `"o"` hamuje). Dłonie trzymaj z boku twarzy i pamiętaj,
   że ręka sięga ledwie 0,35-0,45 m od barku: dalszy cel tylko ją wyprostuje.
 - Tułów, głowa i biodra idą za pozą na sprężynach (`WorkerMotion._follow`, tłumienie na emotkę w `WorkerEmotes.SOFT`), stąd zamach i dobicie.
+  Brzuch faluje sam za ruchem bioder; `belly` go wypina, `puff` rozciąga głowę albo nadyma policzki (`WorkerMotion._squash`, skala kości cofnięta w następnej).
 - Nowa emotka: funkcja i długość w `WorkerEmotes`, podklasa `EmoteFx` z rekwizytami i dźwiękiem, wpis w `Emotes.LIST`.
 - Podgląd klatek: `godot --path . --resolution 400x400 --fixed-fps 30 res://tools/preview/emote_sheet.tscn -- <katalog> <id>`. Szybciej (wiele chwil w jednym
   obrazku, zbliżenia): `emote_strip.tscn -- <katalog> <id ...> [chwile=1.2,3.4] [zoom=1.5]`, film: `emote_film.tscn`.

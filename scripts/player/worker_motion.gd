@@ -88,6 +88,7 @@ var _fidget: String = ""
 var _fidget_t: float = 0.0
 var _fidget_wait: float = 4.0
 var _stretched: bool = false
+var _squashed: bool = false
 
 var emote: String = ""                ## trwająca emotka (WorkerEmotes) - ustawia CharacterModel
 var live_pose: Callable               ## poza minigierki (MiniGame.pose), grana jako emotka "gra"
@@ -95,7 +96,7 @@ var _emote_id: String = ""
 var _emote_t: float = 0.0
 var _emote_w: float = 0.0
 ## Sprężysty tułów w emotkach: klatka, głowa i biodra [położenie, prędkość, ostatni cel] - ruch lekko przestrzeliwuje i dochodzi.
-var _soft: Array = [[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]]
+var _soft: Array = [[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO], [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]]      ## piąta: brzuch (x) i głowa (y)
 var _soft_dt: float = 0.0
 var _soft_on: bool = false
 var _soft_snap: bool = false          ## po skoku w czasie sprężyny stoją od razu na miejscu (posągi, podgląd)
@@ -315,6 +316,8 @@ var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
 var _hand_up: Array[Vector3] = [Vector3.UP, Vector3.UP]       ## w którą stronę patrzy palec wskazujący (gdy dłoń celuje)
 var _twist: Array[float] = [0.0, 0.0]                 ## ile skrętu dłoni przejmuje przedramię
+var _belly: float = 0.0               ## o ile szerszy brzuch (0.1 = 10%)
+var _puff: float = 0.0                ## głowa: + rozciągnięta w górę, - spłaszczona i nadęta
 var _spin: float = 0.0
 
 
@@ -324,6 +327,10 @@ func apply() -> void:
 		for logical: String in ["LowerLeg.L", "Foot.L", "LowerLeg.R", "Foot.R", "LowerArm.L", "Hand.L", "LowerArm.R", "Hand.R"]:
 			_sk.set_bone_pose_position(_bones[logical], _sk.get_bone_rest(_bones[logical]).origin)
 	if _w <= 0.0:
+		if _squashed:
+			_squashed = false
+			for bone: int in [_bones["Spine"], _sk.get_bone_parent(_bones["Chest"]), _bones["Head"]]:
+				_sk.set_bone_pose_scale(bone, Vector3.ONE)
 		return
 	_to_char = _base_to_char
 	_to_sk = _to_char.affine_inverse()
@@ -346,6 +353,8 @@ func apply() -> void:
 		_twist[i] = 0.0
 		_foot_w[i] = 0.0
 	_spin = 0.0
+	_belly = 0.0
+	_puff = 0.0
 	_body()
 	_arms()
 	_gestures()
@@ -359,12 +368,15 @@ func apply() -> void:
 			_head_rot = before[1] + _follow(1, _head_rot - before[1], 2.9, 0.5 * z, 0.3)
 			_hip_rot = before[2] + _follow(2, _hip_rot - before[2], 3.8, 0.6 * z, 0.8)
 			_hip_at = before[3] + _follow(3, _hip_at - before[3], 4.2, 0.62 * z, 0.9)
+			# Brzuch faluje sam: gdy biodra lecą w górę, zostaje w dole, a potem dogania.
+			_follow(4, Vector3(_belly + clampf(-(_soft[3][1] as Vector3).y * 0.22, -0.07, 0.07), _puff, 0.0), 3.3, 0.24, 0.0)
 	elif _soft_on:
 		_chest_rot += _follow(0, Vector3.ZERO, 3.4, 1.0, 0.0)
 		_head_rot += _follow(1, Vector3.ZERO, 2.9, 1.0, 0.0)
 		_hip_rot += _follow(2, Vector3.ZERO, 3.8, 1.0, 0.0)
 		_hip_at += _follow(3, Vector3.ZERO, 4.2, 1.0, 0.0)
-		_soft_on = (_soft[0][0] as Vector3).length() + (_soft[1][0] as Vector3).length() + (_soft[2][0] as Vector3).length() > 0.3
+		_follow(4, Vector3.ZERO, 3.3, 0.5, 0.0)
+		_soft_on = (_soft[0][0] as Vector3).length() + (_soft[1][0] as Vector3).length() + (_soft[2][0] as Vector3).length() + (_soft[4][0] as Vector3).length() * 60.0 > 0.3
 		if not _soft_on:
 			for s: Array in _soft:
 				s.fill(Vector3.ZERO)
@@ -618,6 +630,16 @@ func head(deg: Vector3) -> void:
 	_head_rot += deg * _emote_w
 
 
+## Brzuch: + wypięty, - wciągnięty (0.1 = 10%).
+func belly(amount: float) -> void:
+	_belly += amount * _emote_w
+
+
+## Głowa: + wyciągnięta, - ściśnięta z nadętymi policzkami.
+func puff(amount: float) -> void:
+	_puff += amount * _emote_w
+
+
 ## Dłoń i (0 = lewa) do punktu; on_head: punkt należy do głowy; grab: punkt ma trafić we wnętrze dłoni.
 func hand(i: int, at: Vector3, w: float, on_head: float, grab: float) -> void:
 	w = clampf(w, 0.0, 1.0) * _emote_w
@@ -718,6 +740,23 @@ func _pose_body() -> void:
 	_turn_bone("Chest", _euler(_chest_rot * 0.5 * _w))
 	_turn_bone("Neck", _euler(_head_rot * 0.35 * _w))
 	_turn_bone("Head", _euler(_head_rot * 0.65 * _w))
+	_squash()
+
+
+## Brzuch wszerz i głowa wzdłuż (kreskówkowe ściśnij-rozciągnij). Następna kość kręgosłupa odwraca skalę, więc reszta ciała jej nie czuje.
+func _squash() -> void:
+	var fat: float = clampf((_soft[4][0] as Vector3).x, -0.14, 0.2) * _w
+	var tall: float = clampf((_soft[4][0] as Vector3).y, -0.12, 0.12) * _w
+	if absf(fat) < 0.002 and absf(tall) < 0.002:
+		if not _squashed:
+			return
+		fat = 0.0
+		tall = 0.0
+	_squashed = fat != 0.0 or tall != 0.0
+	var belly := Vector3(1.0 + fat, 1.0 - fat * 0.35, 1.0 + fat)
+	_sk.set_bone_pose_scale(_bones["Spine"], belly)
+	_sk.set_bone_pose_scale(_sk.get_bone_parent(_bones["Chest"]), Vector3.ONE / belly)
+	_sk.set_bone_pose_scale(_bones["Head"], Vector3(1.0 - tall * 0.6, 1.0 + tall, 1.0 - tall * 0.6))
 
 
 func _pose_arms() -> void:

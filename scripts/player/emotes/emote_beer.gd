@@ -89,7 +89,7 @@ func update(prev: float, t: float) -> void:
 		var tilt: float = lerpf(0.55, -0.6, smoothstep(T_DRINK - 0.1, T_DRINK_END - 0.2, t))
 		var axis := Vector3(0.0, tilt, 0.85).normalized()
 		var at_lips := place(_at_head) * Transform3D(basis_along(axis), MOUTH_OFFSET - axis * CAN_HEIGHT * 0.48)
-		_can.global_transform = place(_at_hand).interpolate_with(at_lips, WorkerEmotes.on(t, T_DRINK - 0.25, T_DRINK_END + 0.2, 0.2))
+		_can.global_transform = place(_at_hand).interpolate_with(at_lips, WorkerEmotes.on(t, T_DRINK - 0.25, T_DRINK_END + 0.14, 0.2))
 		var opened: bool = t >= T_OPEN
 		_hole.visible = opened
 		_tab.rotation.x = deg_to_rad(-70.0) if opened else 0.0

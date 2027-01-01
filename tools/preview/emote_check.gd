@@ -71,5 +71,11 @@ func _ready() -> void:
 	Input.action_release("move_forward")
 	var stopped: bool = not player.emotes.is_playing() and m.motion.emote == ""
 	print("OK   ruch przerywa emotkę" if stopped else "ŹLE  ruch nie przerwał emotki")
-	print("WYNIK: ", "OK" if ok and stopped else "BŁĄD")
+	for i in 90:
+		await get_tree().process_frame
+	var flat: bool = true
+	for bone: String in ["Spine", "Chest", "Head"]:
+		flat = flat and m.skeleton.get_bone_pose_scale(m.skeleton.find_bone(m.bone_name(bone))).distance_to(Vector3.ONE) < 0.005
+	print("OK   brzuch i głowa wracają do swoich rozmiarów" if flat else "ŹLE  brzuch albo głowa zostały rozciągnięte")
+	print("WYNIK: ", "OK" if ok and stopped and flat else "BŁĄD")
 	get_tree().quit()
