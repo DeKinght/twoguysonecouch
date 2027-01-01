@@ -137,7 +137,9 @@ func _run() -> void:
 	_check("podanie: %s" % ("pass" in seen), "pass" in seen)
 	_check("premia taka sama u obu: %d zł, combo x%.1f" % [stunts.total, stunts.mult()], stunts.total > 0)
 	# (Nie wejściowe - te otwiera też sam klient zlecenia.) Klient otwiera drzwi - otwierają się od niego, u obu na tę samą stronę.
-	var door := level.world.pickup_house.find_children("*", "Door", true, false).filter(func(d: Node) -> bool: return (d as Door).sound == null and d.name != "DrzwiWejsciowe")[0] as Door
+	var doors: Array = level.world.pickup_house.find_children("*", "Door", true, false).filter(func(d: Node) -> bool: return (d as Door).sound == null)
+	var inner: Array = doors.filter(func(d: Node) -> bool: return not String(d.name) in ["DrzwiWejsciowe", "Wejscie"])
+	var door: Door = (inner if not inner.is_empty() else doors)[0]
 	if not host:
 		me.global_position = door.to_global(Vector3(1.0, 0.0, 0.5))
 		await _sec(0.5)
