@@ -124,6 +124,8 @@ var _help_left: Dictionary = {}
 var _help_arrived: bool = false
 var _furn_t: float = 0.0
 var _gesture: String = ""
+var _dressed: int = 0                ## pieszy, który u tego gracza dostał już gest i dłoń (numer węzła)
+var _hand_lies: Array = []           ## [gdzie, obrót] odpadniętej dłoni kamerdynera albo nic
 ## Gest "w ciszy" (z zachowania) i gest na czas mówienia (animacja rozmowy, nadpisuje ten pierwszy).
 var _gest_base: String = ""
 var _talk_g: String = ""
@@ -196,11 +198,21 @@ func _process(_delta: float) -> void:
 	if pd != null:
 		pd.set_look(int(client.get("look", 1)))  # kolory jak na zdjęciu w zleceniu
 		pd.face.base = PedFace.of_mood(mood)
+		if pd.get_instance_id() != _dressed:
+			_dress(pd)
 		if pd.butler != null:
 			pd.butler.mood = mood
 	if _bubble != null:
 		_bubble.ped = pd
 		_bubble.mood = mood
+
+
+## Gest i dłoń potrafią dojść do gościa, zanim pojawi się u niego pieszy - nakładamy je, gdy tylko jest.
+func _dress(pd: Pedestrian) -> void:
+	_dressed = pd.get_instance_id()
+	pd.gesture = _gesture
+	if pd.butler != null and not _hand_lies.is_empty() and not pd.butler.hand_off:
+		pd.butler.drop_hand(_hand_lies[0], _hand_lies[1])
 
 
 # --- Host: start -------------------------------------------------------------------------------
@@ -1528,6 +1540,7 @@ func _rpc_gesture(g: String) -> void:
 ## Kamerdynerowi odpadła dłoń (leży w `at`) albo wróciła na nadgarstek.
 @rpc("authority", "call_local", "reliable")
 func _rpc_hand(off: bool, at: Vector3, yaw: float) -> void:
+	_hand_lies = [at, yaw] if off else []
 	var pd: Pedestrian = ped()
 	if pd == null or pd.butler == null:
 		return

@@ -59,6 +59,7 @@ func _run() -> void:
 	# Śpi, zanim ktoś przyjdzie.
 	await _until(func() -> bool: return ped.gesture == "sleep", 20.0)
 	await _sec(2.0)
+	print("     gest=%s drzemka=%.2f stan=%d klatki/s=%d" % [ped.gesture, b._nap, ped.state, Engine.get_frames_per_second()])
 	_check("śpi na stojąco u obu", ped.gesture == "sleep" and b._nap > 0.9 and b.asleep())
 	await _together(1)
 	if host:
