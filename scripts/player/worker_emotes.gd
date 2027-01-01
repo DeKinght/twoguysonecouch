@@ -278,25 +278,31 @@ static func step(m: WorkerMotion, i: int, t: float, a: float, b: float, to: Vect
 ## Fajka. Zgarbiony odpala w osłonie dłoni, potem luz: ciężar na jednej nodze, kciuk za szelką, buch z odchyleniem i pstryk z zamachu.
 static func _smoke(m: WorkerMotion, t: float) -> void:
 	var S := EmoteSmoke
-	var lips := MOUTH + Vector3(0.05, -0.02, -0.06)
-	var flame := lips + Vector3(0.05, -0.05, -0.06)
-	var pinch := lips + Vector3(0.09, -0.05, 0.02)           # z boku, żeby nie zasłaniać twarzy
-	var away := Vector3(0.44, 0.80, -0.16)
-	var at: Vector3 = k(t, [[0.15, BIB], [S.T_CIG_OUT, BIB], [0.85, Vector3(0.22, 0.80, -0.36)], [S.T_TO_LIPS - 0.1, lips], [S.T_TO_LIPS + 0.1, lips], [1.7, POCKET], [1.95, POCKET],
-			[2.45, flame], [S.T_FLAME_OFF, flame], [S.T_LIGHTER_IN, POCKET],
-			[S.T_TAKE - 0.1, pinch], [S.T_DRAG1_END, pinch], [S.T_DRAG1_END + 0.45, away, "b"], [S.T_DRAG2 - 0.5, away], [S.T_DRAG2 - 0.05, pinch],
-			[S.T_DRAG2_END, pinch], [8.3, Vector3(0.36, 0.80, -0.10)], [S.T_FLICK, Vector3(0.27, 0.90, -0.30), "i"], [9.1, Vector3(0.30, 0.78, -0.27), "o"]])
-	var near: float = maxf(on(t, 0.9, 1.5), maxf(on(t, 2.1, 3.8), maxf(on(t, 4.2, 5.45), on(t, 7.0, 8.05))))
-	m.hand(R, at, on(t, 0.0, 9.6, 0.4), near, 1.0)
-	var held: float = maxf(on(t, 4.25, 5.5), on(t, 7.0, 8.1))               # papieros między palcami, dłoń przy wąsie
+	var cig: Vector3 = S.CIG_DIR                                        # papieros w ustach: od warg do żaru
+	var lips: Vector3 = S.LIPS + cig * 0.027                             # tu łapią go palce
+	var spark: Vector3 = S.LIPS + cig * (S.FILTER_LEN + S.PAPER_LEN) + Vector3(-0.022, -0.112, -0.01)
+	var away := Vector3(0.47, 0.90, -0.20)
+	var held: float = maxf(on(t, 0.55, 1.5, 0.2), maxf(on(t, 4.2, 5.45, 0.3), on(t, 6.95, 8.1, 0.3)))
 	var loose: float = on(t, 5.35, 7.25, 0.35)
-	m.palm(R, Vector3(-0.88, 0.45, -0.1), Vector3(0.0, 0.1, 1.0), held)
-	m.palm(R, Vector3(0.25, 0.95, -0.25), Vector3(-0.9, 0.1, 0.1), loose)
-	m.palm(R, Vector3(-0.45, 0.35, -0.75), Vector3(0.1, -0.1, 0.9), on(t, 2.1, 3.75, 0.3))
-	m.palm(R, Vector3(-0.15, lerpf(0.9, 0.1, smoothstep(S.T_FLICK - 0.06, S.T_FLICK + 0.06, t)), -0.5), Vector3(-0.9, 0.2, 0.1), on(t, 8.1, 9.5, 0.3))
-	m.curl(R, k(t, [[0.0, 0.42], [1.5, 0.42], [1.8, 0.85], [3.95, 0.85], [4.3, 0.35], [8.4, 0.35], [S.T_FLICK - 0.03, 0.8], [S.T_FLICK + 0.07, 0.0], [9.3, 0.15]]))
+	# Papieros w „nożycach”: wskazujący i środkowy, dłoń z boku twarzy.
+	m.hold(R, k(t, [[0.15, BIB + Vector3(-0.02, 0.02, 0.0)], [S.T_CIG_OUT, BIB + Vector3(-0.02, 0.02, 0.0)], [0.9, Vector3(0.12, 0.84, -0.40)], [S.T_TO_LIPS - 0.05, lips], [S.T_TO_LIPS + 0.15, lips]]), S.BETWEEN,
+			Vector3(-0.38, 0.90, 0.25), -cig, on(t, 0.0, 1.75, 0.35), on(t, 0.95, 1.6))
+	m.hand(R, POCKET, on(t, 1.45, 2.25, 0.25), 0.0, 0.0)
+	# Zapalniczka w pięści, płomień dokładnie pod żarem.
+	m.hold(R, k(t, [[S.T_LIGHTER_OUT, spark + Vector3(0.06, -0.10, 0.0)], [2.35, spark + Vector3(0.0, -0.012, 0.0)], [S.T_FAIL, spark + Vector3(0.0, -0.012, 0.0)], [S.T_FLAME, spark]]), S.LIGHTER, Vector3(-0.97, 0.0, -0.25), Vector3(-0.25, 0.0, 0.97),
+			on(t, 2.0, 3.85, 0.3), on(t, 2.0, 3.85, 0.3))
+	m.hand(R, POCKET, on(t, 3.65, 4.3, 0.25), 0.0, 0.0)
+	# Buch, luz z papierosem obok głowy, drugi buch i pstryk.
+	m.hold(R, k(t, [[S.T_TAKE - 0.15, lips], [S.T_DRAG1_END, lips], [S.T_DRAG1_END + 0.5, away, "b"], [S.T_DRAG2 - 0.5, away], [S.T_DRAG2 - 0.05, lips], [S.T_DRAG2_END + 0.05, lips],
+			[8.35, Vector3(0.42, 0.92, -0.16)], [S.T_FLICK, Vector3(0.32, 0.96, -0.40), "i"], [9.1, Vector3(0.33, 0.86, -0.38), "o"]]), S.BETWEEN,
+			k(t, [[S.T_DRAG1_END, Vector3(-0.38, 0.90, 0.25)], [S.T_DRAG1_END + 0.5, Vector3(0.05, 0.95, -0.3)], [S.T_DRAG2 - 0.5, Vector3(0.05, 0.95, -0.3)], [S.T_DRAG2 - 0.05, Vector3(-0.38, 0.90, 0.25)],
+			[S.T_DRAG2_END + 0.05, Vector3(-0.38, 0.90, 0.25)], [8.35, Vector3(-0.1, 0.95, -0.2)], [S.T_FLICK + 0.05, Vector3(-0.1, 0.35, -0.9), "i"]]),
+			k(t, [[S.T_DRAG1_END, -cig], [S.T_DRAG1_END + 0.5, Vector3(-0.85, 0.0, 0.5)], [S.T_DRAG2 - 0.5, Vector3(-0.85, 0.0, 0.5)], [S.T_DRAG2 - 0.05, -cig], [S.T_DRAG2_END + 0.05, -cig], [8.35, Vector3(-0.9, 0.0, 0.4)]]),
+			on(t, 4.0, 9.6, 0.35), held)
+	m.curl(R, k(t, [[0.0, 0.5], [1.5, 0.5], [1.8, 0.8], [3.95, 0.8], [4.3, 0.55], [8.4, 0.55], [S.T_FLICK - 0.03, 0.8], [S.T_FLICK + 0.07, 0.0], [9.3, 0.15]]))
+	m.two(R, 0.8 * maxf(on(t, 0.4, 1.6, 0.2), on(t, 4.1, S.T_FLICK - 0.02, 0.2)))
 	# Lewa: osłania płomień, potem kciuk za szelką.
-	put(m, L, MOUTH + Vector3(-0.11, 0.0, -0.12), Vector3(0.55, 0.65, -0.35), Vector3(0.75, -0.1, 0.5), on(t, 2.15, 3.85, 0.35), 1.0, 1.0)
+	put(m, L, MOUTH + Vector3(-0.10, -0.20, -0.10), Vector3(0.1, 0.95, -0.25), Vector3(0.95, 0.1, 0.25), on(t, 2.15, 3.85, 0.35), 1.0)
 	put(m, L, Vector3(-0.17, 0.63, -0.25), Vector3(0.75, -0.35, -0.3), Vector3(0.0, 0.1, 1.0), on(t, 3.9, 9.3, 0.45))
 	m.curl(L, k(t, [[2.0, 0.3], [3.8, 0.3], [4.2, 0.75]]))
 	var light: float = on(t, 2.2, 3.75, 0.35)
@@ -321,25 +327,32 @@ static func _smoke(m: WorkerMotion, t: float) -> void:
 ## Browar. Puszka zza szelek, otwarcie od siebie, duszkiem z odchyleniem do tyłu, beknięcie całym ciałem, puszka o kask i rzut przez ramię.
 static func _beer(m: WorkerMotion, t: float) -> void:
 	var B := EmoteBeer
-	var can := MOUTH + Vector3(0.0, 0.0, -0.10)
-	var front := Vector3(0.10, 0.78, -0.42)
-	var hold := Vector3(0.38, 0.74, -0.24)
-	var bonk := Vector3(0.20, 1.17, -0.13)
-	var at: Vector3 = k(t, [[0.1, BIB], [B.T_CAN_OUT, BIB], [0.95, Vector3(0.20, 0.92, -0.38), "b"], [1.2, front], [B.T_DRINK - 0.4, front], [B.T_DRINK, can], [B.T_DRINK_END + 0.1, can],
-			[B.T_DRINK_END + 0.55, hold, "b"], [6.9, hold], [7.24, Vector3(0.50, 1.02, -0.12)], [B.T_CRUSH - 0.03, bonk, "i"], [B.T_CRUSH + 0.2, bonk],
-			[7.98, Vector3(0.14, 0.88, -0.43)], [8.22, Vector3(0.14, 0.88, -0.43)], [B.T_TOSS - 0.22, Vector3(0.28, 0.58, -0.34)],
-			[B.T_TOSS + 0.04, Vector3(0.34, 1.11, 0.02), "i"], [9.05, Vector3(0.36, 1.02, 0.0), "o"]])
-	var near: float = maxf(on(t, 1.9, 4.95, 0.35), on(t, 7.05, 7.85, 0.3))
-	m.hand(R, at, on(t, 0.0, 9.6, 0.45), near, 1.0)
-	m.curl(R, k(t, [[0.0, 0.5], [B.T_TOSS - 0.02, 0.5], [B.T_TOSS + 0.08, 0.0], [9.3, 0.1]]))
-	m.elbow_out(R, on(t, 2.0, 4.9, 0.4) * 0.3)
-	m.palm(R, Vector3(-0.8, 0.0, -0.5), Vector3(-0.5, 0.0, 0.85), on(t, 0.6, 2.1, 0.3))
-	m.palm(R, Vector3(-0.35, 0.05, -0.9), Vector3(-0.9, 0.0, 0.35), on(t, 4.95, 7.1, 0.3))
-	m.palm(R, Vector3(-0.2, 0.9, 0.5), Vector3(-0.3, 0.3, -0.9), on(t, B.T_TOSS - 0.05, 9.4, 0.2))
-	# Lewa: odrywa zawleczkę, potem na biodro.
+	# Puszka trzymana całą dłonią: [czas, środek puszki, dokąd wieczko, gdzie patrzy wnętrze dłoni].
+	var up := Vector3(0, 1, 0)
+	var side := Vector3(-0.95, 0, -0.3)
+	var bib := BIB + Vector3(0.0, -0.01, 0.0)
+	var front := Vector3(0.07, 0.70, -0.35)
+	var chill := Vector3(0.33, 0.75, -0.30)
+	var bonk := Vector3(0.33, 1.13, -0.12)
+	var look_at := Vector3(0.17, 0.86, -0.38)
+	var at: Vector3 = k(t, [[0.1, bib], [B.T_CAN_OUT, bib], [0.95, Vector3(0.17, 0.86, -0.37), "b"], [1.2, front], [B.T_DRINK - 0.4, front], [B.T_DRINK, B.lips_center(t)], [B.T_DRINK_END + 0.1, B.lips_center(t)],
+			[B.T_DRINK_END + 0.6, chill, "b"], [6.9, chill], [7.24, Vector3(0.50, 1.02, -0.13)], [B.T_CRUSH - 0.03, bonk, "i"], [B.T_CRUSH + 0.2, bonk], [7.98, look_at], [8.22, look_at],
+			[B.T_TOSS - 0.24, Vector3(0.32, 0.66, -0.34)], [B.T_TOSS + 0.06, Vector3(0.36, 1.13, 0.05), "i"], [9.05, Vector3(0.37, 1.10, 0.02), "o"]])
+	var lid: Vector3 = k(t, [[0.95, up], [B.T_DRINK - 0.4, up], [B.T_DRINK, B.lips_axis(t)], [B.T_DRINK_END + 0.1, B.lips_axis(t)], [B.T_DRINK_END + 0.6, Vector3(-0.1, 1, 0.1)], [6.9, Vector3(-0.1, 1, 0.1)],
+			[7.24, Vector3(-0.8, 0.25, 0.45)], [B.T_CRUSH + 0.2, Vector3(-0.8, 0.25, 0.45)], [7.98, Vector3(-0.2, 1, 0.15)], [8.22, Vector3(-0.2, 1, 0.15)], [B.T_TOSS - 0.22, Vector3(-0.5, 0.8, 0.1)], [B.T_TOSS + 0.04, Vector3(-0.8, 0.0, 0.5)]])
+	var face_to: Vector3 = k(t, [[B.T_CAN_OUT, Vector3(-0.3, 0, 1)], [0.95, side], [B.T_DRINK - 0.4, side], [B.T_DRINK, Vector3(-1, 0, -0.12)], [B.T_DRINK_END + 0.1, Vector3(-1, 0, -0.12)], [B.T_DRINK_END + 0.6, side], [6.9, side],
+			[7.24, Vector3(-0.5, 0, -0.8)], [B.T_CRUSH + 0.2, Vector3(-0.5, 0, -0.8)], [7.98, side], [8.5, side], [B.T_TOSS + 0.04, Vector3(-0.5, 0, -0.85)]])
+	var near: float = on(t, 1.9, 5.05, 0.35)
+	var palm_to: Vector3 = (face_to - lid.normalized() * lid.normalized().dot(face_to)).normalized()
+	m.hold(R, at, B.GRIP, palm_to.cross(lid), palm_to, on(t, 0.0, 9.6, 0.45), near)
+	m.reach(R, 0.24 * near)
+	m.curl(R, k(t, [[0.0, 0.2], [B.T_CAN_OUT, 0.45], [B.T_TOSS - 0.02, 0.45], [B.T_TOSS + 0.08, 0.0], [9.3, 0.1]]))
+	# Lewa: palcem za zawleczkę i do góry, potem na biodro.
 	var open: float = on(t, 0.85, 1.95, 0.3)
-	m.hand(L, k(t, [[1.0, Vector3(-0.04, 0.88, -0.40)], [B.T_OPEN - 0.05, Vector3(0.02, 0.89, -0.42)], [B.T_OPEN + 0.12, Vector3(-0.10, 1.00, -0.36), "o"]]), open, 0.0, 1.0)
+	var ring: Vector3 = front + Vector3(0.0, B.CAN_HEIGHT * 0.5 + 0.015, 0.0)
+	m.hold(L, k(t, [[1.0, ring + Vector3(-0.07, 0.07, 0.02)], [1.3, ring], [B.T_OPEN - 0.04, ring], [B.T_OPEN + 0.12, ring + Vector3(-0.09, 0.12, 0.03), "o"]]), Vector3(0.195, 0.055, -0.02), Vector3(0.88, -0.42, -0.2), Vector3(-0.35, -0.85, 0.2), open)
 	m.curl(L, 0.55)
+	m.point(L, open)
 	m.akimbo(L, on(t, 2.0, 5.2, 0.4))
 	# Ocieranie wąsa przedramieniem.
 	var wipe: float = smoothstep(B.T_WIPE, B.T_WIPE_END, t)
@@ -362,10 +375,10 @@ static func _beer(m: WorkerMotion, t: float) -> void:
 	var look: float = on(t, 7.8, 8.4, 0.2)
 	var wind: float = on(t, 8.2, B.T_TOSS, 0.28)
 	var toss: float = hit(t, B.T_TOSS + 0.02, 0.7)
-	m.chest(Vector3(5.0 * pop + drink * (5.0 + 12.0 * down) + 1.5 * gulp + 5.0 * aah - 15.0 * load_up + 13.0 * burp + 4.0 * crush - 8.0 * bang - 11.0 * wind + 15.0 * toss,
-			11.0 * on(t, 0.2, 1.9, 0.4) + 7.0 * drink - 10.0 * crush + 8.0 * bang + 13.0 * wind - 17.0 * toss, -3.0 * crush - 6.0 * bang + 4.0 * toss + shake * 0.8))
-	m.head(Vector3(-9.0 * on(t, 0.9, 1.8) + 8.0 * pop + drink * (8.0 + 16.0 * down) + gulp * 4.5 + 9.0 * aah - 15.0 * load_up + 17.0 * burp + shake * 2.2 - 10.0 * look + 5.0 * toss,
-			9.0 * pop - 9.0 * crush - 22.0 * on(t, 8.65, 9.5, 0.2), -6.0 * aah - 10.0 * crush + 19.0 * bang + 7.0 * on(t, 6.0, 7.0)))
+	m.chest(Vector3(5.0 * pop + drink * (4.0 + 9.0 * down) + 1.5 * gulp + 5.0 * aah - 15.0 * load_up + 13.0 * burp + 4.0 * crush - 8.0 * bang - 11.0 * wind + 15.0 * toss,
+			7.0 * on(t, 0.2, 1.9, 0.4) + 25.0 * drink - 10.0 * crush + 8.0 * bang + 13.0 * wind - 17.0 * toss, -3.0 * crush - 6.0 * bang + 4.0 * toss + shake * 0.8))
+	m.head(Vector3(-9.0 * on(t, 0.9, 1.8) + 8.0 * pop + drink * (6.0 + 12.0 * down) + gulp * 4.5 + 9.0 * aah - 15.0 * load_up + 17.0 * burp + shake * 2.2 - 10.0 * look + 5.0 * toss,
+			9.0 * pop - 14.0 * drink - 9.0 * crush - 22.0 * on(t, 8.65, 9.5, 0.2), -6.0 * aah - 10.0 * crush + 19.0 * bang + 7.0 * on(t, 6.0, 7.0)))
 	m.hips(Vector3(-0.03 * drink, -0.03 * load_up + 0.03 * burp - 0.014 * gulp - 0.045 * bang - 0.045 * wind + 0.03 * toss, -0.05 * drink * down + 0.03 * load_up - 0.03 * burp))
 	m.pelvis(Vector3(-5.0 * drink * down + 4.0 * load_up, 4.0 * wind - 6.0 * toss, -4.0 * drink))
 	# Brzuch rośnie z każdym łykiem i opada z beknięciem.
@@ -535,26 +548,33 @@ static func _cash(m: WorkerMotion, t: float) -> void:
 	var sly: float = on(t, 0.05, 6.1, 0.4)
 	var give: float = on(t, 4.5, 5.85, 0.28)
 	var nudge: float = hit(t, 5.0, 0.3) + hit(t, 5.35, 0.3)
-	var chest_at := Vector3(-0.10, 0.66, -0.37)
-	put(m, L, k(t, [[1.0, Vector3(-0.30, 0.44, 0.02)], [1.25, Vector3(-0.30, 0.44, 0.02)], [1.7, chest_at, "b"], [3.4, chest_at], [3.75, Vector3(-0.14, 0.62, -0.36)], [4.45, Vector3(-0.14, 0.62, -0.36)],
-			[4.85, Vector3(-0.14, 0.76, -0.50), "b"], [5.7, Vector3(-0.14, 0.76, -0.50)], [6.15, Vector3(-0.30, 0.44, 0.02)]]) + Vector3(0.0, 0.07, 0.04) * (hit(t, 4.92, 0.2) + hit(t, 5.27, 0.2)) + Vector3(0, -0.02, -0.05) * nudge,
-			k(t, [[1.3, Vector3(-0.1, -0.9, -0.3)], [1.7, Vector3(0.45, 0.15, -0.9)], [4.5, Vector3(0.45, 0.15, -0.9)], [4.8, Vector3(0.1, 0.15, -1.0)], [5.75, Vector3(0.1, 0.15, -1.0)], [6.1, Vector3(-0.1, -0.9, -0.3)]]),
-			k(t, [[1.3, Vector3(0.9, 0, 0.2)], [1.7, Vector3(0.35, 0.9, 0.2)]]), on(t, 0.9, 6.5, 0.35))
-	m.curl(L, 0.6)
-	# Ślini kciuk, a potem przerzuca banknoty.
+	# Lewa trzyma rulon całą dłonią: pod okiem przy liczeniu, a na koniec podaje go na otwartej dłoni.
+	var C := EmoteCash
+	var pocket := Vector3(-0.33, 0.36, -0.02)
+	var chest_at := Vector3(-0.07, 0.72, -0.35)
+	var low := Vector3(-0.13, 0.64, -0.34)
+	var out := Vector3(-0.14, 0.80, -0.55)
+	m.hold(L, k(t, [[1.0, pocket], [1.25, pocket], [1.7, chest_at, "b"], [3.4, chest_at], [3.75, low], [4.45, low], [4.85, out, "b"], [5.7, out], [6.15, pocket]])
+			+ Vector3(0.0, 0.07, 0.04) * (hit(t, 4.92, 0.2) + hit(t, 5.27, 0.2)) + Vector3(0, -0.02, -0.05) * nudge, C.GRIP,
+			k(t, [[1.3, Vector3(0.1, -0.95, -0.25)], [1.7, Vector3(0.75, 0.2, -0.6)], [3.5, Vector3(0.75, 0.2, -0.6)], [3.8, Vector3(0.5, 0.1, -0.85)], [4.5, Vector3(0.5, 0.1, -0.85)], [4.85, Vector3(0.1, 0.12, -1.0)], [5.75, Vector3(0.1, 0.12, -1.0)], [6.1, Vector3(0.1, -0.95, -0.25)]]),
+			k(t, [[1.3, Vector3(0.95, 0, 0.2)], [1.7, Vector3(0.45, -0.35, 0.8)], [3.5, Vector3(0.45, -0.35, 0.8)], [3.8, Vector3(0.7, 0.3, 0.6)], [4.5, Vector3(0.7, 0.3, 0.6)], [4.85, Vector3(0.25, 0.95, 0.1)], [5.75, Vector3(0.25, 0.95, 0.1)], [6.1, Vector3(0.95, 0, 0.2)]]),
+			on(t, 0.85, 6.5, 0.35))
+	m.curl(L, k(t, [[1.0, 0.1], [1.25, 0.42], [4.5, 0.42], [4.85, 0.18], [5.7, 0.18], [5.95, 0.42]]))
+	# Ślini kciuk, a potem szczypie banknot po banknocie i ściąga go z rulonu.
 	var lick: float = on(t, 1.35, 1.95, 0.2)
-	put(m, R, MOUTH + Vector3(0.07, -0.05, -0.07), Vector3(-0.6, 0.5, -0.1), Vector3(0, 0.1, 1), lick, 1.0)
-	var count: float = on(t, EmoteCash.T_COUNT, EmoteCash.T_COUNT_END, 0.2)
-	var flick: float = fposmod(t * EmoteCash.RATE, 1.0)
-	put(m, R, Vector3(0.06 + 0.11 * smoothstep(0.0, 0.7, flick), 0.73 + 0.08 * sin(flick * PI), -0.40), Vector3(-0.7, 0.25 + 0.3 * sin(flick * PI), -0.5), Vector3(-0.1, -0.9, 0.3), count)
+	m.hold(R, MOUTH + Vector3(0.02, -0.01, -0.03), Vector3(0.122, 0.10, 0.014), Vector3(-0.75, 0.55, -0.2), Vector3(-0.2, 0.0, 1.0), lick, 1.0)
+	var count: float = on(t, C.T_COUNT, C.T_COUNT_END, 0.22)
+	var flick: float = fposmod((t - C.T_COUNT) * C.RATE, 1.0)
+	var pull: float = smoothstep(0.1, 0.55, flick) * (1.0 - smoothstep(0.68, 1.0, flick))
+	m.hold(R, chest_at + Vector3(0.05, 0.085, -0.01) + Vector3(0.17, 0.035 * sin(pull * PI) + 0.02 * pull, 0.0) * pull, C.PINCH, Vector3(-0.85, -0.25 + 0.35 * pull, -0.35), Vector3(-0.15, -0.95, 0.1), count)
 	# „Ćśś”: palec pionowo na wąsie.
 	var psst: float = on(t, 3.5, 4.65, 0.32)
-	put(m, R, MOUTH + Vector3(0.05, -0.10, -0.09), Vector3(-0.2, 1.0, 0.05), Vector3(-0.9, 0, 0.35), psst, 1.0)
-	m.curl(R, 0.35)
+	put(m, R, MOUTH + Vector3(0.06, -0.15, -0.09), Vector3(-0.2, 1.0, 0.05), Vector3(-0.9, 0, 0.35), psst, 1.0)
+	m.curl(R, 0.5)
 	m.point(R, psst)
 	m.akimbo(R, on(t, 4.55, 6.2, 0.35))
-	m.chest(Vector3(-9.0 * sly + 3.0 * absf(look) - 5.0 * count - 3.0 * psst - 3.0 * give - 4.0 * nudge, 17.0 * look + 9.0 * psst - 7.0 * give, 3.0 * sin(t * EmoteCash.RATE * 0.5 * TAU) * count * 0.5 + 4.0 * psst))
-	m.head(Vector3(5.0 * absf(look) - 3.0 * count - 2.0 * sin(flick * TAU) * count + 8.0 * psst + 8.0 * give - 8.0 * nudge, 34.0 * look + 6.0 * count + 21.0 * sin((t - 3.5) * 3.2) * psst + 8.0 * give, 8.0 * psst + 9.0 * give))
+	m.chest(Vector3(-9.0 * sly + 3.0 * absf(look) - 5.0 * count - 3.0 * psst - 3.0 * give - 4.0 * nudge, 17.0 * look + 5.0 * count + 9.0 * psst - 7.0 * give - 5.0 * pull * count, 4.0 * psst))
+	m.head(Vector3(5.0 * absf(look) - 6.0 * count - 2.0 * pull * count + 8.0 * psst + 8.0 * give - 8.0 * nudge, 34.0 * look + 9.0 * count - 7.0 * pull * count + 21.0 * sin((t - 3.5) * 3.2) * psst + 8.0 * give, 8.0 * psst + 9.0 * give))
 	m.belly(-0.05 * sly + 0.05 * nudge)
 	m.puff(-0.05 * lick + 0.05 * absf(look))
 	m.hips(Vector3(0.022 * look - 0.02 * give, -0.045 * sly - 0.01 * absf(look), -0.05 * give - 0.025 * nudge))

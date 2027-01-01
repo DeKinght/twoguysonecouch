@@ -10,6 +10,7 @@ const PUDDLE_LIFE: float = 25.0
 var _stream: GPUParticles3D
 var _puddle: MeshInstance3D
 var _at_hips: Dictionary
+var _censor: EmoteCensor
 
 
 func _init() -> void:
@@ -20,11 +21,14 @@ func _init() -> void:
 func begin() -> void:
 	_stream = EmoteBeer._drops(90, Color(1.0, 0.86, 0.25, 0.92), 0.011, 0.75, 2.0, 2.5)
 	add_child(_stream)
+	_censor = EmoteCensor.new()
+	add_child(_censor)
 	_at_hips = attach(model.bone_name("Hips"), Transform3D(Basis.IDENTITY, FROM))
 
 
 func update(prev: float, t: float) -> void:
 	var on: bool = t >= T_START and t < T_STOP
+	_censor.show_at(place(_at_hips) * Vector3(0, -0.035, 0.01), forward(), WorkerEmotes.on(t, 0.95, 6.1, 0.12))
 	_stream.emitting = on
 	if on:
 		var push: float = lerpf(0.55, 1.0, smoothstep(T_START, T_START + 0.5, t)) * lerpf(1.0, 0.45, smoothstep(T_STOP - 0.8, T_STOP, t))

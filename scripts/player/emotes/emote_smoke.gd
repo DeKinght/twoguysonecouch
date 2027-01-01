@@ -32,6 +32,12 @@ const FILTER_LEN: float = 0.042
 const PAPER_LEN: float = 0.108
 ## Gdzie są usta względem kości głowy (w osiach postaci, poza spoczynkowa).
 const MOUTH_OFFSET: Vector3 = Vector3(0.03, 0.06, -0.285)
+const LIPS := Vector3(0.027, 0.954, -0.224)                       ## wargi w spoczynku (układ postaci)
+const CIG_DIR := Vector3(0.264, -0.396, -0.880)                   ## papieros w ustach: od filtra do żaru
+## Miejsca w dłoni (WorkerMotion.hold): między wskazującym i środkowym przy czubkach oraz zapalniczka wystająca z pięści.
+const BETWEEN := Vector3(0.180, 0.031, -0.045)
+const LIGHTER := Vector3(0.105, 0.045, 0.0)
+const LIGHTER_SIZE: float = 1.6
 const NOSE_OFFSET: Vector3 = Vector3(0.0, 0.14, -0.31)
 ## Siła pstryknięcia kiepa [m/s].
 const FLICK_SPEED: float = 7.5
@@ -64,25 +70,14 @@ func begin() -> void:
 	var hand: String = model.bone_name("Hand.R")
 	var head: String = model.bone_name("Head")
 	var head_rest: Transform3D = model.bone_transform(head, true)
-	var hand_rest: Transform3D = model.bone_transform(hand, true)
 
-	# Papieros między palcem wskazującym i środkowym, w poprzek palców, żarem od wierzchu dłoni.
-	var finger_point: Vector3 = hand_rest.origin + Vector3(0, -0.07, 0)
-	var finger_dir: Vector3 = Vector3.DOWN
-	var index_side: Vector3 = Vector3.FORWARD
-	var idx2: String = "mixamorig_RightHandIndex2"
-	var mid2: String = "mixamorig_RightHandMiddle2"
-	var mid1: String = "mixamorig_RightHandMiddle1"
-	if model.has_bone(idx2) and model.has_bone(mid2) and model.has_bone(mid1):
-		var i2: Vector3 = model.bone_transform(idx2, true).origin
-		var m2: Vector3 = model.bone_transform(mid2, true).origin
-		var m1: Vector3 = model.bone_transform(mid1, true).origin
-		finger_point = (i2 + m2) * 0.5
-		finger_dir = (m2 - m1).normalized()
-		index_side = (i2 - m2).normalized()
-	var tip_dir: Vector3 = finger_dir.cross(index_side).normalized()
-	var cig_basis: Basis = basis_along(tip_dir)
-	_at_hand = attach(hand, Transform3D(cig_basis, finger_point - tip_dir * (FILTER_LEN + 0.004)))
+	# Papieros między czubkami wskazującego i środkowego, w poprzek palców, żarem od wierzchu dłoni. Trzyma się palca, a nie dłoni.
+	var grip: Dictionary = hand_rest("R")
+	var wrist: Vector3 = model.bone_transform(hand, true).origin
+	var spot: Vector3 = wrist + (grip["finger"] as Vector3) * BETWEEN.x + (grip["index"] as Vector3) * BETWEEN.y + (grip["palm"] as Vector3) * BETWEEN.z
+	var tip_dir: Vector3 = -(grip["palm"] as Vector3)
+	var knuckle: String = "mixamorig_RightHandMiddle2"
+	_at_hand = attach(knuckle if model.has_bone(knuckle) else hand, Transform3D(basis_along(tip_dir), spot - tip_dir * 0.027))
 
 	# W ustach: filtr w wargach, papieros do przodu, lekko w dół i w bok (klasyka).
 	var mouth: Vector3 = head_rest.origin + MOUTH_OFFSET
@@ -90,11 +85,8 @@ func begin() -> void:
 	_at_mouth = attach(head, Transform3D(basis_along(lips_dir), mouth - lips_dir * 0.012))
 	_at_head = attach(head, Transform3D(Basis.IDENTITY, head_rest.origin))
 
-	# Zapalniczka w pięści, płomieniem do góry.
-	var fist: Vector3 = hand_rest.origin + Vector3(0, -0.05, 0)
-	if model.has_bone(mid1):
-		fist = model.bone_transform(mid1, true).origin
-	_at_lighter = attach(hand, Transform3D(Basis.IDENTITY, fist))
+	# Zapalniczka wystaje z pięści od strony kciuka.
+	_at_lighter = attach(hand, Transform3D(Basis.IDENTITY, wrist + (grip["finger"] as Vector3) * LIGHTER.x + (grip["index"] as Vector3) * LIGHTER.y + (grip["palm"] as Vector3) * LIGHTER.z))
 
 	_build_cigarette()
 	_build_lighter()
@@ -129,7 +121,7 @@ func update(prev: float, t: float) -> void:
 	_lighter.visible = lighter_visible
 	if lighter_visible:
 		var p: Transform3D = place(_at_lighter)
-		_lighter.global_transform = Transform3D(Basis(Vector3.UP, model.global_rotation.y), p.origin)
+		_lighter.global_transform = Transform3D(Basis(Vector3.UP, model.global_rotation.y).scaled(Vector3.ONE * LIGHTER_SIZE), p.origin)
 	var flame_on: bool = t >= T_FLAME and t < T_FLAME_OFF
 	_flame.visible = flame_on
 	_flame_light.visible = flame_on

@@ -130,7 +130,7 @@ func setup(model: CharacterModel) -> void:
 				var full: float = CharacterModel.GRIP_THUMB[j] if finger == "Thumb" else CharacterModel.GRIP_ANGLES[j]
 				var bg: Quaternion = _sk.get_bone_global_rest(i).basis.get_rotation_quaternion()
 				_fingers.append([i, _sk.get_bone_rest(i).basis.get_rotation_quaternion(),
-						bg.inverse() * Quaternion(axis, deg_to_rad(full)) * bg, side, finger == "Index"])
+						bg.inverse() * Quaternion(axis, deg_to_rad(full)) * bg, side, finger == "Index", finger == "Middle"])
 	_fidget_wait = randf_range(3.0, 9.0)
 
 
@@ -304,6 +304,8 @@ var _goal: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _goal_w: Array[float] = [0.0, 0.0]
 var _curl: Array[float] = [0.0, 0.0]
 var _index: Array[float] = [0.0, 0.0]                 ## wskazujący wyprostowany mimo zaciśniętej dłoni
+var _middle: Array[float] = [0.0, 0.0]                ## to samo środkowy
+var _dir_head: Array[float] = [0.0, 0.0]              ## kierunek dłoni obraca się razem z głową
 var _on_head: Array[float] = [0.0, 0.0]               ## cel dłoni rusza się razem z głową
 var _grab: Array[float] = [0.0, 0.0]                  ## w celu ma być środek dłoni, a nie nadgarstek
 var _foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -315,6 +317,7 @@ var _pole_out: Array[float] = [0.0, 0.0]
 var _wrist: Array[float] = [0.0, 0.0]
 var _hand_dir: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]  ## dokąd celują kostki dłoni (długość = waga)
 var _hand_up: Array[Vector3] = [Vector3.UP, Vector3.UP]       ## w którą stronę patrzy palec wskazujący (gdy dłoń celuje)
+var _reach: Array[float] = [0.0, 0.0]                 ## o ile dalej niż zwykle może się wyciągnąć ręka
 var _twist: Array[float] = [0.0, 0.0]                 ## ile skrętu dłoni przejmuje przedramię
 var _belly: float = 0.0               ## o ile szerszy brzuch (0.1 = 10%)
 var _puff: float = 0.0                ## głowa: + rozciągnięta w górę, - spłaszczona i nadęta
@@ -344,6 +347,8 @@ func apply() -> void:
 		_goal_w[i] = 0.0
 		_curl[i] = 0.3
 		_index[i] = 0.0
+		_middle[i] = 0.0
+		_dir_head[i] = 0.0
 		_on_head[i] = 0.0
 		_grab[i] = 0.0
 		_pole_out[i] = 0.0
@@ -351,6 +356,7 @@ func apply() -> void:
 		_hand_dir[i] = Vector3.ZERO
 		_hand_up[i] = Vector3.UP
 		_twist[i] = 0.0
+		_reach[i] = 0.0
 		_foot_w[i] = 0.0
 	_spin = 0.0
 	_belly = 0.0
@@ -676,6 +682,31 @@ func palm(i: int, fingers: Vector3, inside: Vector3, w: float) -> void:
 	_twist[i] = maxf(_twist[i], clampf(w, 0.0, 1.0) * _emote_w)
 
 
+## Chwyt liczony z geometrii: miejsce `spot` w dłoni (od nadgarstka: wzdłuż palców, w stronę wskazującego, w stronę wnętrza) trafia w punkt `at`,
+## a dłoń jest ułożona dokładnie tak, jak każą `fingers` i `inside`. head: punkt i kierunki jadą z głową.
+func hold(i: int, at: Vector3, spot: Vector3, fingers: Vector3, inside: Vector3, w: float, on_head: float = 0.0) -> void:
+	var p: Vector3 = inside.normalized()
+	var f: Vector3 = (fingers - p * p.dot(fingers)).normalized()
+	var x: Vector3 = p.cross(f) if i == 0 else f.cross(p)
+	hand(i, at - f * spot.x - x * spot.y - p * spot.z, w, on_head, 0.0)
+	# Kostki dłoni leżą po stronie jej wierzchu, więc celujemy nimi z poprawką.
+	aim_hand(i, f * 0.124 + x * 0.008 - p * 0.053, w, x * 0.13 + f * 0.021 - p * 0.021)
+	w = clampf(w, 0.0, 1.0) * _emote_w
+	_twist[i] = maxf(_twist[i], w)
+	_dir_head[i] = lerpf(_dir_head[i], on_head, w)
+
+
+## Wskazujący i środkowy wyprostowane (papieros między nimi).
+func two(i: int, w: float) -> void:
+	_index[i] = maxf(_index[i], w * _emote_w)
+	_middle[i] = maxf(_middle[i], w * _emote_w)
+
+
+## Kreskówkowo dłuższa ręka (prawa w modelu jest krótka, a puszka przy odchylonej głowie daleko).
+func reach(i: int, more: float) -> void:
+	_reach[i] = maxf(_reach[i], more * _emote_w)
+
+
 ## Łokieć na zewnątrz (ręka idzie nad czymś, a nie wzdłuż boku).
 func elbow_out(i: int, w: float) -> void:
 	_pole_out[i] = maxf(_pole_out[i], clampf(w, 0.0, 1.0) * _emote_w)
@@ -775,9 +806,13 @@ func _pose_arms() -> void:
 			if _grab[i] > 0.0:
 				var elbow: Vector3 = _pose("UpperArm." + side).origin + Vector3(s * 0.12, -0.14, 0)
 				at -= (at - elbow).normalized() * 0.085 * _grab[i]
-			_two_bone("UpperArm." + side, "LowerArm." + side, "Hand." + side, at, Vector3(s * 0.75, -1.0, 0.35).lerp(Vector3(s * 1.0, 0.15, 0.45), _pole_out[i]), ARM_STRETCH, w)
+			_two_bone("UpperArm." + side, "LowerArm." + side, "Hand." + side, at, Vector3(s * 0.75, -1.0, 0.35).lerp(Vector3(s * 1.0, 0.15, 0.45), _pole_out[i]), ARM_STRETCH + _reach[i], w)
 		var turn: float = _hand_dir[i].length() * _w
 		if turn > 0.01 and not _hand_bones[i].is_empty() and _hand_bones[i][0] >= 0:
+			if _dir_head[i] > 0.0:
+				var nod: Quaternion = Quaternion.IDENTITY.slerp(_body_pose[2].basis.get_rotation_quaternion(), _dir_head[i])
+				_hand_dir[i] = nod * _hand_dir[i]
+				_hand_up[i] = nod * _hand_up[i]
 			var now: Vector3 = _to_char * _sk.get_bone_global_pose(_hand_bones[i][0]).origin - _pose("Hand." + side).origin
 			_turn_bone("Hand." + side, Quaternion.IDENTITY.slerp(_arc(now, _hand_dir[i]), minf(turn, 1.0)))
 			# Obrót wzdłuż dłoni: palec wskazujący do góry, czyli wnętrze dłoni do ciała.
@@ -1062,7 +1097,7 @@ func _pose_legs() -> void:
 func _pose_fingers() -> void:
 	for f: Array in _fingers:
 		var side: int = 0 if f[3] == "L" else 1
-		var amount: float = _curl[side] * (1.0 - _index[side] if f[4] else 1.0)
+		var amount: float = _curl[side] * (1.0 - _index[side] if f[4] else (1.0 - _middle[side] if f[5] else 1.0))
 		var q: Quaternion = (f[1] as Quaternion) * Quaternion.IDENTITY.slerp(f[2], amount)
 		_sk.set_bone_pose_rotation(f[0], _sk.get_bone_pose_rotation(f[0]).slerp(q, _w))
 

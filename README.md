@@ -134,10 +134,12 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   `assets/textures/emotes/beer_label.png` (2:1, owija walec - podmiana pliku = nowa etykieta).
 - Pozostałe: Cześć (szerokie machnięcia, salut), Taniec (krok dostawny, disco, hula z brzuchem, obrót, finał; własna muzyczka, nutki), Kierownik (gwizdek,
   „ty tam, ty tu”, grożenie, klaskanie), Bez faktury (śliniony kciuk, liczenie, „ćśś”), Drzemka (ziewa, chrapie, drapie się po brzuchu, zrywa się),
-  Sikanie bez trzymanki (kałuża), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
+  Sikanie bez trzymanki (kałuża, pikseloza `EmoteCensor`), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
 - Pozy są w `scripts/player/worker_emotes.gd`: funkcje czasu, które podają, gdzie mają być dłonie, stopy i tułów. Punkt można
   przypiąć do głowy (`on_head`), więc puszka i papieros trafiają w usta także przy odchylonej głowie. Klocki: `put` (dłoń w miejscu i ułożona:
-  dokąd palce, gdzie patrzy jej wnętrze - skręt dzieli się z przedramieniem), `step` (stopa odrywa się i staje gdzie indziej), `hit` (uderzenie i wygasanie),
+  dokąd palce, gdzie patrzy jej wnętrze - skręt dzieli się z przedramieniem), `hold` (chwyt: wskazane miejsce w dłoni trafia
+  dokładnie w punkt, a dłoń układa się wzdłuż rzeczy - tak trzymane są puszka, papieros, zapalniczka i rulon, stałe `GRIP`/`BETWEEN`/`PINCH` przy rekwizytach),
+  `step` (stopa odrywa się i staje gdzie indziej), `hit` (uderzenie i wygasanie),
   `flip` (co takt na drugą stronę), `k` z rodzajem dojazdu (`"b"` przestrzeliwuje, `"i"` rozpędza się, `"o"` hamuje). Dłonie trzymaj z boku twarzy i pamiętaj,
   że ręka sięga ledwie 0,35-0,45 m od barku: dalszy cel tylko ją wyprostuje.
 - Tułów, głowa i biodra idą za pozą na sprężynach (`WorkerMotion._follow`, tłumienie na emotkę w `WorkerEmotes.SOFT`), stąd zamach i dobicie.
