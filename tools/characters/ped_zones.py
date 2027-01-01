@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, uniform_filter
+from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, label, uniform_filter
 
 sys.dont_write_bytecode = True
 from janusz_fix import DIAL, GOLD, LINK, WHITE  # noqa: E402
@@ -264,7 +264,7 @@ def zones(name):
         zone[(zone == HAIR) & (height < .645) & (pos[..., 2] < np.where(height > .618, -.03, .04))] = TOP  # kołnierz z tyłu ma kolor brody
         zone[(zone == EXTRA1) & (np.abs(pos[..., 0]) < .30)] = KEEP  # guzik i brud na łacie
     if name == "robotnik":
-        vest(zone, used, height, pos)
+        vest(tex, zone, used, height, pos)
     if name == "brygadzista":
         belly_vest(tex, zone, used, height, pos)
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
@@ -289,13 +289,18 @@ def hooded(zone, used, face, height, pos):
     zone[bag & ~binary_dilation(core, np.ones((25, 25), bool))] = TOP
 
 
-def vest(zone, used, height, pos):
+def vest(tex, zone, used, height, pos):
     """Robotnik: jasne obwódki taśm mają kolor skóry, ale są cienkie - idą za kamizelką. Brud na taśmach i lamówka mają kolor koszulki,
     ale to małe plamki - zostają bez zmian."""
     thin = (zone == SKIN) & used & (height > .375) & (height < .63) & (np.abs(pos[..., 0]) < .26)
     zone[thin & ~binary_dilation(binary_opening(thin, np.ones((15, 15), bool)), np.ones((9, 9), bool))] = EXTRA1
     shirt = (zone == TOP) & used
     zone[shirt & ~binary_dilation(binary_opening(shirt, np.ones((41, 41), bool)), np.ones((45, 45), bool))] = KEEP
+    spots, n = label((zone == EXTRA1) & used & (height > .6))      # opalona szyja tuż nad kołnierzem jest prawie pomarańczowa
+    for i in range(1, n + 1):
+        spot = spots == i
+        if spot.sum() < 1000 and tex[spot][:, 2].mean() > .5 * tex[spot][:, 0].mean():
+            zone[spot] = SKIN
 
 
 def belly_vest(tex, zone, used, height, pos):
