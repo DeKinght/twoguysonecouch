@@ -3,7 +3,7 @@ extends EmoteFx
 ## Emotka "Drzemka": kładzie się na plecach z rękami pod głową i nogą na nodze, chrapie (bąbel z nosa, lecące Z), budzi się nagle.
 
 const BREATH: float = 2.4
-const T_SLEEP: float = 2.3
+const T_SLEEP: float = 2.8
 const T_WAKE: float = 9.3
 
 var _bubble: MeshInstance3D

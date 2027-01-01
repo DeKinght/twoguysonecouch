@@ -5,7 +5,7 @@ extends Node3D
 
 const SELF_CHANCE: float = 0.25          ## robotnik zamiast przechodnia
 ## Emotki robotnika: [nazwa, chwila zamarznięcia s].
-const EMOTES: Array = [["wave", 1.2], ["dance", 2.3], ["nose", 1.6], ["boss", 1.5], ["pee", 1.8], ["cash", 1.6]]
+const EMOTES: Array = [["wave", 1.2], ["dance", 2.45], ["nose", 1.6], ["boss", 1.95], ["pee", 1.8], ["cash", 5.3]]
 ## Gesty przechodniów: [animacja, od, do s].
 const CLIPS: Array = [["Phone_Conversation", 0.8, 3.0], ["Angry_Stomp", 0.4, 1.4], ["Talk_Passionately", 0.6, 3.0], ["Talk_with_Right_Hand_Open", 0.6, 2.0],
 	["Stand_Talking_Angry", 0.6, 2.5], ["Listening_Gesture", 0.6, 2.0], ["Talk_with_Left_Hand_on_Hip", 0.6, 2.0], ["Running", 0.1, 0.5]]

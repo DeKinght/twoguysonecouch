@@ -132,12 +132,18 @@ Nie da się zacząć w powietrzu, w kucki ani z czymś w rękach.
   głową, „aaah”, beknięcie (zielonkawa chmurka), otarcie wąsa przedramieniem, zgniecenie puszki o kask i rzut przez
   ramię. Puszka to bryła fizyczna, brzęczy o podłogę (maks. 30 na mapie). Etykieta „Loose Load”:
   `assets/textures/emotes/beer_label.png` (2:1, owija walec - podmiana pliku = nowa etykieta).
-- Pozostałe: Cześć, Taniec (własna muzyczka, nutki), Kierownik (gwizdek), Bez faktury (liczy banknoty), Drzemka (kładzie się
-  i chrapie), Sikanie (kałuża), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
+- Pozostałe: Cześć (szerokie machnięcia, salut), Taniec (krok dostawny, disco, hula z brzuchem, obrót, finał; własna muzyczka, nutki), Kierownik (gwizdek,
+  „ty tam, ty tu”, grożenie, klaskanie), Bez faktury (śliniony kciuk, liczenie, „ćśś”), Drzemka (ziewa, chrapie, drapie się po brzuchu, zrywa się),
+  Sikanie bez trzymanki (kałuża), Pierd, Dłubanie. Klient reaguje na każdą (`JobClient.on_emote`, `ClientLines`).
 - Pozy są w `scripts/player/worker_emotes.gd`: funkcje czasu, które podają, gdzie mają być dłonie, stopy i tułów. Punkt można
-  przypiąć do głowy (`on_head`), więc puszka i papieros trafiają w usta także przy odchylonej głowie.
+  przypiąć do głowy (`on_head`), więc puszka i papieros trafiają w usta także przy odchylonej głowie. Klocki: `put` (dłoń w miejscu i ułożona:
+  dokąd palce, gdzie patrzy jej wnętrze - skręt dzieli się z przedramieniem), `step` (stopa odrywa się i staje gdzie indziej), `hit` (uderzenie i wygasanie),
+  `flip` (co takt na drugą stronę), `k` z rodzajem dojazdu (`"b"` przestrzeliwuje, `"i"` rozpędza się, `"o"` hamuje). Dłonie trzymaj z boku twarzy i pamiętaj,
+  że ręka sięga ledwie 0,35-0,45 m od barku: dalszy cel tylko ją wyprostuje.
+- Tułów, głowa i biodra idą za pozą na sprężynach (`WorkerMotion._follow`, tłumienie na emotkę w `WorkerEmotes.SOFT`), stąd zamach i dobicie.
 - Nowa emotka: funkcja i długość w `WorkerEmotes`, podklasa `EmoteFx` z rekwizytami i dźwiękiem, wpis w `Emotes.LIST`.
-- Podgląd klatek: `godot --path . --resolution 400x400 --fixed-fps 30 res://tools/preview/emote_sheet.tscn -- <katalog> <id>`.
+- Podgląd klatek: `godot --path . --resolution 400x400 --fixed-fps 30 res://tools/preview/emote_sheet.tscn -- <katalog> <id>`. Szybciej (wiele chwil w jednym
+  obrazku, zbliżenia): `emote_strip.tscn -- <katalog> <id ...> [chwile=1.2,3.4] [zoom=1.5]`, film: `emote_film.tscn`.
 - Sprawdzian: `godot --headless --path . --fixed-fps 60 res://tools/preview/emote_check.tscn [-- id]` (czas, podłoga, szarpnięcia).
 - Jedna klatka z wybranej strony: `godot --windowed --resolution 640x720 --path . -s tools/emote_preview.gd -- smoke <katalog> --side 3.2`.
 - Dźwięki: `assets/audio/emotes/*.wav` z ElevenLabs (`tools/audio/elevenlabs_sfx.py`, prompty w

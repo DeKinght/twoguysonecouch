@@ -17,9 +17,9 @@ func _init() -> void:
 
 
 func begin() -> void:
-	var tip: String = "mixamorig_RightHandIndex4"
-	var bone: String = "mixamorig_RightHandIndex3" if model.has_bone(tip) else model.bone_name("Hand.R")
-	var at: Vector3 = model.bone_transform(tip, true).origin if model.has_bone(tip) else (hand_rest("R")["knuckle"] as Vector3)
+	var tip: String = "mixamorig_LeftHandIndex4"
+	var bone: String = "mixamorig_LeftHandIndex3" if model.has_bone(tip) else model.bone_name("Hand.L")
+	var at: Vector3 = model.bone_transform(tip, true).origin if model.has_bone(tip) else (hand_rest("L")["knuckle"] as Vector3)
 	_at_finger = attach(bone, Transform3D(Basis.IDENTITY, at))
 	_find = MeshInstance3D.new()
 	var mesh := SphereMesh.new()
