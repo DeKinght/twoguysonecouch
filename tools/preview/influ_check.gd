@@ -112,13 +112,13 @@ func _texts() -> void:
 	_ok(clients.all(func(i: int) -> bool: return ReviewWriter.OPEN.has(i) and ReviewWriter.CLOSE.has(i)), "każdy klient umie napisać opinię")
 	var v: int = ClientLines.INFLU
 	_ok(Pedestrian.VARIANTS[v]["name"] == "influ" and ClientPersona.names_for(v).has(NAME) and ClientLines.is_female(v), "influ to postać nr %d" % v)
-	var share: float = 0.0
-	for info: Dictionary in Pedestrian.VARIANTS:
-		share += float(info["share"])
-	var seen: int = 0
-	for id in 2000:
-		seen += int(Pedestrian.variant_for(id) == v)
-	_ok(absf(share - 1.0) < 0.001 and seen > 60, "udziały razem %.2f, influ to %.1f%% przechodniów" % [share, seen / 20.0])
+	var drawn: Array = []
+	drawn.resize(n)
+	drawn.fill(0)
+	for id in 4000:
+		drawn[Pedestrian.variant_for(id)] += 1
+	var lost: Array = range(n).filter(func(i: int) -> bool: return (float(Pedestrian.VARIANTS[i]["share"]) > 0.0) != (drawn[i] > 0))
+	_ok(lost.is_empty() and drawn[v] > 120, "każdy rodzaj wypada z losowania, influ to %.1f%% przechodniów %s" % [drawn[v] / 40.0, lost])
 	var missing: Array = []
 	for key: String in ClientLines.BY_VOICE[ClientLines.JANUSZ]:
 		if not (ClientLines.BY_VOICE[v] as Dictionary).has(key):

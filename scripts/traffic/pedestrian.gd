@@ -496,6 +496,8 @@ func _run_speed() -> float:
 ## Kto nie chodzi po ulicach (share 0), nie wyjdzie z losowania numeru - ma swój: CAST_BASE + rodzaj (w zakresie klientów zleceń).
 const CAST_BASE: int = 1_900_000
 
+static var _share_sum: float = 0.0
+
 
 ## Rodzaj pieszego z jego id (jak wzrost - bez przesyłania).
 static func variant_for(ped_id: int) -> int:
@@ -503,7 +505,10 @@ static func variant_for(ped_id: int) -> int:
 		return ped_id - CAST_BASE
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(ped_id * 6151 + 3571)
-	var x: float = r.randf()
+	if _share_sum <= 0.0:
+		for v: Dictionary in VARIANTS:
+			_share_sum += float(v["share"])
+	var x: float = r.randf() * _share_sum       # udziały nie muszą dawać w sumie 1
 	for i in VARIANTS.size():
 		x -= float(VARIANTS[i]["share"])
 		if x < 0.0:

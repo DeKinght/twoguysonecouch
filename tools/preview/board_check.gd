@@ -33,7 +33,10 @@ func _clients() -> void:
 				_check("klient %s" % job["client"], false)
 	for h: Dictionary in JobBoard.houses():
 		if h["pickup"]:
-			var want: Array = Array((h["client"] as String).split(",", false))
+			var want: Array = []
+			for who: String in (h["client"] as String).split(",", false):    # wpisany kilka razy = częstszy
+				if not who in want:
+					want.append(who)
 			var got: Array = (seen[h["path"]] as Dictionary).keys()
 			want.sort()
 			got.sort()

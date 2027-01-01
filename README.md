@@ -698,7 +698,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - Sieć: decyduje host (`host_tick`), reszta dostaje dymki, gesty i dźwięki przez RPC.
 - **Rzut rzeczą**: lecąca rzecz (`Grabbable.HIT_FROM`) trafia przechodnia: lekka nim zachwieje i odbija się (`Pedestrian.flinch`, łapie się za brzuch albo głowę),
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
-- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
+- **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci, a ze złotą głową - pimpa), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
 - **Roboty drogowe** (`RoadWorks` w świecie, każde miejsce to `RoadSite`): najwyżej 5 naraz, host losuje je na prostych ulicach z dala od Siedziby i domów ze zlecenia, chętniej po drodze ekipy; po 7-12 minutach
   znikają, gdy nikt nie patrzy, i powstają gdzie indziej. Zastawiony pas (`dziura`, `studzienka`, `pasy`): auta omijają go lewym (`TrafficManager.blocks`). Cała droga (`rura`, `mlot`): auta tam nie skręcają
@@ -737,6 +737,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   (siatka wycięta z modelu). `ButlerAct` (`scripts/jobs/butler_act.gd`, tylko host) decyduje kiedy: ukłon na powitanie, krzyk na widok ducha, prąd po seansie, ból głowy przy organach, zwarcie po obudzeniu prababci.
   `Haunting` woła go przez grupę `"butler"`. Animacje grane raz, a nie w pętli: `Pedestrian.ONCE`. Model z Meshy poprawia `tools/characters/kamerdyner_fix.py` (podbródek był przypięty do szyi),
   dźwięki robi `tools/audio/butler_sounds.py`. Sprawdziany: `kamerdyner_check.tscn -- <ziarno> [1|2]` i `kamerdyner_net_check.tscn` (dwa procesy).
+- **Pimp** (nr 19, „Silky”): menadżer gwiazd, którym rządzą jego gwiazdy. Klient tylko w klubie nocnym (`klub.tscn`, `mission_client`: nazwa wpisana kilka razy trafia się częściej - on w połowie przypadków), na ulicy rzadko
+  i tylko w dzielnicy handlowej (`PedestrianManager.DISTRICT_TASTE`), chodzi też po salonie kasyna (`CasinoDecor.WALKERS`). Kapelusz to `PimpHat` (filc w kolorze strefy HAT, opaska - BOTTOM), laska to `WalkingCane`
+  w stylu `"gold"`. Model z Meshy miał zepsuty szkielet: `tools/characters/pimp_fix.py` naprawia go, przenosi ruchy od innych postaci, czyści cętki i dokłada złoto; maski liczy `ped_zones.py pimp`. Sprawdzian: `postac_check.tscn -- kto=pimp`.
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
   (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie

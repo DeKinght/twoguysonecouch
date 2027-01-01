@@ -84,9 +84,19 @@ func _ped(variant: int, temper: String) -> Pedestrian:
 	var id: int = mgr._next_id
 	while Pedestrian.variant_for(id) != variant or PedSocial.temper_for(id, variant) != temper:
 		id += 1
-	mgr._next_id = id
 	var n: int = mgr.graph.nearest(spot, 5.0)
-	var ped: Pedestrian = mgr._spawn(n)
+	var ped: Pedestrian
+	var place: int = mgr._node_busy[n]
+	for other in 3:          # w swojej ulubionej dzielnicy, bo np. babci w przemysłowej nie ma
+		if PedestrianManager.taste(variant, other) > PedestrianManager.taste(variant, mgr._node_busy[n]):
+			mgr._node_busy[n] = other
+	for attempt in 200:      # losowanie według dzielnicy potrafi przeskoczyć zamówiony numer
+		mgr._next_id = id
+		ped = mgr._spawn(n)
+		if ped.id == id:
+			break
+		mgr.despawn(ped.id)
+	mgr._node_busy[n] = place
 	ped.pause_t = 9999.0
 	ped._set_state(Pedestrian.IDLE)
 	ped.unseen = 0.0

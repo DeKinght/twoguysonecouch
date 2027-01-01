@@ -40,7 +40,7 @@ const BASE: Array[Array] = [
 	["", "", "", "", "", "", "", ""],
 	["885b45", "141313", "59285e", "bb9054", "4f2374", "562b5f", "", ""],
 ]
-## Kto nosi fedorę (osobna siatka, klasa Fedora): filc to kolor strefy HAT, wstążka - EXTRA1.
+## Kto nosi kapelusz (osobna siatka): mafiozo fedorę (Fedora, wstążka - EXTRA1), pimp swój z piórem (PimpHat, opaska - BOTTOM). Filc to kolor strefy HAT.
 const HATS: Array[String] = ["mafiozo", "pimp"]
 ## Kto nosi okulary na końcu nosa (Specs), pejsy w kolorze włosów i frędzle (Dangle).
 const SPECS: Array[String] = ["dziadek"]
