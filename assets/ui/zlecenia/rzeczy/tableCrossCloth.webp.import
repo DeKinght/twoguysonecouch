@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dg1i6tga6v4uh"
-path="res://.godot/imported/tableCrossCloth.webp-c5b6ef4a3c3585d66c299817de6e30ad.ctex"
+path.bptc="res://.godot/imported/tableCrossCloth.webp-c5b6ef4a3c3585d66c299817de6e30ad.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/tableCrossCloth.webp"
-dest_files=["res://.godot/imported/tableCrossCloth.webp-c5b6ef4a3c3585d66c299817de6e30ad.ctex"]
+dest_files=["res://.godot/imported/tableCrossCloth.webp-c5b6ef4a3c3585d66c299817de6e30ad.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

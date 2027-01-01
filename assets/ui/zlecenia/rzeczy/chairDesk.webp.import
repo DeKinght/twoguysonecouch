@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfc7as87rkvpp"
-path="res://.godot/imported/chairDesk.webp-ca6ed4cd69c416448f88f5a0c3fb1448.ctex"
+path.bptc="res://.godot/imported/chairDesk.webp-ca6ed4cd69c416448f88f5a0c3fb1448.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/chairDesk.webp"
-dest_files=["res://.godot/imported/chairDesk.webp-ca6ed4cd69c416448f88f5a0c3fb1448.ctex"]
+dest_files=["res://.godot/imported/chairDesk.webp-ca6ed4cd69c416448f88f5a0c3fb1448.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

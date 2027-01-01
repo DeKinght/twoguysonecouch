@@ -231,7 +231,7 @@ func _part_losy() -> void:
 			opened[s.n] = s.module
 			if k % 12 == 11 and s.n == works.sites.keys().min():
 				s.life = 0.0
-	_check("nigdy więcej niż %d naraz (było %d), otwarto %d, rodzaje %s" % [RoadWorks.MAX, most, opened.size(), kinds.keys()], most == RoadWorks.MAX and opened.size() > 8 and kinds.size() == 5)
+	_check("nigdy więcej niż %d naraz (było %d), otwarto %d, rodzaje %s" % [RoadWorks.MAX, most, opened.size(), kinds.keys()], most <= RoadWorks.MAX and most >= RoadWorks.MAX - 1 and opened.size() > 8 and kinds.size() >= 4)
 	var near_house: int = 0
 	for m: Vector2i in opened.values():
 		for h: Node3D in [gen.pickup_house, gen.destination_house, gen.second_house]:

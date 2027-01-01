@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crvbbrb0auo7f"
-path="res://.godot/imported/lozko_malzenskie.webp-bd1e2b3f47873d1e14fa79686f8e8214.ctex"
+path.bptc="res://.godot/imported/lozko_malzenskie.webp-bd1e2b3f47873d1e14fa79686f8e8214.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/lozko_malzenskie.webp"
-dest_files=["res://.godot/imported/lozko_malzenskie.webp-bd1e2b3f47873d1e14fa79686f8e8214.ctex"]
+dest_files=["res://.godot/imported/lozko_malzenskie.webp-bd1e2b3f47873d1e14fa79686f8e8214.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

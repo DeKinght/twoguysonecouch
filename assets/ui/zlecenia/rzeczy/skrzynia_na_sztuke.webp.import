@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g17ufwldh3r2"
-path="res://.godot/imported/skrzynia_na_sztuke.webp-4f007fb7c58c5bdbf912e8807f1de152.ctex"
+path.bptc="res://.godot/imported/skrzynia_na_sztuke.webp-4f007fb7c58c5bdbf912e8807f1de152.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/skrzynia_na_sztuke.webp"
-dest_files=["res://.godot/imported/skrzynia_na_sztuke.webp-4f007fb7c58c5bdbf912e8807f1de152.ctex"]
+dest_files=["res://.godot/imported/skrzynia_na_sztuke.webp-4f007fb7c58c5bdbf912e8807f1de152.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

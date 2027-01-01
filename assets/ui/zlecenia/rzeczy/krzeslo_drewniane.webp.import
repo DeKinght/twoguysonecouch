@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuv8j212h430"
-path="res://.godot/imported/krzeslo_drewniane.webp-0085264e8a7d4b2027cc3c9e9b2b5747.ctex"
+path.bptc="res://.godot/imported/krzeslo_drewniane.webp-0085264e8a7d4b2027cc3c9e9b2b5747.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/krzeslo_drewniane.webp"
-dest_files=["res://.godot/imported/krzeslo_drewniane.webp-0085264e8a7d4b2027cc3c9e9b2b5747.ctex"]
+dest_files=["res://.godot/imported/krzeslo_drewniane.webp-0085264e8a7d4b2027cc3c9e9b2b5747.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -83,6 +83,8 @@ func _ready() -> void:
 		_rope(1, Vector3(7.92, 0.15, 3.12))
 		_rope(2, Vector3(7.92, 0.15, -2.62))
 		RenderTuning.limit_range(self, _inside)
+		RoomTextures.watch(self, _inside, PackedStringArray(["res://assets/textures/malowane/rek_kas_", "res://assets/textures/kasyno/",
+				"res://assets/textures/wnetrza/kasyno_"]))
 	RenderTuning.mark_interior(self, _inside)
 
 

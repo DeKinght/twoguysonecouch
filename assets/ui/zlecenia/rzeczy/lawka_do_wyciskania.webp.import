@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2i3682gq5bcu"
-path="res://.godot/imported/lawka_do_wyciskania.webp-00a041fdf9392d344fb07c12c83c50cc.ctex"
+path.bptc="res://.godot/imported/lawka_do_wyciskania.webp-00a041fdf9392d344fb07c12c83c50cc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/lawka_do_wyciskania.webp"
-dest_files=["res://.godot/imported/lawka_do_wyciskania.webp-00a041fdf9392d344fb07c12c83c50cc.ctex"]
+dest_files=["res://.godot/imported/lawka_do_wyciskania.webp-00a041fdf9392d344fb07c12c83c50cc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

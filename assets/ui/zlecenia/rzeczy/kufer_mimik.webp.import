@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://og2sc2r0bv65"
-path="res://.godot/imported/kufer_mimik.webp-b9619f57aac050e815aeb34f79b135ac.ctex"
+path.bptc="res://.godot/imported/kufer_mimik.webp-b9619f57aac050e815aeb34f79b135ac.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/kufer_mimik.webp"
-dest_files=["res://.godot/imported/kufer_mimik.webp-b9619f57aac050e815aeb34f79b135ac.ctex"]
+dest_files=["res://.godot/imported/kufer_mimik.webp-b9619f57aac050e815aeb34f79b135ac.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

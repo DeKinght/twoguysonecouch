@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl2knbxwiovxl"
-path="res://.godot/imported/karma_dla_psa.webp-c5e8a0d2da801c7dd7333e16a69e2fff.ctex"
+path.bptc="res://.godot/imported/karma_dla_psa.webp-c5e8a0d2da801c7dd7333e16a69e2fff.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/karma_dla_psa.webp"
-dest_files=["res://.godot/imported/karma_dla_psa.webp-c5e8a0d2da801c7dd7333e16a69e2fff.ctex"]
+dest_files=["res://.godot/imported/karma_dla_psa.webp-c5e8a0d2da801c7dd7333e16a69e2fff.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

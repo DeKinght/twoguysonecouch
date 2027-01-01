@@ -16,6 +16,9 @@ const CALM: float = 6.0
 const FSR_SHARPNESS: float = 1.2  ## 0 = najostrzej, 2 = wcale. Ostrzej anteny, barierki i szprosy mrugają przy każdym ruchu (0.25: dwa razy więcej niż w pełnej rozdzielczości)
 ## Jakość "Automatyczna": tyle sekund z obrazem poniżej 80% i karta dalej nie wyrabia = niższy poziom efektów.
 const DROP_QUALITY_AFTER: float = 4.0
+## Najniższy stopień, a karta dalej liczy klatkę dłużej niż RENEW_MS: pewnie bufory obrazu leżą w zwykłym RAM-ie (pełna pamięć karty).
+const RENEW_MS: float = 20.0
+const RENEW_AFTER: float = 3.0
 
 var scale: float = 1.0
 static var _step: int = 0   ## zostaje między mapami - nowa mapa nie zaczyna od przeciążenia karty
@@ -25,6 +28,10 @@ var _sum: float = 0.0
 var _frames: int = 0
 var _timer: float = 0.0
 var _viewport: Viewport
+var _loading: bool = true
+var _stuck: float = 0.0
+var _renewed: bool = false
+var _renewing: bool = false
 
 
 var _budget: float = GPU_BUDGET_MS
@@ -50,6 +57,15 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if LoadingScreen.busy():
+		_loading = true
+		_renewed = false
+		return
+	if _loading:
+		_loading = false
+		renew()
+	if _renewing:
+		return
 	_sum += RenderingServer.viewport_get_measured_render_time_gpu(_viewport.get_viewport_rid())
 	_frames += 1
 	_timer += delta
@@ -80,6 +96,26 @@ func _process(delta: float) -> void:
 	if old != _step:
 		scale = STEPS[_step]
 		_apply()
+	_stuck = _stuck + CHECK_EVERY if _step == STEPS.size() - 1 and gpu_ms > RENEW_MS else 0.0
+	if _stuck >= RENEW_AFTER and not _renewed:
+		_renewed = true
+		renew()
+
+
+## Karta oddaje wszystkie bufory obrazu i zakłada je od nowa. Podczas wczytywania pamięć karty bywa pełna po brzegi i wtedy Windows
+## kładzie je w zwykłym RAM-ie, skąd same nie wracają: pełny ekran chodził w 30 FPS, dopóki ktoś nie przełączył okna (F11).
+func renew() -> void:
+	if _renewing:
+		return
+	_renewing = true
+	_viewport.scaling_3d_scale = 0.25          # najpierw małe, żeby stare zdążyły zniknąć
+	for i in 4:
+		await get_tree().process_frame
+	_renewing = false
+	_sum = 0.0
+	_frames = 0
+	_timer = 0.0
+	_apply()
 
 
 func _apply() -> void:

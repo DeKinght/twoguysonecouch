@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvcj44yhqy0ju"
-path="res://.godot/imported/desk_wooden.webp-0840f830d48416f586e84257bf337c45.ctex"
+path.bptc="res://.godot/imported/desk_wooden.webp-0840f830d48416f586e84257bf337c45.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/desk_wooden.webp"
-dest_files=["res://.godot/imported/desk_wooden.webp-0840f830d48416f586e84257bf337c45.ctex"]
+dest_files=["res://.godot/imported/desk_wooden.webp-0840f830d48416f586e84257bf337c45.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

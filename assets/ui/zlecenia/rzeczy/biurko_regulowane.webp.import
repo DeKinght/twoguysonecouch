@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcvn1u5nxgwwr"
-path="res://.godot/imported/biurko_regulowane.webp-31efd7544199ec89b64384d85d70a564.ctex"
+path.bptc="res://.godot/imported/biurko_regulowane.webp-31efd7544199ec89b64384d85d70a564.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/biurko_regulowane.webp"
-dest_files=["res://.godot/imported/biurko_regulowane.webp-31efd7544199ec89b64384d85d70a564.ctex"]
+dest_files=["res://.godot/imported/biurko_regulowane.webp-31efd7544199ec89b64384d85d70a564.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

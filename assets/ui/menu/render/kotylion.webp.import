@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wh41w167bv6h"
-path="res://.godot/imported/kotylion.webp-abee9bd7f908a6b6d34999cc6704b7e2.ctex"
+path.bptc="res://.godot/imported/kotylion.webp-abee9bd7f908a6b6d34999cc6704b7e2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/menu/render/kotylion.webp"
-dest_files=["res://.godot/imported/kotylion.webp-abee9bd7f908a6b6d34999cc6704b7e2.ctex"]
+dest_files=["res://.godot/imported/kotylion.webp-abee9bd7f908a6b6d34999cc6704b7e2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

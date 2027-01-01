@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cadmvp8q632qy"
-path="res://.godot/imported/galeria.webp-d0713d7e199635aa59b4f62701ee4619.ctex"
+path.bptc="res://.godot/imported/galeria.webp-d0713d7e199635aa59b4f62701ee4619.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/domy/galeria.webp"
-dest_files=["res://.godot/imported/galeria.webp-d0713d7e199635aa59b4f62701ee4619.ctex"]
+dest_files=["res://.godot/imported/galeria.webp-d0713d7e199635aa59b4f62701ee4619.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

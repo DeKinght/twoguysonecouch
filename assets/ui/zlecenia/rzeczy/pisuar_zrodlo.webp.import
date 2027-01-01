@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jtnjgi2mqgre"
-path="res://.godot/imported/pisuar_zrodlo.webp-7a55e85296c5777a77db328b9fc49f0e.ctex"
+path.bptc="res://.godot/imported/pisuar_zrodlo.webp-7a55e85296c5777a77db328b9fc49f0e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/pisuar_zrodlo.webp"
-dest_files=["res://.godot/imported/pisuar_zrodlo.webp-7a55e85296c5777a77db328b9fc49f0e.ctex"]
+dest_files=["res://.godot/imported/pisuar_zrodlo.webp-7a55e85296c5777a77db328b9fc49f0e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

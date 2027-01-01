@@ -7,7 +7,7 @@ extends Node3D
 ## chętniej po drodze ekipy. Skończone roboty znikają, gdy nikt nie patrzy, i pojawiają się gdzie indziej.
 ## W nocy (włamania) nikt nie pracuje.
 
-const MAX: int = 3
+const MAX: int = 5
 const FROM_HQ: float = 42.0
 const FROM_HOUSE: float = 30.0
 const APART: float = 70.0              ## między robotami
@@ -56,7 +56,7 @@ func _physics_process(dt: float) -> void:
 	for s: RoadSite in sites.values():
 		if s.life <= 0.0 and _may_end(s):
 			close(s.n)
-			_wait = _rng.randf_range(8.0, 30.0)
+			_wait = _rng.randf_range(5.0, 20.0)
 			return
 	_wait -= 1.0
 	if sites.size() < MAX and _wait <= 0.0:

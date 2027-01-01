@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhlh6r6ihkg18"
-path="res://.godot/imported/gargulec.webp-1eaabf513d2a62ab80c558bfb8af7d86.ctex"
+path.bptc="res://.godot/imported/gargulec.webp-1eaabf513d2a62ab80c558bfb8af7d86.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/gargulec.webp"
-dest_files=["res://.godot/imported/gargulec.webp-1eaabf513d2a62ab80c558bfb8af7d86.ctex"]
+dest_files=["res://.godot/imported/gargulec.webp-1eaabf513d2a62ab80c558bfb8af7d86.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

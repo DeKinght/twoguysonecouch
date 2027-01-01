@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1sy3542v6w5v"
-path="res://.godot/imported/flaming.webp-f2300a2692ab5e53b60571f9114daf88.ctex"
+path.bptc="res://.godot/imported/flaming.webp-f2300a2692ab5e53b60571f9114daf88.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/flaming.webp"
-dest_files=["res://.godot/imported/flaming.webp-f2300a2692ab5e53b60571f9114daf88.ctex"]
+dest_files=["res://.godot/imported/flaming.webp-f2300a2692ab5e53b60571f9114daf88.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbyceeol5gnlj"
-path="res://.godot/imported/barrel_blue.webp-9f68eae14f6e7b217c90fe291b1c7aa1.ctex"
+path.bptc="res://.godot/imported/barrel_blue.webp-9f68eae14f6e7b217c90fe291b1c7aa1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/barrel_blue.webp"
-dest_files=["res://.godot/imported/barrel_blue.webp-9f68eae14f6e7b217c90fe291b1c7aa1.ctex"]
+dest_files=["res://.godot/imported/barrel_blue.webp-9f68eae14f6e7b217c90fe291b1c7aa1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

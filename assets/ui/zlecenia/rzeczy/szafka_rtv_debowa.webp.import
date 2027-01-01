@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4l6dyhe8of5j"
-path="res://.godot/imported/szafka_rtv_debowa.webp-d748920c551ef60721df2b9496ecaf5b.ctex"
+path.bptc="res://.godot/imported/szafka_rtv_debowa.webp-d748920c551ef60721df2b9496ecaf5b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/szafka_rtv_debowa.webp"
-dest_files=["res://.godot/imported/szafka_rtv_debowa.webp-d748920c551ef60721df2b9496ecaf5b.ctex"]
+dest_files=["res://.godot/imported/szafka_rtv_debowa.webp-d748920c551ef60721df2b9496ecaf5b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

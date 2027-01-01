@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsd4vclxmlu0b"
-path="res://.godot/imported/bedDouble.webp-ddfdc04182fad99289692b78712e98fe.ctex"
+path.bptc="res://.godot/imported/bedDouble.webp-ddfdc04182fad99289692b78712e98fe.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/bedDouble.webp"
-dest_files=["res://.godot/imported/bedDouble.webp-ddfdc04182fad99289692b78712e98fe.ctex"]
+dest_files=["res://.godot/imported/bedDouble.webp-ddfdc04182fad99289692b78712e98fe.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

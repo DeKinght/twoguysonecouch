@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fnrayhk32p8r"
-path="res://.godot/imported/kosmos.webp-f4e9a1f387bb396ab23641937cc5123d.ctex"
+path.bptc="res://.godot/imported/kosmos.webp-f4e9a1f387bb396ab23641937cc5123d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/tapety/kosmos.webp"
-dest_files=["res://.godot/imported/kosmos.webp-f4e9a1f387bb396ab23641937cc5123d.ctex"]
+dest_files=["res://.godot/imported/kosmos.webp-f4e9a1f387bb396ab23641937cc5123d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

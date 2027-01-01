@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bms1wqbthgwjd"
-path="res://.godot/imported/waga_lekarska.webp-8bd5244fe8dc89cc57afc84b6394f62f.ctex"
+path.bptc="res://.godot/imported/waga_lekarska.webp-8bd5244fe8dc89cc57afc84b6394f62f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/waga_lekarska.webp"
-dest_files=["res://.godot/imported/waga_lekarska.webp-8bd5244fe8dc89cc57afc84b6394f62f.ctex"]
+dest_files=["res://.godot/imported/waga_lekarska.webp-8bd5244fe8dc89cc57afc84b6394f62f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

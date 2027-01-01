@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beg4pga3qll2o"
-path="res://.godot/imported/obraz_kratka.webp-f9039c61fc976214a0ccdbf1cd0bd5db.ctex"
+path.bptc="res://.godot/imported/obraz_kratka.webp-f9039c61fc976214a0ccdbf1cd0bd5db.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/obraz_kratka.webp"
-dest_files=["res://.godot/imported/obraz_kratka.webp-f9039c61fc976214a0ccdbf1cd0bd5db.ctex"]
+dest_files=["res://.godot/imported/obraz_kratka.webp-f9039c61fc976214a0ccdbf1cd0bd5db.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

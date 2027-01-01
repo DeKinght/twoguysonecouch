@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck7k7st6bkcv0"
-path="res://.godot/imported/portret_prezesa.webp-f843e269bfd732212613adb736cfd953.ctex"
+path.bptc="res://.godot/imported/portret_prezesa.webp-f843e269bfd732212613adb736cfd953.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/portret_prezesa.webp"
-dest_files=["res://.godot/imported/portret_prezesa.webp-f843e269bfd732212613adb736cfd953.ctex"]
+dest_files=["res://.godot/imported/portret_prezesa.webp-f843e269bfd732212613adb736cfd953.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k86f74j00w4e"
-path="res://.godot/imported/stolik_kawowy.webp-f662b186e2c4a329c5b1b47927741b6e.ctex"
+path.bptc="res://.godot/imported/stolik_kawowy.webp-f662b186e2c4a329c5b1b47927741b6e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/stolik_kawowy.webp"
-dest_files=["res://.godot/imported/stolik_kawowy.webp-f662b186e2c4a329c5b1b47927741b6e.ctex"]
+dest_files=["res://.godot/imported/stolik_kawowy.webp-f662b186e2c4a329c5b1b47927741b6e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

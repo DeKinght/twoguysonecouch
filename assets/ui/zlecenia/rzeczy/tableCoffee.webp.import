@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qedl1tybx76f"
-path="res://.godot/imported/tableCoffee.webp-4e4c1fd5a3fd10432c077c8d6f91b5d2.ctex"
+path.bptc="res://.godot/imported/tableCoffee.webp-4e4c1fd5a3fd10432c077c8d6f91b5d2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/tableCoffee.webp"
-dest_files=["res://.godot/imported/tableCoffee.webp-4e4c1fd5a3fd10432c077c8d6f91b5d2.ctex"]
+dest_files=["res://.godot/imported/tableCoffee.webp-4e4c1fd5a3fd10432c077c8d6f91b5d2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

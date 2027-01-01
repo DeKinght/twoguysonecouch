@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7np47dg531ef"
-path="res://.godot/imported/chairModernCushion.webp-eb8adce848689110b33cd758b8bfc79c.ctex"
+path.bptc="res://.godot/imported/chairModernCushion.webp-eb8adce848689110b33cd758b8bfc79c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/chairModernCushion.webp"
-dest_files=["res://.godot/imported/chairModernCushion.webp-eb8adce848689110b33cd758b8bfc79c.ctex"]
+dest_files=["res://.godot/imported/chairModernCushion.webp-eb8adce848689110b33cd758b8bfc79c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

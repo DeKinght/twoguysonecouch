@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ty58lbof7nxy"
-path="res://.godot/imported/zeton_2.webp-adbc58944e3c0e629a80ebeea38409dc.ctex"
+path.bptc="res://.godot/imported/zeton_2.webp-adbc58944e3c0e629a80ebeea38409dc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/menu/render/zeton_2.webp"
-dest_files=["res://.godot/imported/zeton_2.webp-adbc58944e3c0e629a80ebeea38409dc.ctex"]
+dest_files=["res://.godot/imported/zeton_2.webp-adbc58944e3c0e629a80ebeea38409dc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

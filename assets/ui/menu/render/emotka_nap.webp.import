@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ceamie0t0nu5u"
-path="res://.godot/imported/emotka_nap.webp-7a8e61a0f9fd59f2dec310a4df63945e.ctex"
+path.bptc="res://.godot/imported/emotka_nap.webp-7a8e61a0f9fd59f2dec310a4df63945e.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/menu/render/emotka_nap.webp"
-dest_files=["res://.godot/imported/emotka_nap.webp-7a8e61a0f9fd59f2dec310a4df63945e.ctex"]
+dest_files=["res://.godot/imported/emotka_nap.webp-7a8e61a0f9fd59f2dec310a4df63945e.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

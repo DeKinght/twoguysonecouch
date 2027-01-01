@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ok0c4vt0pfko"
-path="res://.godot/imported/rowek.webp-ebbe0fa7626b1fc6c784397137facaa5.ctex"
+path.bptc="res://.godot/imported/rowek.webp-ebbe0fa7626b1fc6c784397137facaa5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/menu/render/rowek.webp"
-dest_files=["res://.godot/imported/rowek.webp-ebbe0fa7626b1fc6c784397137facaa5.ctex"]
+dest_files=["res://.godot/imported/rowek.webp-ebbe0fa7626b1fc6c784397137facaa5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

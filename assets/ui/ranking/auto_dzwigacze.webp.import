@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu3rm8nhxl0hy"
-path="res://.godot/imported/auto_dzwigacze.webp-b329dc34d50f349525b53c83a69e5271.ctex"
+path.bptc="res://.godot/imported/auto_dzwigacze.webp-b329dc34d50f349525b53c83a69e5271.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/ranking/auto_dzwigacze.webp"
-dest_files=["res://.godot/imported/auto_dzwigacze.webp-b329dc34d50f349525b53c83a69e5271.ctex"]
+dest_files=["res://.godot/imported/auto_dzwigacze.webp-b329dc34d50f349525b53c83a69e5271.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

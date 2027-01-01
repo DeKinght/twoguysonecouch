@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt6bj7kmjbi1s"
-path="res://.godot/imported/identyfikator.webp-18682b86fca058490add20aa7d6fa854.ctex"
+path.bptc="res://.godot/imported/identyfikator.webp-18682b86fca058490add20aa7d6fa854.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/menu/render/identyfikator.webp"
-dest_files=["res://.godot/imported/identyfikator.webp-18682b86fca058490add20aa7d6fa854.ctex"]
+dest_files=["res://.godot/imported/identyfikator.webp-18682b86fca058490add20aa7d6fa854.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

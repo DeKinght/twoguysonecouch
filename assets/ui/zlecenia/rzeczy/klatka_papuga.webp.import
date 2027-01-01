@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drcp1gd0m6ppi"
-path="res://.godot/imported/klatka_papuga.webp-aad49160e4ba9fe15400b327e1a7a09c.ctex"
+path.bptc="res://.godot/imported/klatka_papuga.webp-aad49160e4ba9fe15400b327e1a7a09c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/klatka_papuga.webp"
-dest_files=["res://.godot/imported/klatka_papuga.webp-aad49160e4ba9fe15400b327e1a7a09c.ctex"]
+dest_files=["res://.godot/imported/klatka_papuga.webp-aad49160e4ba9fe15400b327e1a7a09c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

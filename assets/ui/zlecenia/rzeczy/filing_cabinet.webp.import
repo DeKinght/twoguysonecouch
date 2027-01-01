@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6k066raqbl3o"
-path="res://.godot/imported/filing_cabinet.webp-3f01d66e2415f01caba3accae3e6db05.ctex"
+path.bptc="res://.godot/imported/filing_cabinet.webp-3f01d66e2415f01caba3accae3e6db05.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/filing_cabinet.webp"
-dest_files=["res://.godot/imported/filing_cabinet.webp-3f01d66e2415f01caba3accae3e6db05.ctex"]
+dest_files=["res://.godot/imported/filing_cabinet.webp-3f01d66e2415f01caba3accae3e6db05.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

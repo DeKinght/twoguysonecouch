@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dswdtew36s1gi"
-path="res://.godot/imported/jednorozec.webp-d9a31b21e97b6ab5d83f2e6151ea8a8a.ctex"
+path.bptc="res://.godot/imported/jednorozec.webp-d9a31b21e97b6ab5d83f2e6151ea8a8a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/jednorozec.webp"
-dest_files=["res://.godot/imported/jednorozec.webp-d9a31b21e97b6ab5d83f2e6151ea8a8a.ctex"]
+dest_files=["res://.godot/imported/jednorozec.webp-d9a31b21e97b6ab5d83f2e6151ea8a8a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

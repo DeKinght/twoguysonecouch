@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cp8d0uin3vw5x"
-path="res://.godot/imported/bookcaseOpen.webp-1070c4d2690ad6da529a2799794bb197.ctex"
+path.bptc="res://.godot/imported/bookcaseOpen.webp-1070c4d2690ad6da529a2799794bb197.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/bookcaseOpen.webp"
-dest_files=["res://.godot/imported/bookcaseOpen.webp-1070c4d2690ad6da529a2799794bb197.ctex"]
+dest_files=["res://.godot/imported/bookcaseOpen.webp-1070c4d2690ad6da529a2799794bb197.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

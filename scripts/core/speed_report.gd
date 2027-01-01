@@ -112,8 +112,10 @@ func _header(level: Node) -> void:
 	var size: Vector2i = DisplayServer.window_get_size()
 	_out.append("%s, %s, editor attached: %s, %s mode, players %d, guest: %s" % [OS.get_name(), "debug" if OS.is_debug_build() else "release",
 		EngineDebugger.is_active(), "creative" if Company.creative else "normal", get_tree().get_nodes_in_group("players").size(), not multiplayer.is_server()])
-	_out.append("window %dx%d, 3D scale %.2f, quality %d%s, card %s" % [size.x, size.y, _vp.scaling_3d_scale, Settings.quality_level(),
-		" auto" if Settings.quality == 0 else "", RenderingServer.get_video_adapter_name()])
+	_out.append("%s %dx%d, 3D scale %.2f, quality %d%s, edges %s, fog %d m, card %s" % [
+		"full screen" if DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN else "window", size.x, size.y, _vp.scaling_3d_scale,
+		Settings.quality_level(), " auto" if Settings.quality == 0 else "", Settings.EDGE_NAMES[Settings.edges].to_lower(), Settings.fog_far,
+		RenderingServer.get_video_adapter_name()])
 	_out.append("video memory %d MB (images %d, meshes %d). %s" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0,
 		(Settings.get_node("SpeedMeter") as SpeedMeter).text().replace("\n", ". ")])
@@ -360,9 +362,12 @@ func _picture(level: Node) -> void:
 		["no corner shade (SSAO)", [env], &"ssao_enabled", false],
 		["no glow", [env], &"glow_enabled", false],
 		["no fog", [env], &"fog_enabled", false],
+		["no edge smoothing", [_vp], &"screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED],
+		["no extra edge samples", [_vp] if _vp.msaa_3d != Viewport.MSAA_DISABLED else [], &"msaa_3d", Viewport.MSAA_DISABLED],
 		["no light and materials", [_vp], &"debug_draw", Viewport.DEBUG_DRAW_UNSHADED],
 		["half of the pixels", [_vp], &"scaling_3d_scale", _vp.scaling_3d_scale * 0.707],
 		["everything again", [], &"", null],
+		["with new picture buffers", [], &"renew", null],
 		["no clouds", [level.get_node_or_null("Clouds")], &"visible", false],
 		["no 2D (HUD, mood)", get_tree().root.find_children("*", "CanvasLayer", true, false).filter(func(c: Node) -> bool: return not is_ancestor_of(c) and c.get_parent() != Settings), &"visible", false],
 		["no cars", [_child(world, "Traffic"), _child(world, "HighwayTraffic")], &"visible", false],
@@ -384,7 +389,12 @@ func _picture(level: Node) -> void:
 			if is_instance_valid(o) and property in o:
 				was.append([o, (o as Object).get(property)])
 				(o as Object).set(property, tests[i][3])
-		if was.is_empty() and property != &"":
+		if property == &"renew":
+			var dyn := level.get_node_or_null("DynamicResolution") as DynamicResolution
+			if dyn == null:
+				continue
+			await dyn.renew()
+		elif was.is_empty() and property != &"":
 			continue
 		for k in SETTLE:
 			await get_tree().process_frame

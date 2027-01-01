@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvqlaewqtc46g"
-path="res://.godot/imported/dryer.webp-807976106ef6046675ab42e7f5f76ef2.ctex"
+path.bptc="res://.godot/imported/dryer.webp-807976106ef6046675ab42e7f5f76ef2.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/dryer.webp"
-dest_files=["res://.godot/imported/dryer.webp-807976106ef6046675ab42e7f5f76ef2.ctex"]
+dest_files=["res://.godot/imported/dryer.webp-807976106ef6046675ab42e7f5f76ef2.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

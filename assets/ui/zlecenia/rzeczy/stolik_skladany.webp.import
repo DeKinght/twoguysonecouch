@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6kywy3gvqcsw"
-path="res://.godot/imported/stolik_skladany.webp-0f6d0433ba7571e6d544f578460e55aa.ctex"
+path.bptc="res://.godot/imported/stolik_skladany.webp-0f6d0433ba7571e6d544f578460e55aa.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/zlecenia/rzeczy/stolik_skladany.webp"
-dest_files=["res://.godot/imported/stolik_skladany.webp-0f6d0433ba7571e6d544f578460e55aa.ctex"]
+dest_files=["res://.godot/imported/stolik_skladany.webp-0f6d0433ba7571e6d544f578460e55aa.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

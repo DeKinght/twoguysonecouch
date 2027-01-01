@@ -700,7 +700,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   ciężka albo szybka go kładzie (`HIT_DOWN`, w głowę łatwiej). Złość idzie na tego, kto rzucił. Niesiony mebel odsuwa ludzi z drogi. Sprawdzian: `throw_check.tscn [-- host|join <port>]`.
 - **Rzeczy w rękach**: `SelfiePhone` (influ zawsze, reszta tylko gdy dzwoni), `WalkingCane` (laska babci), `Briefcase` (teczka Janusza), `CarrierBag` (reklamówka żula). Miejsce w dłoni liczy
   `Pedestrian.grip()`, a wymiary głowy i brzucha rodzaju są w `Pedestrian.FIGURE` - nowa postać potrzebuje tam wiersza.
-- **Roboty drogowe** (`RoadWorks` w świecie, każde miejsce to `RoadSite`): najwyżej 3 naraz, host losuje je na prostych ulicach z dala od Siedziby i domów ze zlecenia, chętniej po drodze ekipy; po 7-12 minutach
+- **Roboty drogowe** (`RoadWorks` w świecie, każde miejsce to `RoadSite`): najwyżej 5 naraz, host losuje je na prostych ulicach z dala od Siedziby i domów ze zlecenia, chętniej po drodze ekipy; po 7-12 minutach
   znikają, gdy nikt nie patrzy, i powstają gdzie indziej. Zastawiony pas (`dziura`, `studzienka`, `pasy`): auta omijają go lewym (`TrafficManager.blocks`). Cała droga (`rura`, `mlot`): auta tam nie skręcają
   (`close_run`, `open_run`), gracz może się przebić. Pachołki, zapory, znaki i agregat to zwykłe `GardenProps`, więc dają się rozjechać i nosić; młody zbiera lekkie z powrotem. Szef i młody to przechodnie nr 17 i 16
   z `works = true`, prowadzi ich `RoadSite` (tylko host), narzędzia, szlugi i piwo trzyma `RoadTool` (u każdego), modele i dziury robi `RoadKit` z `road_hole.gdshader`, dźwięki `RoadSounds`.
@@ -811,6 +811,8 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
 - **Pamięć karty**: obrazek do 3D importuj jako VRAM Compressed z High Quality i mipmapami (normalna: Normal Map = Enable). Arkusz 4096 x 4096
   bez kompresji to 64 MB, a cała gra ma się zmieścić na karcie 4 GB razem z edytorem. Bufor sond odbić jest na 10 (`reflection_count`, gra używa 9; domyślne
   64 zabierało 480 MB). Pilnuje tego `vram_check.tscn`.
+  Obrazki menu i komputera (`assets/ui/…`) też mają VRAM Compressed z High Quality: nieściśnięte brały cztery razy więcej. Kasyno oddaje obrazki wnętrza,
+  gdy kamera jest dalej niż 100 m (`RoomTextures`), a po wczytywaniu karta zakłada bufory obrazu od nowa (`DynamicResolution.renew`), żeby nie zostały w RAM-ie.
 - Lampy i sklejanie działają tylko z obrazem; test bez okna włącza je zmienną `CIENIE=1`.
 - Pomiar: `perf_check.tscn` (CPU na klatkę i ile zabiera każda część gry; z `rysowanie` liczba rysowań).
 - Miasto rysowane w kwadratach 72 x 72 m (panorama 150 x 150 m), więc kwadraty poza kadrem i poza warstwami

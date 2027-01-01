@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7rs8lhy3fx0p"
-path="res://.godot/imported/odroczenie.png-4cc7e7629d994f1023429a908498a7d0.ctex"
+path.bptc="res://.godot/imported/odroczenie.png-4cc7e7629d994f1023429a908498a7d0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/bank/odroczenie.png"
-dest_files=["res://.godot/imported/odroczenie.png-4cc7e7629d994f1023429a908498a7d0.ctex"]
+dest_files=["res://.godot/imported/odroczenie.png-4cc7e7629d994f1023429a908498a7d0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
