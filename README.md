@@ -203,6 +203,8 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
 - **Tryb kreatywny**: zielona karta pod firmami (`Company.CREATIVE`, własny zapis `company_creative.cfg`, żadnej firmy nie rusza). Odpala się jak firma,
   także z kumplami. Konto i gotówka wracają do 999 999 zł po każdej operacji (`Company._top_up`), nie ma kredytu, rat ani limitu zleceń, części do busa są
   odblokowane (`owns`), na regale leży cały sprzęt, a VIP-y, przetargi i włamania nie patrzą na ocenę ani zaufanie. Reguły: `Company.creative`, u gościa ze stanu hosta.
+  W Zleceniach na komputerze jest wtedy zakładka **Wybierz budynek**: każdy budynek da się odpalić od razu i dowolnie wiele razy, a „Przelosuj” zmienia rzeczy,
+  układ i drugi adres (`JobBoard.test_id`, id `t<ziarno>_<budynek>`). Tablica dnia się od tego nie zmienia.
   Test (dwa procesy naraz): `tools/preview/creative_check.tscn -- host|join`.
 - **Latanie** (tylko tryb kreatywny, `Player.flying`): dwa razy skok włącza i wyłącza, skok w górę, kucanie w dół (do podłogi = ląduje), sprint szybciej.
   Ściany zatrzymują, sufit lotu to `FLY_CEILING`, w locie nikt się nie potyka, a po wyłączeniu ląduje się miękko. Noclip pod F12 został bez zmian.
@@ -232,7 +234,8 @@ drzwi i szyby auta głos jest przytłumiony, w jednym aucie pełny. W lobby, na 
   (uruchom po zmianach w `net.gd`; czas ciszy, po którym gracz wypada, to `SILENCE_MIN` / `SILENCE_MAX`).
 - Dojście do towaru w sklepie sprawdza `tools/preview/shop_reach_check.tscn` (uruchom po przestawieniu mebli).
 
-- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika).
+- Pierwsze zlecenie nowej firmy prowadzi kartka `ui/hud_guide.gd` w 7 krokach (krok wynika ze stanu gry, po rozliczeniu znika). Krok dzieli się na kroczki
+  (brama, bus, paka, rzecz w rękach...), a `ui/guide_pointer.gd` stawia pinezkę z odległością na tym, do czego teraz podejść. Zdjęcia całej drogi: `guide_view -- <katalog> [pl]`.
 - Modele z naszego generatora rysują się z obu stron (`scripts/core/two_sided.gd`), bo miejscami są wywrócone na lewą stronę.
   Dziury w modelach wykrywa `tools/preview/face_check.tscn` (potrzebuje okna).
 - Dwie różne powierzchnie w jednej płaszczyźnie mrugają. W modelach rozsuwa je o 0,5-3 mm `tools/furniture/fix_flicker.py <plik|katalog>`
@@ -338,7 +341,9 @@ do monitora i otwiera się giełda zleceń; Esc lub "Wyloguj" zamyka. Z komputer
 (stan trzyma host) - pozostali widzą "Komputer zajęty". Na czas korzystania gra używa własnego, większego kursora.
 Komputer działa na systemie **Kanapa 98**: po podejściu uruchamia się 3 sekundy (`ui/computer/boot_screen.gd`, klik albo
 klawisz pomija). Tapetę zmienia ikona obrazka w rogu pulpitu albo prawy przycisk myszy; jest wspólna dla ekipy i zapisuje się
-z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`.
+z firmą. Nowa tapeta to plik w `assets/ui/tapety/` i wiersz w `DesktopWallpaper.LIST`. Ikony rysuje `tools/ui/ikony.py`,
+tarcze rang i medale rankingu `tools/ui/odznaki.py` (numer dopisuje `ui/rank_badge.gd`). Okno ma jeden pasek: rysuje go sama aplikacja (`ComputerApp.header`, w `APPS` `"head": true`),
+tylko Darkweb ma zwykły pasek systemu. Zdjęcia wszystkich ekranów: `computer_view -- <katalog> [pl] [nowa|srodek|zlecenie]`.
 
 ## Progresja: rangi, wyczyny, kronika ([PLAN_PROGRESJI.md](PLAN_PROGRESJI.md))
 Firma ma 10 rang i awansuje za renomę ze zleceń, opinii i zakładów. Ranga otwiera budynki, sprzęt, części do busa i zasady gry, a kupuje się dalej za pieniądze.
@@ -696,6 +701,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   dymek w kasynie sam rusza ustami, a zabawka do pogadania w domu robi to przez `GuestFace.speak`. Zamrożeni i rzeźba w galerii celowo mają nieruchome twarze, śpiący - zamknięte oczy.
 - **Nowa postać**: wpis w `Pedestrian.VARIANTS` (udziały `share` razem 1), maski kolorów (`tools/characters/ped_zones.py`, `PedLook`), oczy, brwi i usta (`PedFace.DATA`), teksty w `ped_lines.gd`,
   `client_lines.gd`, `review_writer.gd`, `client_persona.gd` i liczby w `ped_social.gd`, `loot_catalog.gd`, `job_client.gd`. `influ_check.tscn` sprawdza komplet, `influ_net_check.tscn` (dwa procesy) to samo zlecenie przez sieć.
+- **Klient pasuje do budynku**: `JobHouse.mission_client` w scenie domu to jedna albo kilka postaci po przecinku (np. klub: `ziomek,kark,boss,diler`), z których gra
+  losuje jedną i jej ksywkę (`ClientPersona.cast`). Żul jest klientem tylko przy podejrzanych robotach (magazyn, chłodnia, klub) jako podstawiony właściciel. Pilnuje tego `board_check`.
 - **Influ** (nr 11) ma telefon w ręce (`SelfiePhone`) i nagrywa, gdy tylko stanie. W Willi Influencerki jest zawsze klientką (`JobHouse.mission_client`), a w nocy
   właścicielką (`HeistCatalog`). W studiu zastępuje ją karton: `tools/preview/standee_shot.tscn` + `tools/furniture/standee.py`.
 - **Mafiozo** (nr 12) nosi fedorę (`Fedora`): osobna siatka, zakłada i farbuje ją `PedLook.dress` (`PedLook.HATS`), spada przy upadku i wraca po wstaniu.
@@ -707,7 +714,7 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Diler** (nr 14), cwaniaczek z trzema telefonami i długiem u Łysego: kaptur zasłania oczy, ale pod nim jest normalna twarz (widać ją, gdy leży). Naprawa modelu z Meshy
   (dłonie, łańcuch, oczy): `tools/characters/diler_fix.py`, potem import, `ped_zones.py diler` i jeszcze raz import. Sprawdziany: `postac_check.tscn -- kto=diler` (teksty, tablice,
   klient zlecenia), `ulica_check.tscn -- kto=diler` (chodnik, ławka, upadek). Oba nadają się do każdej następnej postaci.
-- **Żul** (nr 15), wiecznie wczorajszy: jest tylko na ulicy (`client_share` 0, więc nigdy nie zamawia przeprowadzki; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
+- **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
   siada na ławkach (`"bench"`). `PedDrunk` (`scripts/traffic/ped_drunk.gd`): idzie zygzakiem, chwieje się, co minutę-dwie sam się przewraca, a szturchnięty czasem się kładzie.
   Język plącze mu `ClientLines.slur` (zdwojone głoski, słowa zaczynane od nowa, czkawka) - także w kwestiach wspólnych. `CarrierBag` to jego reklamówka: `Briefcase` z inną siatką,
   który się buja, a przy upadku gubi puszki. Nic się od niego nie wyżebra (`PedSocial._coins`), za to sam zaczepia (`"beg"`), a w kole rozmowy ma dodatkowe „Daj 5 zł” (`PedSocial._give`).

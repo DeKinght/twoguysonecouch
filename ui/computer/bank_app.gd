@@ -27,7 +27,7 @@ const AMBER: Color = Color(0.72, 0.45, 0.03)
 const ACCOUNT_NO: String = "Account 0000 0002 0001 (not a typo)"
 const PAGES: Array[String] = ["Dashboard", "Loan", "Services", "History"]
 const FILTERS: Array[String] = ["All", "Money In", "Money Out"]
-const RECENT: int = 9
+const RECENT: int = 7
 
 var _tabs: Array[Button] = []
 var _pages: Array[Control] = []
@@ -53,6 +53,7 @@ var _next_bar: Bar
 var _next_note: Label
 var _next_pay: Button
 var _recent: VBoxContainer
+var _day: Array = []                  ## podsumowanie dnia: [podpis, kwota, wiersz]
 # Kredyt
 var _debt: Label
 var _debt_sub: Label
@@ -76,13 +77,14 @@ func build() -> void:
 	var bg := ColorRect.new()
 	bg.color = BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.offset_top = HEAD_H * 0.5                       # pod paskiem: nie wystaje z jego zaokrąglonych rogów
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)
 	column.add_theme_constant_override("separation", 0)
 	add_child(column)
-	column.add_child(_build_header())
+	_build_header(column)
 	var host := MarginContainer.new()
 	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
@@ -156,16 +158,10 @@ func _count_to(label: Label, value: int, pattern: String = "%s") -> void:
 
 # --- Nagłówek ------------------------------------------------------------------------------
 
-func _build_header() -> Control:
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", ComputerScreen.box(HEAD, 0, 0))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	bar.add_child(ComputerScreen.padded(row, 28, 0))
+func _build_header(into: Control) -> void:
 	var logo := _picture("logo", Vector2(56, 56))
 	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(logo)
-	row.add_child(_text("CardboardBank", 34, Color.WHITE, true))
+	var row := header(into, HEAD, "CardboardBank", logo)
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 26
 	row.add_child(gap)
@@ -174,7 +170,7 @@ func _build_header() -> Control:
 		b.text = PAGES[i]
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(130, 72)
+		b.custom_minimum_size = Vector2(130, HEAD_H)
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.add_theme_font_size_override("font_size", 23)
 		b.add_theme_font_override("font", UITheme.hud_font(700))
@@ -196,7 +192,7 @@ func _build_header() -> Control:
 	company.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	company.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(company)
-	return bar
+	close_box(row)
 
 
 # --- Pulpit --------------------------------------------------------------------------------
@@ -222,11 +218,11 @@ func _build_home() -> Control:
 	var top := HBoxContainer.new()
 	acc.add_child(top)
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", -6)
+	words.add_theme_constant_override("separation", -2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(words)
 	words.add_child(_text("Business Account", 23, Color(0.86, 0.95, 0.95), true))
-	words.add_child(_text(ACCOUNT_NO, 17, Color(0.68, 0.82, 0.84)))
+	words.add_child(_text(ACCOUNT_NO, 19, Color(0.68, 0.82, 0.84)))
 	_balance = _text("", 84, Color.WHITE, true)
 	words.add_child(_balance)
 	_today = _text("", 21, MINT)
@@ -270,7 +266,7 @@ func _build_home() -> Control:
 	_next_bar = Bar.new()
 	_next_bar.custom_minimum_size.y = 24
 	col.add_child(_next_bar)
-	_next_note = _wrap(_text("", 18, GREY))
+	_next_note = _wrap(_text("", 20, GREY))
 	col.add_child(_next_note)
 
 	var right := _card(page, true)
@@ -285,6 +281,25 @@ func _build_home() -> Control:
 	_recent = VBoxContainer.new()
 	_recent.add_theme_constant_override("separation", 0)
 	right.add_child(_recent)
+	var push := Control.new()
+	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(push)
+	# Podsumowanie dnia: zarobione, wydane i czy starcza na ratę.
+	var sum := PanelContainer.new()
+	sum.add_theme_stylebox_override("panel", ComputerScreen.box(PALE, 18, 0))
+	right.add_child(sum)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 4)
+	sum.add_child(ComputerScreen.padded(rows, 20, 14))
+	for i in 3:
+		var line := HBoxContainer.new()
+		rows.add_child(line)
+		var what := _text("", 21, NAVY)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(what)
+		var much := _text("", 23, NAVY, true)
+		line.add_child(much)
+		_day.append([what, much, line])
 	return page
 
 
@@ -305,6 +320,10 @@ func _refresh_home() -> void:
 	var due: int = Company.rate_due()
 	var have: int = Company.funds()
 	var days: int = Company.days_to_rate()
+	_day_row(0, "Earned today", _money(plus), GREEN if plus > 0 else GREY)
+	_day_row(1, "Spent today", _money(-minus), NAVY if minus < 0 else GREY)
+	_day_row(2, "Still short for the payment" if have < due else "Left after the payment", _money(absi(due - have)), RED if have < due else GREEN)
+	(_day[2][2] as Control).visible = Company.debt > 0 and due > 0
 	for pig in _pigs:
 		pig.show_art(_pig_mood())
 	_next_pay.visible = due > 0
@@ -333,6 +352,12 @@ func _refresh_home() -> void:
 		_next_note.text = "You've got the money. The bank will help itself the night after day %d." % Company.rate_day
 	else:
 		_next_note.text = "You're %s short. The bank collects the night after day %d, and if it's not there, they send the repo man." % [_money(due - have), Company.rate_day]
+
+
+func _day_row(i: int, what: String, much: String, color: Color) -> void:
+	(_day[i][0] as Label).text = what
+	(_day[i][1] as Label).text = much
+	(_day[i][1] as Label).add_theme_color_override("font_color", color)
 
 
 ## Luz po spłacie, uśmiech, gdy na ratę starcza, panika w dniu raty bez pieniędzy.
@@ -386,7 +411,7 @@ func _build_loan() -> Control:
 	(_pay_box.get_meta("card") as Control).size_flags_stretch_ratio = 1.7
 	_pay_box.add_theme_constant_override("separation", 14)
 	_pay_box.add_child(_text("Pay Early", 24, NAVY, true))
-	_pay_box.add_child(_wrap(_text("Goes straight toward your next payments. The faster you pay it all off, the faster you're done with the bank.", 18, GREY)))
+	_pay_box.add_child(_wrap(_text("Goes straight toward your next payments. The faster you pay it all off, the faster you're done with the bank.", 20, GREY)))
 	_slider = HSlider.new()
 	_slider.step = 1
 	_slider.custom_minimum_size.y = 40
@@ -422,9 +447,9 @@ func _build_loan() -> Control:
 	_pay.custom_minimum_size.x = 240
 	_pay.pressed.connect(func() -> void: _repay(_amount))
 	row.add_child(_pay)
-	_pay_after = _text("", 18, NAVY)
+	_pay_after = _text("", 20, NAVY)
 	_pay_box.add_child(_pay_after)
-	_pay_note = _text("", 18, RED)
+	_pay_note = _text("", 20, RED)
 	_pay_box.add_child(_pay_note)
 
 	var bought := _card(bottom, true)
@@ -432,12 +457,12 @@ func _build_loan() -> Control:
 	for part: Array in Company.LOAN_PARTS:
 		var line := HBoxContainer.new()
 		bought.add_child(ComputerScreen.padded(line, 0, 5))
-		var name_l := _text(part[0], 19, NAVY)
+		var name_l := _text(part[0], 21, NAVY)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_l)
-		line.add_child(_text(_money(int(part[1])), 19, NAVY))
+		line.add_child(_text(_money(int(part[1])), 21, NAVY))
 		bought.add_child(_rule())
-	bought.add_child(_wrap(_text("The bank takes each payment itself, the night after it's due. If the account's short, it breaks your deposit first.", 18, GREY)))
+	bought.add_child(_wrap(_text("The bank takes each payment itself, the night after it's due. If the account's short, it breaks your deposit first.", 20, GREY)))
 	return page
 
 
@@ -520,7 +545,7 @@ func _service(parent: Control, id: String, title: String, art: String, tint: Col
 	stage.add_child(ComputerScreen.padded(_picture(art, Vector2(0, 200)), 10, 10))
 	col.add_child(stage)
 	col.add_child(_text(title, 30, NAVY, true))
-	col.add_child(_wrap(_text(text, 20, GREY)))
+	col.add_child(_wrap(_text(text, 21, GREY)))
 	var example := VBoxContainer.new()
 	example.add_theme_constant_override("separation", 6)
 	col.add_child(example)
@@ -591,7 +616,7 @@ func _fill_example(box: VBoxContainer, rows: Array) -> void:
 		box.add_child(_rule())
 		var line := HBoxContainer.new()
 		box.add_child(ComputerScreen.padded(line, 0, 4))
-		var name_l := _text(r[0], 19, NAVY)
+		var name_l := _text(r[0], 20, NAVY)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_l)
 		line.add_child(_text(r[1], 21, NAVY, true))
@@ -668,12 +693,12 @@ func _history_row(h: Dictionary, amount: int, balance: int, full: bool) -> Contr
 	what.clip_text = true
 	what.tooltip_text = icon.label
 	names.add_child(what)
-	names.add_child(_text("Day %d" % int(h["day"]) if h.has("day") else "Earlier", 15, GREY))
+	names.add_child(_text("Day %d" % int(h["day"]) if h.has("day") else "Earlier", 17, GREY))
 	var sum := _text(("+" if amount > 0 else "") + _money(amount), 22, GREEN if amount >= 0 else NAVY, true)
 	sum.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(sum)
 	if full:
-		var left := _text(_money(balance), 18, GREY)
+		var left := _text(_money(balance), 20, GREY)
 		left.custom_minimum_size.x = 170
 		left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		left.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

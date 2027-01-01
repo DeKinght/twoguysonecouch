@@ -501,6 +501,7 @@ can_be_destination = false
 roof_height = 7.9
 items_asleep = true
 mission_title = "Express Divorce"
+mission_client = "tonya,janusz,grubas"
 mission_pay = 1.15
 mission_text = "A divorce. What's on each side of the tape is hers or his, and goes to a different address. The mediator can tell you whose is whose. There are plates flying in front of the house. Ask for a truce, or run between throws."
 his_slots = "Rtv,Telewizor,FotelJego,Regal,KomodaHol,Akwarium,Lodowka,Mikrofala,Krzeslo3,Krzeslo4,NocnaJego,KanapaJego,NocnaPuchar,Puchar,Gitara,Biurko,Komputer,FotelBiurowy,KomodaJego,Gramofon,Hantle,KartonJego1,KartonJego2,ZdjecieJego,Skrzynia,Rower,Grill,Wozek,Drabina"

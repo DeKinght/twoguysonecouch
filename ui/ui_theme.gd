@@ -239,7 +239,7 @@ static var _app_fonts: Dictionary = {}
 static func app_font(weight: int, tight: int) -> Font:
 	var key := Vector2i(weight, tight)
 	if not _app_fonts.has(key):
-		var f: Font = hud_font(weight)
+		var f: Font = hud_font(weight).duplicate()      # własna kopia: hud_font jest wspólna, a odstępy zależą od wielkości napisu
 		if f is FontVariation:
 			(f as FontVariation).spacing_top = tight
 			(f as FontVariation).spacing_bottom = tight

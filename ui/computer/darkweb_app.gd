@@ -40,6 +40,7 @@ var _pages: Dictionary = {}
 var _tab: String = "rivals"
 var _rivals_list: VBoxContainer
 var _rivals_key: String = "-"
+var _to_add: Array = []              ## roboty, których karty jeszcze nie stoją (catch_up)
 var _jobs_list: VBoxContainer
 var _shown_seed: int = -1
 var _shop_cards: Array = []  ## [item_id, Button, Label "w schowku"]
@@ -140,7 +141,9 @@ func refresh() -> void:
 	_refresh_hideout()
 	var key: int = _jobs_key()
 	if _shown_seed != key:
-		_rebuild_jobs()
+		_clear_jobs()
+	while not _to_add.is_empty():
+		_jobs_list.add_child(_build_contract(_to_add.pop_front()))
 	_refresh_rivals()
 	for entry: Array in _shop_cards:
 		var item: Dictionary = DarkwebCatalog.item(entry[0])
@@ -456,12 +459,23 @@ func _jobs_key() -> int:
 			DarkwebCatalog.ITEMS.map(func(i: Dictionary) -> int: return Company.stash_count(i["id"]))])
 
 
-func _rebuild_jobs() -> void:
+func catch_up() -> void:
+	if _shown_seed != _jobs_key():
+		for i in HeistCatalog.TARGETS.size():          # wylosowanie roboty wczytuje jej dom
+			HeistCatalog.get_job("%s%d_%d" % [HeistCatalog.PREFIX, maxi(1, computer.board_seed), i])
+			await get_tree().process_frame
+		_clear_jobs()
+		while not _to_add.is_empty():
+			_jobs_list.add_child(_build_contract(_to_add.pop_front()))
+			await get_tree().process_frame
+	refresh()
+
+
+func _clear_jobs() -> void:
 	_shown_seed = _jobs_key()
 	for c in _jobs_list.get_children():
 		c.queue_free()
-	for job: Dictionary in HeistCatalog.contracts(maxi(1, computer.board_seed)):
-		_jobs_list.add_child(_build_contract(job))
+	_to_add = HeistCatalog.contracts(maxi(1, computer.board_seed)).duplicate()
 
 
 func _build_contract(job: Dictionary) -> Control:

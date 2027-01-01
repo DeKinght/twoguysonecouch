@@ -306,6 +306,7 @@ weight = 0.5
 roof_height = 8.55
 items_asleep = true
 mission_title = "The Final Move"
+mission_client = "wazniak,mafiozo,dziadek"
 mission_pay = 1.6
 mission_time = 1.15
 district = 1

@@ -112,6 +112,11 @@ var _help_item: Grabbable = null
 var _help_phase: int = 0   ## 0 nic, 1 idzie po rzecz, 2 bierze, 3 niesie
 ## Rzeczy, do których pomocny nie umiał dojść: id -> do kiedy ich nie wybiera [ms].
 var _help_skip: Dictionary = {}
+var _help_out: Vector3                ## dokąd niesie
+var _help_tries: int = 0
+const HELP_TRIES: int = 12            ## tyle razy szuka dalej drogi z rzeczą w rękach, zanim ją odłoży
+## Rzeczy, które odłożył po drodze (np. na klatce schodowej) - wróci po nie, chociaż nie leżą w mieszkaniu.
+var _help_left: Dictionary = {}
 ## Pomocny zaczyna wynosić dopiero, gdy ekipa dojedzie pod dom (wcześniej czeka jak inni).
 var _help_arrived: bool = false
 var _furn_t: float = 0.0
@@ -400,6 +405,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 func _think(pd: Pedestrian, session: JobSession) -> void:
 	_act_t += THINK
 	_walk.open_doors(pd)
+	_walk.close_doors(pd)
 	_check_events(pd, session)
 	_watch_loot(pd)
 	if not pd.is_standing():
@@ -774,24 +780,34 @@ func _do_help(pd: Pedestrian, players: Array[Player], session: JobSession) -> vo
 				if street_z < -JobHouse.LOT_SIZE.y * 0.5 - 2.5:
 					out_z = street_z + SuburbBuilder.FENCE_V + _rng.randf_range(0.8, 1.5)
 				var out: Vector3 = nav.house.global_transform * Vector3(_rng.randf_range(-3.5, 3.5), 0.2, out_z)
+				_help_out = out
+				_help_tries = 0
 				if _go_to(pd, out, 0.9):
 					_help_phase = 3
 				else:
 					_help_drop(pd, false)
 		3:
 			if not is_instance_valid(_help_item) or _help_item._destroyed or _help_item.carrier != pd:
+				if is_instance_valid(_help_item):
+					_help_left[_help_item.get_instance_id()] = true
 				_help_reset()
 				return
 			if _help_item.holder_count > 0:
 				_help_drop(pd, false)  # gracz mu wziął z rąk
 				return
 			if not _moving:
-				if _nav().is_inside(pd.global_position):
-					# Utknął z tym w domu (nie doszedł przed dom) - odkłada, na razie tego nie rusza.
-					_help_skip[_help_item.get_instance_id()] = Time.get_ticks_msec() + 30000
-					_help_drop(pd, false, false)
-				else:
+				if _flat(pd.global_position, _nav().closest(_help_out)) < 1.3 and absf(pd.global_position.y - _help_out.y) < 1.5:
 					_help_drop(pd, _rng.randf() < HELP_DROP)
+				elif _help_tries < HELP_TRIES:
+					# Ktoś zastawił mu drogę (schody, drzwi): czeka z rzeczą w rękach i próbuje dalej. Dawniej odkładał ją na klatce i już po nią nie wracał.
+					if _act_t > 1.5:
+						_act_t = 0.0
+						_help_tries += 1
+						_go_to(pd, _help_out, 0.9)
+				else:
+					_help_skip[_help_item.get_instance_id()] = Time.get_ticks_msec() + 30000
+					_help_left[_help_item.get_instance_id()] = true
+					_help_drop(pd, false, false)
 
 
 func _help_ok() -> bool:
@@ -821,10 +837,12 @@ func _help_pick(pd: Pedestrian, session: JobSession) -> Grabbable:
 		if not is_instance_valid(entry):
 			continue
 		var it := entry as Grabbable
+		if it.holder_count > 0:
+			_help_left.erase(it.get_instance_id())   # wzięli to gracze - już ich sprawa
 		if it._destroyed or it.holder_count > 0 or it.carrier != null or it.mass > HELP_MASS \
 				or maxf(it.size.x, maxf(it.size.y, it.size.z)) > HELP_SIZE:
 			continue
-		if not nav.is_inside(it.global_position):
+		if not nav.is_inside(it.global_position) and not _help_left.has(it.get_instance_id()):
 			continue
 		if _has_load(it):
 			continue  # coś na tym stoi (lampka na szafce) - by spadło
@@ -864,10 +882,12 @@ func _help_drop(pd: Pedestrian, oops: bool, done: bool = true) -> void:
 		_help_item.linear_velocity = Vector3(0, -0.5, 0) if not oops else Vector3(0, -3.0, 0) + pd.facing() * 1.5
 		_send("_rpc_drop", [ped_id, _help_item.get_path()])
 		if oops:
+			_help_left.erase(_help_item.get_instance_id())
 			_help_item._apply_damage(HELP_OOPS_HIT, Time.get_ticks_msec() / 1000.0)
 			_say_line(_pick_line("help_oops"), "normal", true)
 			tally["help_oops"] = int(tally.get("help_oops", 0)) + 1
 		elif done:
+			_help_left.erase(_help_item.get_instance_id())
 			tally["helped"] = int(tally.get("helped", 0)) + 1
 			if _rng.randf() < 0.5:
 				_say_line(_pick_line("help_done"), "happy", false, "help_done")
@@ -1350,7 +1370,12 @@ func _pick_line(key: String) -> String:
 		_said.pop_front()
 	if ClientLines.is_female(variant) and not is_same(pool, voiced):
 		line = ClientLines.feminine(line)
-	return ClientLines.voice(line, variant, _rng, mood)
+	return _own_tongue(ClientLines.voice(line, variant, _rng, mood))
+
+
+## Żulowi plącze się język, tak samo jak na ulicy (PedSocial).
+func _own_tongue(line: String) -> String:
+	return ClientLines.slur(line, _rng) if int(client.get("variant", 0)) == ClientLines.ZUL else line
 
 
 ## Wg wyglądu (Pedestrian.VARIANTS): jak często mówi po swojemu i jak chętnie opowiada (turysta - bez przerwy).
@@ -1397,7 +1422,7 @@ func _story_next() -> void:
 		_story.clear()
 		return
 	var line: String = _story.pop_front()
-	_say_line(ClientLines._capital(line), "happy" if mood >= 70.0 else "normal", false, "story")
+	_say_line(_own_tongue(ClientLines._capital(line)), "happy" if mood >= 70.0 else "normal", false, "story")
 	_say_t += 0.8  # chwila na przeczytanie przed ciągiem dalszym
 
 

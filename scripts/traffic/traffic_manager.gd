@@ -32,10 +32,14 @@ const SNAP_CARS: int = 30
 
 const SPAWN_MIN: float = 35.0
 const SPAWN_MAX: float = 85.0
-## Dalej niż to auta chowa pełna mgła (RenderTuning.FOG_END, CityView) - tam auto może zniknąć nawet "na widoku",
+## Dalej niż to auta chowa pełna mgła (Settings.fog_far hosta, CityView) - tam auto może zniknąć nawet "na widoku",
 ## bo i tak go nie widać. Od DESPAWN_FAR nie liczymy go wcale.
-const VIS_FAR: float = CityView.FAR + 4.0
-const DESPAWN_FAR: float = VIS_FAR + 12.0
+static var VIS_FAR: float:
+	get:
+		return CityView.far() + 4.0
+static var DESPAWN_FAR: float:
+	get:
+		return VIS_FAR + 12.0
 const KEEP_NEAR: float = 22.0     ## bliżej gracza auto nigdy nie znika
 const UNSEEN_TIME: float = 3.0
 const RECYCLE_DIST: float = 90.0  ## niewidoczne auto dalej niż to znika po UNSEEN_TIME

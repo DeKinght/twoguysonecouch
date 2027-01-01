@@ -5,6 +5,8 @@ extends RefCounted
 ## Id oferty to "b<ziarno>_<nr>_<ranga>_<poprzednia ranga>" - z samego id da się odtworzyć całe zlecenie. Bez rang ("b<ziarno>_<nr>",
 ## zapisy sprzed progresji i testy) w grze są wszystkie budynki.
 ##
+## Tryb kreatywny zna jeszcze "t<ziarno>_<budynek>" (test_id): zlecenie z wybranego budynku, spoza tablicy.
+##
 ## Oferta = dom klienta (scena z scenes/houses + wylosowany układ) -> dom docelowy (inna scena
 ## lub inny układ). W domu klienta sloty losują rzeczy (ItemCatalog), część z nich jest "do
 ## przewiezienia" - tylko te, dla których w domu docelowym jest wolny slot tego samego rodzaju
@@ -22,6 +24,7 @@ const DAY_LEVELS: Array[int] = [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDI
 const YOUNG_LEVELS: Array = [[Level.EASY, Level.EASY, Level.MEDIUM, Level.VIP], [Level.EASY, Level.EASY, Level.MEDIUM, Level.MEDIUM, Level.VIP]]
 ## Ile razy losuje się zlecenie z nowo otwartego budynku, żeby na pewno był na tablicy pierwszego ranka.
 const FRESH_ROLLS: int = 6
+const TEST_ROLLS: int = 30             ## to samo dla budynku wybranego w trybie kreatywnym
 ## Wszystkie budynki i zasady (zapisy sprzed progresji, testy, tryb "Wszystko otwarte").
 const ALL: int = ProgressCatalog.MAX_RANK + 1       ## bez rang, więc i bez dodatku za renomę
 ## Z tylu wylosowanych zleceń układa się dzień; trud, od którego zlecenie jest średnie i trudne.
@@ -71,6 +74,7 @@ const REASONS: Array[String] = ["Moving to the other side of town.", "Trading up
 static var _houses: Array = []
 static var _houses_loaded: bool = false
 static var _boards: Dictionary = {}
+static var _tests: Dictionary = {}          ## id -> zlecenie z wybranego budynku
 
 
 # --- Domy -----------------------------------------------------------------------------------
@@ -324,7 +328,57 @@ static func _set_pay(offer: Dictionary, rng: RandomNumberGenerator) -> void:
 	offer["pay_ratio"] = roundf(pay / 50.0) * 50.0 / cargo
 
 
+# --- Wybrany budynek (tryb kreatywny) ----------------------------------------------------------
+
+## Budynki, z których da się wziąć zlecenie, w kolejności, w jakiej otwierają je rangi.
+static func test_houses() -> Array:
+	var out: Array = houses().filter(func(h: Dictionary) -> bool: return h["weight"] > 0.0 and (h["pickup"] or h["scrap"]))
+	var key := func(h: Dictionary) -> String: return "%02d%s" % [ProgressCatalog.rank_for("house:" + house_id(h["path"])), h["path"]]
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return key.call(a) < key.call(b))
+	return out
+
+
+static func test_id(test_seed: int, house: String) -> String:
+	return "t%d_%s" % [test_seed, house]
+
+
+static func is_test(offer_id: String) -> bool:
+	return offer_id.begins_with("t") and offer_id.get_slice("_", 0).substr(1).is_valid_int()
+
+
+## Zlecenie z wybranego budynku: ziarno losuje rzeczy, układ i drugi adres. Bez konkurencji, ocen i rang.
+static func _test_offer(offer_id: String) -> Dictionary:
+	if _tests.has(offer_id):
+		return _tests[offer_id]
+	var place: String = offer_id.substr(offer_id.find("_") + 1)
+	var found: Array = test_houses().filter(func(h: Dictionary) -> bool: return house_id(h["path"]) == place)
+	if found.is_empty():
+		return {}
+	var house: Dictionary = found[0]
+	var offer: Dictionary = {}
+	var rng := RandomNumberGenerator.new()
+	for k in TEST_ROLLS:
+		rng.seed = hash([offer_id, k])
+		var o: Dictionary = _make_offer(rng, ALL, {}, house) if house["scrap"] else _make_offer(rng, ALL, house)
+		if not o.is_empty() and (offer.is_empty() or o["required_count"] > offer["required_count"]):
+			offer = o
+		if not offer.is_empty() and offer["required_count"] >= MIN_ITEMS:
+			break
+	if offer.is_empty():
+		return {}
+	offer["id"] = offer_id
+	offer["level"] = Level.HARD if offer["effort"] >= EFFORT_HARD else (Level.MEDIUM if offer["effort"] >= EFFORT_MEDIUM else Level.EASY)
+	offer["rival"] = String(RivalCatalog.roll(rng)["id"])
+	offer.merge({"fresh": false, "wait": ALL_DAY, "tender": false, "min_rep": 0.0, "min_rank": 1, "renown": 0.0})
+	_set_pay(offer, rng)
+	offer["loot"] = _roll_loot(offer, rng)
+	_tests[offer_id] = offer
+	return offer
+
+
 static func get_offer(offer_id: String) -> Dictionary:
+	if is_test(offer_id):
+		return _test_offer(offer_id)
 	if not offer_id.begins_with("b") or not "_" in offer_id:
 		return {}
 	var parts: PackedStringArray = offer_id.substr(1).split("_")
@@ -473,12 +527,14 @@ static func _pick_house(rng: RandomNumberGenerator, role: String, avoid: String 
 	return pool.back()
 
 
-## rank = tylko budynki otwarte od tej rangi, only = konkretny dom klienta (nowość na tablicy).
-static func _make_offer(rng: RandomNumberGenerator, rank: int = ALL, only: Dictionary = {}) -> Dictionary:
+## rank = tylko budynki otwarte od tej rangi, only = konkretny dom klienta (nowość na tablicy), to = konkretne złomowisko.
+static func _make_offer(rng: RandomNumberGenerator, rank: int = ALL, only: Dictionary = {}, to: Dictionary = {}) -> Dictionary:
 	var best: Dictionary = {}
 	for attempt in 8:
 		var pickup: Dictionary = only if not only.is_empty() and only["pickup"] else _pick_house(rng, "pickup", "", {}, true, rank)
 		var dest: Dictionary = _pick_house(rng, "dest", pickup.get("path", ""), pickup, only.is_empty() or only["scrap"], rank)
+		if not to.is_empty():
+			dest = to if not pickup.is_empty() and _scrappable(pickup) else {}
 		if pickup.is_empty():
 			return {}
 		if dest.is_empty():

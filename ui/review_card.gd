@@ -39,7 +39,7 @@ func _ready() -> void:
 	who.custom_minimum_size.x = text_width if compact else 0.0
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(who)
-	var name_l := JobsApp._text(String(review.get("name", "Client")), 23, JobsApp.INK, true)
+	var name_l: Label = JobsApp.squeeze(JobsApp._text(String(review.get("name", "Client")), 23, JobsApp.INK, true), 15)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	who.add_child(name_l)
 	var stars := Stars.new()

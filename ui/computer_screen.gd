@@ -1,6 +1,7 @@
 class_name ComputerScreen
 extends CanvasLayer
-## Ekran komputera firmy (system Kanapa 98). Tworzy go JobComputer u gracza, który usiadł.
+## Ekran komputera firmy (system Kanapa 98). Tworzy go JobComputer: raz, pod ekranem wczytywania (prepare), a potem tylko
+## budzi (sit) i usypia po wylogowaniu. Budowany dopiero przy siadaniu zacinał grę: pulpit 0,1 s, a każda aplikacja 0,2-0,6 s.
 ##
 ## Najpierw kamera podjeżdża do monitora, system się uruchamia (BootScreen, 3 s), potem pokazuje się pulpit: tapeta, ikony aplikacji
 ## i pasek zadań (aplikacje, stan konta, zegar, "Wyloguj"). Kliknięcie ikony otwiera aplikację
@@ -15,24 +16,26 @@ const ZOOM_TIME: float = 0.45
 const CURSOR: String = "res://assets/ui/kursor/%s.svg"
 const CLICK: String = "res://assets/audio/ui/komp_%s.wav"
 const TASKBAR_H: float = 62.0
+const PHOTOS_MS: int = 8000          ## najdłużej tyle ekran wczytywania czeka na zdjęcia klientów
 
 ## Rejestr aplikacji: id, podpis ikony, skrypt (ComputerApp), wygląd kafelka.
+## "head" = aplikacja sama rysuje pasek z tytułem i krzyżykiem (ComputerApp.header), inaczej dostaje zwykły.
 ## Obrazek kafelka: assets/ui/ikony/<id>.svg albo glyph = rysunek ComputerGlyph.
 const APPS: Array[Dictionary] = [
-	{"id": "jobs", "title": "Jobs", "script": "res://ui/computer/jobs_app.gd",
+	{"id": "jobs", "title": "Jobs", "script": "res://ui/computer/jobs_app.gd", "head": true,
 		"tile": Color(0.98, 0.83, 0.5), "tile_dark": Color(0.78, 0.47, 0.13)},
-	{"id": "bank", "title": "Bank Account", "script": "res://ui/computer/bank_app.gd",
+	{"id": "bank", "title": "Bank Account", "script": "res://ui/computer/bank_app.gd", "head": true,
 		"tile": Color(0.16, 0.62, 0.58), "tile_dark": Color(0.08, 0.42, 0.4)},
 	{"id": "darkweb", "title": "Dark Web", "script": "res://ui/computer/darkweb_app.gd",
 		"glyph": "onion", "glyph_color": Color(0.3, 1.0, 0.45), "tile": Color(0.07, 0.08, 0.08),
 		"tile_dark": Color(0.0, 0.0, 0.0)},
-	{"id": "reviews", "title": "Reviews", "script": "res://ui/computer/reviews_app.gd",
+	{"id": "reviews", "title": "Reviews", "script": "res://ui/computer/reviews_app.gd", "head": true,
 		"tile": Color(0.85, 0.3, 0.36),
 		"tile_dark": Color(0.6, 0.16, 0.22)},
-	{"id": "ranking", "title": "Company Rankings", "script": "res://ui/computer/ranking_app.gd",
+	{"id": "ranking", "title": "Company Rankings", "script": "res://ui/computer/ranking_app.gd", "head": true,
 		"tile": Color(0.27, 0.42, 0.78),
 		"tile_dark": Color(0.12, 0.18, 0.36)},
-	{"id": "chronicle", "title": "Chronicle", "script": "res://ui/computer/chronicle_app.gd",
+	{"id": "chronicle", "title": "Chronicle", "script": "res://ui/computer/chronicle_app.gd", "head": true,
 		"tile": Color(0.62, 0.36, 0.7), "tile_dark": Color(0.36, 0.2, 0.42)},
 ]
 
@@ -52,9 +55,14 @@ var _balance: Label
 var _closing: bool = false
 var _free_roam: Button
 var _boot: BootScreen
+var _guide: ComputerGuide
+var _logout: Button
 var _wallpaper: DesktopWallpaper
 var _picker: WallpaperPicker
 var _sounds: Dictionary = {}
+## Ktoś siedzi przy komputerze. Uśpiony ekran nic nie liczy, nie rysuje i nie słucha zmian w firmie.
+var live: bool = false
+var _warming: bool = false
 
 ## Kafelek ikonki wolnej jazdy (mały, w rogu - to nie jest zwykła aplikacja ani zlecenie).
 const FREE_ROAM_TILE: Dictionary = {"id": "free_roam",
@@ -65,6 +73,62 @@ const FREE_ROAM_SIZE: float = 64.0
 
 func _ready() -> void:
 	layer = 20
+	_build_ui()
+	computer.state_changed.connect(_refresh)
+	Company.changed.connect(_refresh)
+	if player != null:
+		sit(player)
+	else:
+		_sleep()
+
+
+## Pod ekranem wczytywania: buduje każdą aplikację i raz ją rysuje, żeby tekstury, litery i shadery były już na karcie.
+func prepare() -> void:
+	_warming = true
+	visible = true
+	_root.modulate.a = 1.0
+	for at: float in [1.2, 2.4]:                       # BIOS i ekran ładowania
+		_boot.preview(at)
+		await _drawn()
+		if not _warming:
+			return
+	_boot.visible = false
+	for info: Dictionary in APPS:
+		_window(info["id"]).visible = true
+		_app(info["id"]).on_open()
+		await _drawn()
+		if not _warming:
+			return
+		_window(info["id"]).visible = false
+	# Zdjęcia klientów robią się po jednym - też teraz, a nie w pierwszych sekundach gry.
+	var give_up: int = Time.get_ticks_msec() + PHOTOS_MS
+	var calm: int = 0                                  # między dwoma zdjęciami jest klatka przerwy
+	while _warming and calm < 4 and Time.get_ticks_msec() < give_up:
+		calm = 0 if ClientPhoto.busy() else calm + 1
+		await get_tree().process_frame
+	if not _warming:
+		return
+	_warming = false
+	_sleep()
+
+
+func _drawn() -> void:
+	for i in 2:
+		await get_tree().process_frame
+
+
+## Gracz siada: kamera podjeżdża do monitora i system startuje.
+func sit(who: Player) -> void:
+	_warming = false
+	player = who
+	live = true
+	_closing = false
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	for app_id: String in _apps:
+		(_apps[app_id] as Control).visible = false
+	_boot.reset()
+	_guide.restart()
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	player.grabber.release()
 
@@ -79,25 +143,43 @@ func _ready() -> void:
 	tween.tween_property(_camera, "global_transform", computer.view_transform(), ZOOM_TIME)
 	tween.tween_callback(_show_desktop)
 
-	_build_ui()
 	_root.modulate.a = 0.0
-	computer.state_changed.connect(_refresh)
-	Company.changed.connect(_refresh)
 	_refresh()
+	_refresh_taskbar()
 	# Trwa zlecenie: od razu aplikacja Zleceń (tam jest "Zakończ zlecenie").
 	if computer.accepted_job != "":
 		open_app("darkweb" if computer.is_heist() else "jobs", false)
 
 
 func _exit_tree() -> void:
-	Settings.menu_open = false
-	set_cursor(false)
 	if Company.changed.is_connected(_refresh):
 		Company.changed.disconnect(_refresh)
+	if live:
+		_stand_up()
+
+
+## Oddaje graczowi kamerę i sterowanie.
+func _stand_up() -> void:
+	live = false
+	Settings.menu_open = false
+	set_cursor(false)
 	if is_instance_valid(_camera):
 		_camera.queue_free()
 	if is_instance_valid(player):
 		player.camera.make_current()
+
+
+func _sleep() -> void:
+	if is_instance_valid(_picker):
+		_picker.queue_free()
+	if _open_id != "":
+		_hide_window(_open_id, false)
+		_open_id = ""
+	for id: String in _sounds:
+		(_sounds[id] as AudioStreamPlayer).stop()      # wstrzymany dograłby się przy następnym siadaniu
+	_boot.stop()
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _input(event: InputEvent) -> void:
@@ -140,8 +222,9 @@ func close() -> void:
 	if is_instance_valid(player):
 		tween.tween_property(_camera, "global_transform", player.camera.global_transform, ZOOM_TIME * 0.8)
 	tween.tween_callback(func() -> void:
-		closed.emit()
-		queue_free())
+		_stand_up()
+		_sleep()
+		closed.emit())
 
 
 func _show_desktop() -> void:
@@ -149,10 +232,29 @@ func _show_desktop() -> void:
 	set_cursor(true)
 	_root.modulate.a = 1.0
 	_boot.start()
+	_catch_up()
+
+
+## Zmiany od ostatniego siadania (nowe oferty, opinie, rachunki): aplikacje nadrabiają je po kolei za ekranem startowym.
+func _catch_up() -> void:
+	for app_id: String in _apps:
+		if not live or _closing:
+			return
+		if app_id == _open_id:
+			continue
+		await _app(app_id).catch_up()
+		var window: Control = _apps[app_id]
+		if _booting() and app_id != _open_id:          # ułożone i narysowane, dopóki zasłania je start systemu
+			window.scale = Vector2.ONE
+			window.modulate.a = 1.0
+			window.visible = true
+		await _drawn()
+		if app_id != _open_id:
+			window.visible = false
 
 
 func _booting() -> bool:
-	return is_instance_valid(_boot) and _boot.time < BootScreen.FADE_FROM
+	return _boot.time < BootScreen.FADE_FROM
 
 
 ## Dźwięk komputera (komp_<id>.wav); `vary` = losowa zmiana wysokości.
@@ -185,10 +287,7 @@ func open_app(app_id: String, animate: bool = true) -> void:
 	if _open_id != "" and _open_id != app_id:
 		_hide_window(_open_id, false)
 	_open_id = app_id
-	var window: Control = _apps.get(app_id)
-	if window == null:
-		window = _build_window(info)
-		_apps[app_id] = window
+	var window: Control = _window(app_id)
 	window.visible = true
 	_window_host.move_child(window, -1)
 	_app(app_id).on_open()
@@ -236,6 +335,12 @@ func _app(app_id: String) -> ComputerApp:
 	return window.get_meta("app") as ComputerApp if window != null else null
 
 
+func _window(app_id: String) -> Control:
+	if not _apps.has(app_id):
+		_apps[app_id] = _build_window(app_info(app_id))
+	return _apps[app_id]
+
+
 func _build_window(info: Dictionary) -> Control:
 	var window := PanelContainer.new()
 	window.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -252,9 +357,31 @@ func _build_window(info: Dictionary) -> Control:
 	window.add_child(column)
 
 	# Pasek tytułu: kafelek aplikacji, nazwa, zamknięcie.
+	if not info.get("head", false):
+		column.add_child(_title_bar(info))
+
+	var body := PanelContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var body_style := box(Color(0, 0, 0, 0), 14, 0)
+	body_style.corner_radius_top_left = 0
+	body_style.corner_radius_top_right = 0
+	body.add_theme_stylebox_override("panel", body_style)
+	body.clip_contents = true
+	column.add_child(body)
+	var app: ComputerApp = (load(info["script"]) as GDScript).new()
+	app.app_id = info["id"]
+	app.screen = self
+	app.computer = computer
+	app.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(app)
+	app.build()
+	window.set_meta("app", app)
+	return window
+
+
+func _title_bar(info: Dictionary) -> Control:
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", box(Color(info["tile_dark"]).lerp(Color(0.1, 0.09, 0.14), 0.55), 14, 0, true))
-	column.add_child(bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	bar.add_child(padded(row, 14, 7))
@@ -268,37 +395,22 @@ func _build_window(info: Dictionary) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(title)
-	var hint := Label.new()
-	hint.text = "Esc to close"
-	hint.theme_type_variation = "MutedLabel"
-	hint.add_theme_font_size_override("font_size", 16)
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(hint)
+	add_close(row)
+	return bar
+
+
+## Krzyżyk na końcu paska (Esc też działa, ale nikt o tym nie pisze).
+func add_close(row: HBoxContainer) -> void:
 	var close_btn := Button.new()
 	close_btn.text = "✕"
 	close_btn.tooltip_text = "Close app"
-	close_btn.custom_minimum_size = Vector2(44, 34)
+	close_btn.custom_minimum_size = Vector2(52, 50)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(close_app)
 	hover_colour(close_btn, Color(1, 1, 1, 0.06), UITheme.DANGER)
 	row.add_child(close_btn)
-
-	var body := PanelContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body_style := box(Color(0, 0, 0, 0), 14, 0)
-	body_style.corner_radius_top_left = 0
-	body_style.corner_radius_top_right = 0
-	body.add_theme_stylebox_override("panel", body_style)
-	body.clip_contents = true
-	column.add_child(body)
-	var app: ComputerApp = (load(info["script"]) as GDScript).new()
-	app.screen = self
-	app.computer = computer
-	app.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(app)
-	app.build()
-	window.set_meta("app", app)
-	return window
 
 
 # --- Pulpit ------------------------------------------------------------------------------
@@ -360,6 +472,9 @@ func _build_ui() -> void:
 	_desktop.add_child(_window_host)
 
 	_desktop.add_child(_build_taskbar())
+	_guide = ComputerGuide.new()
+	_guide.screen = self
+	_desktop.add_child(_guide)
 	_boot = BootScreen.new()
 	_desktop.add_child(_boot)
 
@@ -434,6 +549,13 @@ func _build_taskbar() -> Control:
 				close_app()
 			else:
 				open_app(app_id))
+		for box_: StyleBox in [normal, active, b.get_theme_stylebox("hover")]:
+			box_.content_margin_left = 48
+			box_.content_margin_right = 14
+		var pic := DesktopIcon.make_tile(info, 30.0)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_KEEP_SIZE)
+		pic.position.x = 11.0
+		b.add_child(pic)
 		row.add_child(b)
 		_task_buttons[app_id] = b
 
@@ -462,12 +584,13 @@ func _build_taskbar() -> Control:
 	row.add_child(_separator())
 
 	var logout := Button.new()
-	logout.text = "Log out  [Esc]"
+	logout.text = "Log out"
 	logout.theme_type_variation = "SmallButton"
 	logout.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	logout.pressed.connect(close)
 	hover_colour(logout, UITheme.SECONDARY, UITheme.DANGER)
 	row.add_child(logout)
+	_logout = logout
 	return bar
 
 
@@ -530,6 +653,8 @@ func _separator() -> Control:
 
 ## Stan zlecenia / konta zmienił się - pasek, odznaki ikon i otwarte aplikacje.
 func _refresh() -> void:
+	if not live:
+		return
 	if _balance != null:
 		_balance.text = _money(Company.money)
 		_balance.add_theme_color_override("font_color", UITheme.TEXT if Company.money >= 0 else UITheme.DANGER_HOVER)
@@ -544,11 +669,37 @@ func _refresh() -> void:
 		var icon: DesktopIcon = _icons["jobs"]
 		if computer.accepted_job != "":
 			icon.set_badge("!", UITheme.PRIMARY)  # trwa zlecenie
+			_task_badge("jobs", "!", UITheme.PRIMARY)
 		else:
 			var free: int = computer.offers().filter(func(o: Dictionary) -> bool: return computer.offer_blocker(o["id"]) == "").size()
 			icon.set_badge(str(free) if free > 0 else "", UITheme.DANGER)
-	for app_id: String in _apps:
-		_app(app_id).refresh()
+			_task_badge("jobs", str(free) if free > 0 else "", UITheme.DANGER)
+	if _open_id != "" and _app(_open_id) != null:      # pozostałe odświeżą się przy otwarciu (on_open)
+		_app(_open_id).refresh()
+
+
+## Kółko z liczbą na ikonie w pasku zadań, tak samo jak na pulpicie ("" = brak).
+func _task_badge(app_id: String, text: String, color: Color) -> void:
+	var b: Button = _task_buttons[app_id]
+	var dot := b.get_node_or_null("Badge") as Label
+	if dot == null:
+		dot = Label.new()
+		dot.name = "Badge"
+		dot.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		dot.add_theme_font_override("font", UITheme.app_font(800, -3))
+		dot.add_theme_font_size_override("font_size", 14)
+		dot.add_theme_color_override("font_color", Color.WHITE)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.size = Vector2(22, 22)
+		dot.position = Vector2(25, 0)
+		b.add_child(dot)
+	dot.visible = text != ""
+	dot.text = text
+	var style := box(color, 11, 2)
+	style.border_color = UITheme.INK
+	dot.add_theme_stylebox_override("normal", style)
 
 
 func _refresh_taskbar() -> void:

@@ -41,7 +41,7 @@ extends AnimatableBody3D
 ## Dziadek: 1,68 m, lekko przygarbiony, siwa broda i jarmułka, a do tego okulary na końcu nosa (Specs), pejsy i frędzle (Dangle).
 ## Diler: 1,69 m, granatowa bluza z kapturem na oczach, nerka przez pierś, złoty łańcuch - zgarbiony i w biegu, bo za nim ktoś idzie.
 ## Żul: 1,71 m, czapka z pomponem, płaszcz na sznurku, buty nie do pary - pijany (drunk - klasa PedDrunk) i z reklamówką puszek
-## (bag - klasa CarrierBag). Bezdomny, więc nigdy nie jest klientem (client_share 0), za to chętnie siada na ławkach (bench).
+## (bag - klasa CarrierBag). Bezdomny, więc klientem jest tylko tam, gdzie wpisał go dom (client_share 0), za to chętnie siada na ławkach (bench).
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
@@ -1363,6 +1363,21 @@ func _ground(p: Vector3, dt: float) -> float:
 
 
 func ground_at(p: Vector3) -> float:
+	var y: float = _floor_under(p)
+	# Szpara w kolizji (próg między podłogą a klatką): klient wpadał w nią po szyję. Gdy podłoga nagle znika, liczy się ta tuż obok.
+	if persistent and y < p.y - SLIT_DEEP:
+		for off: Vector3 in [Vector3(SLIT, 0, 0), Vector3(-SLIT, 0, 0), Vector3(0, 0, SLIT), Vector3(0, 0, -SLIT)]:
+			var near: float = _floor_under(p + off)
+			if near < p.y + SLIT_DEEP:
+				y = maxf(y, near)
+	return y
+
+
+const SLIT: float = 0.12        ## [m]
+const SLIT_DEEP: float = 0.3    ## stopień schodów jest niższy [m]
+
+
+func _floor_under(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.9, p.z), Vector3(p.x, p.y - 2.0, p.z), 1)
 	q.exclude = manager.traffic._ray_exclude
 	if not boards.is_empty():

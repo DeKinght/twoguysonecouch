@@ -3,6 +3,8 @@ extends Node
 ## sprzęt, brak rat, limitu zleceń, progów oceny i zaufania, a zapisy firm zostają nietknięte.
 ## godot --headless --path . --audio-driver Dummy res://tools/preview/creative_check.tscn -- host|join   (dwa procesy naraz)
 
+const TEST_JOB: String = "t77_dom_pogrzebowy"
+
 var bad: int = 0
 var host: bool
 
@@ -84,6 +86,7 @@ func _host() -> void:
 	var closed: Array = pc.market.map(func(e: Dictionary) -> String: return pc.offer_blocker(e["id"])).filter(func(s: String) -> bool: return s != "")
 	_check("po 5 zleceniach oferty dalej otwarte %s" % str(closed), closed.is_empty() and not pc.market.is_empty())
 	_check("każde włamanie dostępne, nawet tej samej nocy", pc.heist_blocker({"rep": 99}) == "")
+	await _any_building(pc)
 	for i in 7:
 		Company.server_sleep()
 	_check("7 nocy bez rat: dzień %d" % Company.day, Company.day == 8 and not Company.bankrupt and Company.debt == 0)
@@ -111,10 +114,49 @@ func _guest() -> void:
 	await _sec(4.0)
 	Net.join_game("127.0.0.1")
 	await _until(func() -> bool: return Net.players.size() == 2, 90.0)
-	await _until(func() -> bool: return Company.creative and Company.day == 8, 15.0)
+	await _until(func() -> bool:
+		var pc := get_tree().get_first_node_in_group("job_computer") as JobComputer
+		return pc != null and pc.accepted_job == TEST_JOB and is_instance_valid(pc.session), 60.0)
+	print("  odcisk ", _print_of(TEST_JOB))
+	await _until(func() -> bool: return Company.creative and Company.day == 8, 30.0)
 	var top: Array = _top_part()
 	_check("gość: tryb kreatywny, konto %d, dzień %d" % [Company.money, Company.day], Company.creative and Company.money == Company.CREATIVE_MONEY and Company.day == 8)
 	_check("gość: części odblokowane", Company.owns(top[0], top[1]) and Company.equipped_level(top[0]) == top[1])
+
+
+## Wybrany budynek: zlecenie z każdego, tylko w trybie kreatywnym, i jedno puszczone naprawdę (miasto, zakończenie, tablica bez zmian).
+func _any_building(pc: JobComputer) -> void:
+	var wrong: Array = []
+	var small: Array = []
+	for h: Dictionary in JobBoard.test_houses():
+		for s in range(1, 6):
+			var id: String = JobBoard.test_id(s, JobBoard.house_id(h["path"]))
+			var job: Dictionary = JobBoard.get_offer(id)
+			if job.is_empty() or JobBoard._place(job) != h["path"] or pc.offer_blocker(id) != "" or JobCatalog.perfect_pay(job) <= 0:
+				wrong.append(id)
+			elif int(job["required_count"]) < JobBoard.MIN_ITEMS:
+				small.append(id)
+	_check("%d budynków do wyboru, złe: %s, za małe: %s" % [JobBoard.test_houses().size(), wrong, small], JobBoard.test_houses().size() >= 18 and wrong.is_empty() and small.is_empty())
+	Company.creative = false
+	_check("poza trybem kreatywnym nie da się wybrać", pc.offer_blocker(TEST_JOB) != "")
+	Company.creative = true
+	_check("nieznany budynek odrzucony", pc.offer_blocker("t5_nie_ma") != "" and pc.offer_blocker("tablica") != "")
+	var board: Array = pc.market.duplicate(true)
+	pc.interact()
+	pc.request_accept(TEST_JOB)
+	var level: Node = get_tree().current_scene
+	await _until(func() -> bool: return is_instance_valid(pc.session), 60.0)
+	_check("zlecenie z wybranego budynku ruszyło: %s" % pc.session.job.get("title", "-"), pc.accepted_job == TEST_JOB and JobBoard._place(pc.session.job).ends_with("dom_pogrzebowy.tscn"))
+	print("  odcisk ", _print_of(TEST_JOB))
+	await _sec(6.0)                                # gość porównuje swoje
+	pc.interact()
+	pc.request_finish()
+	await _sec(2.0)
+	_check("zakończone, tablica bez zmian (%s)" % pc.finish_blocker(), pc.accepted_job == "" and pc.market == board and level == get_tree().current_scene)
+
+
+func _print_of(id: String) -> int:
+	return hash(str(JobBoard.get_offer(id)))
 
 
 ## Kategoria z największą liczbą poziomów kupowanych po kolei i jej ostatni poziom.

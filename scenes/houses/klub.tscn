@@ -241,6 +241,7 @@ weight = 1.0
 roof_height = 12.8
 items_asleep = true
 mission_title = "Last Call"
+mission_client = "ziomek,kark,boss,diler,zul"
 mission_pay = 1.25
 mission_time = 1.1
 district = 1

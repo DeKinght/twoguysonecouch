@@ -3,7 +3,7 @@ extends Node3D
 ## a pejsy i frędzle wiszą przy nim i nie rozbiegają się przy upadku. Osobno: czy ma komplet tekstów.
 ## godot --headless --path . --fixed-fps 60 res://tools/preview/dziadek_check.tscn [-- zdjecia=<katalog> [galeria | gra]]
 
-const NAME: String = "Mr. Nathan"
+const NAME: String = "Nathan Hinge"
 
 var bad: int = 0
 var shots: String = ""

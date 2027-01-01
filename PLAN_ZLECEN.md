@@ -38,7 +38,7 @@ Stan: `-` nie zaczęte, `bryła` budynek z wnętrzem bez mebli, `gra` losuje si�
 | Zlecenie | Budynek | Co je wyróżnia | Stan |
 |---|---|---|---|
 | **Czwarte Bez Windy** | Kamienica | Ciasna klatka, kanapa klinuje się na półpiętrach. Rzeczy do 70 kg zjadą koszem za oknem (cięższe spadną), sąsiedzi za hałas rzucają kapciami, a babcie dają kompot | gra |
-| **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami. 80 kg z limitu zajmuje prezes Zenon, który mieszka w windzie, chyba że się go poprosi, żeby wysiadł | gra |
+| **Winda Jaka Jest, Każdy Widzi** | Blok z wielkiej płyty | Limit wagi, przeciążona staje między piętrami. | gra |
 | **Mikroapartament 9 m²** | Klitka dewelopera | Meble z dużego domu trzeba ułożyć jak puzzle | gra |
 | **Startup Się Skończył** | Biurowiec | Wynosicie biurka i automat, zanim przyjdzie komornik | gra |
 | **Sztuka Nowoczesna** | Galeria | Bardzo drogie, kruche eksponaty. Jeden to zwykły śmietnik, ale który? | gra |

@@ -17,7 +17,7 @@ func _ready() -> void:
 		await _company()
 		_rules()
 		await _deeds()
-		_legend()
+		await _legend()
 		await _computer()
 		_saves()
 	if args.is_empty() or args[0] == "dni":
@@ -125,17 +125,20 @@ func _company() -> void:
 	Company.ranked_up.connect(func(from: int, to: int, bonus: int) -> void: got.append([from, to, bonus]))
 	var job: Dictionary = JobBoard.generate(5, 1, 1)[0]
 	var ctx: Dictionary = {"job": job, "result": {"delivered": 4, "total": 4}, "dares": 3, "dares_of": 3}
+	var cash: int = Company.money
 	Company.server_add_review({"stars": 5, "title": "x", "pay": 1}, ctx)
-	_check("pierwsze łatwe na 5★ z kompletem zakładów i nowym adresem: %s" % [Company.last_gain], Company.renoma == 10 + 5 + 5 + 5 and Company.last_gain["sum"] == 25 and got.is_empty())
+	_check("pierwsze łatwe na 5★ z kompletem zakładów i nowym adresem: %s" % [Company.last_gain], Company.renoma == 10 + 5 + 5 + 5 and Company.last_gain["sum"] == 25)
+	await get_tree().process_frame
+	_check("po pierwszym zleceniu ranga 2 z premią 400 zł: %s" % [got], got == [[1, 2, 400]] and Company.money == cash + 400 and Company.rank() == 2)
+	_check("nowy sprzęt jest w sklepie zaraz po awansie", ["smar", "megafon", "wozek", "kask"].all(func(id: String) -> bool: return Company.shop.has(id)))
+	var least: int = 99
+	for level in 4:                       # najgorsze, co może wyjść z pierwszego zlecenia: jedna rzecz ze stu i jedna gwiazdka
+		least = mini(least, ProgressCatalog.gain(level, 0.01, 1, 0, 3, true).reduce(func(sum: int, l: Array) -> int: return sum + int(l[1]), 0))
+	_check("nawet najgorsze pierwsze zlecenie (%d) wystarcza na rangę 2 (%d)" % [least, ProgressCatalog.need(2)], ProgressCatalog.rank_of(least) == 2)
 	Company.server_add_review({"stars": 1, "title": "x", "pay": 1}, {"job": job, "result": {"delivered": 0, "total": 4}, "dares": 0, "dares_of": 3})
 	_check("nic nie dowiezione = zero renomy, ale nic nie ubywa", Company.renoma == 25)
-	var cash: int = Company.money
 	Company.server_add_review({"stars": 4, "title": "x", "pay": 1}, {"job": job, "result": {"delivered": 2, "total": 4}, "dares": 0, "dares_of": 3})
 	_check("połowa rzeczy = połowa renomy, drugi raz bez premii za adres (%d)" % Company.renoma, Company.renoma == 25 + 5 + 3)
-	Company.server_add_review({"stars": 4, "title": "x", "pay": 1}, ctx)
-	await get_tree().process_frame
-	_check("awans na rangę 2 z premią 400 zł: %s" % [got], got == [[1, 2, 400]] and Company.money == cash + 400 and Company.rank() == 2)
-	_check("nowy sprzęt jest w sklepie zaraz po awansie", ["smar", "megafon", "wozek", "kask"].all(func(id: String) -> bool: return Company.shop.has(id)))
 	Company._roll_shop()
 	_check("silnik otwarty, turbo nie: %s" % Company.buy_blocker("engine", 2), Company.server_buy("engine", 1) and Company.buy_blocker("engine", 2) == "Rank 6 and up")
 	_check("VIP: %s" % Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}), Company.offer_blocker({"min_rank": 3, "min_rep": 4.0}) == "Rank 3 and up")
@@ -247,6 +250,7 @@ func _legend() -> void:
 	_job(_at("mikro"), 5, {})
 	_check("ale tylko do dawnej rangi", Company.renoma == ProgressCatalog.need(3) + 15)
 	Settings.best_rank = best
+	await get_tree().process_frame        # awans z pierwszego zlecenia ma dojść jeszcze tutaj, a nie do Siedziby z następnej części
 	DirAccess.remove_absolute(Company.save_path)
 
 
@@ -317,6 +321,27 @@ func _saves() -> void:
 	Company.chronicle = {}
 	Company.load_save()
 	_check("zapis pamięta renomę, kronikę i rangę tablicy", Company.renoma == 180 and Company.house_log("babcia")["stars"] == 5 and Company.board_rank == 3 and Company.rank() == 4)
+	# zapis sprzed obniżenia progu drugiej rangi: kartka i premia raz, przy pierwszym wejściu
+	var late := ConfigFile.new()
+	late.set_value("company", "money", 500)
+	late.set_value("company", "jobs_done", 1)
+	late.set_value("progress", "renoma", 25)
+	late.save(Company.save_path)
+	var got: Array = []
+	var on_rank := func(from: int, to: int, bonus: int) -> void: got.append([from, to, bonus])
+	Company.ranked_up.connect(on_rank)
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("zapis z 25 renomy: zaległy awans %s, konto %d" % [got, Company.money], got == [[1, 2, 400]] and Company.money == 900 and Company.shop.has("smar"))
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("i tylko raz", got.size() == 1 and Company.money == 900)
+	late.set_value("progress", "renoma", 60)
+	late.save(Company.save_path)
+	Company.load_save()
+	Company.server_late_promotion()
+	_check("kto miał drugą rangę wcześniej, nie dostaje jej drugi raz", got.size() == 1 and Company.money == 500 and Company.rank() == 2)
+	Company.ranked_up.disconnect(on_rank)
 	# zapis sprzed progresji
 	var cfg := ConfigFile.new()
 	cfg.set_value("company", "money", 500)

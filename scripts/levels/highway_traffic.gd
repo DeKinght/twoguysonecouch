@@ -9,7 +9,9 @@ const WHEELS_VISIBLE: float = 130.0      ## dalej koła aut się nie rysują [m]
 const LANES: Array[float] = [1.6, 4.6]   ## odległość pasa od osi jezdni [m]
 const PEEK: float = 0.5
 ## Auto i gracz jadący naprzeciw siebie nie zdążą przez PEEK sekund przejechać tego zapasu, więc nic nie wyskakuje z mgły.
-const AWAKE: float = CityView.FAR + 35.0
+static var AWAKE: float:
+	get:
+		return CityView.far() + 35.0
 const SPACING: float = 75.0              ## średnio jedno auto na tyle metrów pasa
 
 var deck_height: float = 7.0

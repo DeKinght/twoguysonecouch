@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cgk84hnnja0fm"
-path="res://.godot/imported/zab_winda_kacik.glb-5a9fbc8c20f116615e9553545dadd183.scn"
+uid="uid://c1fjak2aqhecb"
+path="res://.godot/imported/drzwi_biuro.glb-c9649ee680daaee1ac8c4744af7b0edc.scn"
 
 [deps]
 
-source_file="res://assets/models/zlecenia/zab_winda_kacik.glb"
-dest_files=["res://.godot/imported/zab_winda_kacik.glb-5a9fbc8c20f116615e9553545dadd183.scn"]
+source_file="res://assets/models/siedziba/drzwi_biuro.glb"
+dest_files=["res://.godot/imported/drzwi_biuro.glb-c9649ee680daaee1ac8c4744af7b0edc.scn"]
 
 [params]
 

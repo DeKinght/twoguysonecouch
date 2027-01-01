@@ -1652,7 +1652,7 @@ def van(names, paint="#f0a02c", rims=None, at=None, half=0):
 
 
 FRONT, BACK, LEFT, FACE = (-0.45, -1, 0.30), (0.50, 1, 0.34), (-1, -0.42, 0.24), (1, -0.42, 0.20)
-WHEELS = [((-0.70, -0.97, 0.30), math.pi), ((0.70, -0.97, 0.30),), ((-0.70, 0.95, 0.30), math.pi), ((0.70, 0.95, 0.30),)]
+WHEELS = [((-0.665, -1.01, 0.30), math.pi), ((0.665, -1.01, 0.30),), ((-0.665, 0.61, 0.30), math.pi), ((0.665, 0.61, 0.30),)]     # osie jak w grze: TRACK_U, AXLE_F_U, AXLE_R_U w van.gd
 BODY = ["cab", "box", "box_trim", "chassis", "door", "bumper_0", "grille_0", "exhaust_0"]
 
 

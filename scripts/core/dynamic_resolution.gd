@@ -13,7 +13,7 @@ const GPU_BUDGET_MS: float = 12.8
 const STEPS: Array[float] = [1.0, 0.9, 0.8, 0.7, 0.6]
 const CHECK_EVERY: float = 0.4   ## [s] ocena średniej z ostatnich klatek
 const CALM: float = 6.0
-const FSR_SHARPNESS: float = 0.25  ## 0 = najostrzej
+const FSR_SHARPNESS: float = 1.2  ## 0 = najostrzej, 2 = wcale. Ostrzej anteny, barierki i szprosy mrugają przy każdym ruchu (0.25: dwa razy więcej niż w pełnej rozdzielczości)
 ## Jakość "Automatyczna": tyle sekund z obrazem poniżej 80% i karta dalej nie wyrabia = niższy poziom efektów.
 const DROP_QUALITY_AFTER: float = 4.0
 

@@ -75,7 +75,7 @@ func _talk(rng: RandomNumberGenerator) -> void:
 func _reviews(rng: RandomNumberGenerator) -> void:
 	var left: Dictionary = {}
 	var n: int = 0
-	for voice in ClientLines.VOICES - 1:
+	for voice in ClientLines.VOICES:
 		var vars: Dictionary = {"ekipa": "guys", "name": "Mrs. Kowalski", "items": "old TV, couch and armchair", "ritems": "couch", "firma": "FurniTrans", "loot": "lamp", "worst": "armchair",
 				"zl": "1250", "min": "4", "n_missing": "3", "n_police": "2", "n_peds": "5", "n_crash": "7", "n_throw": "33"}
 		for key: String in ReviewWriter.EVENTS:

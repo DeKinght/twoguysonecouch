@@ -23,7 +23,7 @@ A = "siedziba"
 ALL = {}
 
 for _k, _t, _c, _r in (("sd_mieta", "farba", (.46, .72, .66), .6), ("sd_granat", "farba", (.17, .29, .41), .65), ("sd_sosna", "drewno_jasne", (.90, .66, .38), .85),
-                       ("sd_boazeria", "boazeria", (.92, .72, .52), .8), ("sd_guma", "farba", (.36, .13, .10), .7), ("sd_siatka", "tkanina", (.98, .95, .88), .9), ("sd_kreda", "tynk_gladki", (.80, .84, .74), None)):
+                       ("sd_boazeria", "boazeria", (.92, .72, .52), .8), ("sd_drzwi", "farba", (.20, .43, .52), .6), ("sd_guma", "farba", (.36, .13, .10), .7), ("sd_siatka", "tkanina", (.98, .95, .88), .9), ("sd_kreda", "tynk_gladki", (.80, .84, .74), None)):
     I.MATS[_k] = (_t, _c, _r, 0)
 
 
@@ -881,6 +881,53 @@ def skrzynka_piwa(g):
             x, z = -.138 + i * .092, -.092 + j * .092
             g.turn(x, .012, z, [(.028, 0), (.032, .006), (.032, .13), (.024, .165), (.013, .195), (.012, .245), (.015, .250), (.015, .258), (0, .260)], ("bl_zielona", "sk_braz")[(i + j) % 2] if "bl_zielona" in I.MATS else "tk_zielen", 16)
             g.turn(x, .268, z, [(.017, 0), (.016, .008), (0, .010)], ("zloto", "bl_czerwona")[i % 2], 14)
+
+
+@item
+def drzwi_biuro(g):
+    """Skrzydło wejścia do biura 0,98 x 2,07: rama z płycinami, małe mleczne okienko (za drzwiami często nie ma jeszcze miasta), mosiężna klamka z szyldem,
+    blacha na kopniaki, wizytówka i samozamykacz od środka. Przód (+Z) na podwórko, klamka po stronie +X."""
+    W, H, D, S = .49, 2.07, .026, .115                                  # S = szerokość ramiaka
+    k, w0, w1, o = "sd_drzwi", 1.44, 1.84, .22                        # szyba od w0 do w1, o = pół szerokości
+    for s in (-1, 1):
+        g.pad(*sorted((s * W, s * (W - S))), .010, H, -D, D, k, .007)
+    for v0, v1 in ((.010, .24), (.94, w0), (w1, H)):                    # ramiaki poziome i pola nad klamką
+        g.pad(-W + S - .004, W - S + .004, v0, v1, -D + .001, D - .001, k, .006)
+    g.pad(-.045, .045, .235, .945, -D + .001, D - .001, k, .006)
+    g.pad(-W + S - .01, W - S + .01, .23, .95, -.010, .010, k, .002)    # tło płycin
+    u = W - S
+    for s in (-1, 1):
+        g.pad(*sorted((s * o, s * (u + .004))), w0 - .01, w1 + .01, -D + .001, D - .001, k, .004)
+    for sg in (1, -1):
+        f = g.front(sg * .010, 0, sg < 0)
+        for a, b in ((-u + .028, -.073), (.073, u - .028)):             # wypukłe pola płycin
+            F.rb(f, a, b, .27, .91, 0, .011, "@" + k, .010)
+        h = g.front(0, 0, sg < 0)
+        for a, b, c, d in ((-o - .012, o + .012, w0 - .012, w0 + .012), (-o - .012, o + .012, w1 - .012, w1 + .012), (-o - .012, -o + .012, w0, w1), (o - .012, o + .012, w0, w1)):
+            F.rb(h, a, b, c, d, .004, D + .006, "@zloto", .004)             # listwy przyszybowe
+        F.rb(h, -.009, .009, w0, w1, .004, .017, "@zloto", .004); F.rb(h, -o, o, (w0 + w1) / 2 - .009, (w0 + w1) / 2 + .009, .004, .0165, "@zloto", .004)
+        e = g.front(sg * D, 0, sg < 0)
+        F.rb(e, -W + .025, W - .025, .030, .205, 0, .003, "@alu", .002)
+        for x in (-W + .045, 0, W - .045):
+            for v in (.048, .187):
+                g.screw(e, x, v, .003, .007)
+        x = sg * (W - S / 2)                                            # szyld, klamka i wkładka
+        F.rb(e, x - .024, x + .024, .925, 1.165, 0, .008, "@zloto", .006)
+        g.turn(*e.P(x, 1.105, .006), [(.019, 0), (.019, .006), (.012, .010), (.011, .046), (0, .047)], "zloto", 18, tuple(e.n))
+        g.tube([e.P(x, 1.105, .044), e.P(x - sg * .030, 1.107, .052), e.P(x - sg * .080, 1.104, .053), e.P(x - sg * .125, 1.098, .046)], .0095, "zloto", 12, .02)
+        g.turn(*e.P(x, .985, .007), [(.012, 0), (.012, .005), (.009, .006), (0, .006)], "stal", 16, tuple(e.n)); F.rb(e, x - .0015, x + .0015, .979, .991, .013, .0135, "@czarny", .0003)
+        for v in (.942, 1.150):
+            g.screw(e, x, v, .008, .005, "zloto")
+    f = g.front(0)
+    f.quad(-o, o, w0, w1, .0015, "@szyba_mleczna"); g.front(0, 0, True).quad(-o, o, w0, w1, .0015, "@szyba_mleczna")
+    for v in (.24, 1.02, 1.80):                                         # zawiasy
+        g.turn(-W - .004, v, D + .006, [(0, 0), (.009, 0), (.009, .10), (.006, .108), (0, .110)], "zloto", 12)
+    b = g.front(-D, 0, True)                                            # od środka: samozamykacz
+    F.rb(b, .13, .39, H - .098, H - .040, 0, .045, "@alu", .008)
+    g.turn(*b.P(.20, H - .040, .024), [(.014, 0), (.014, .012), (0, .013)], "stal", 14)
+    g.tube([b.P(.20, H - .024, .024), b.P(.02, H - .024, .13), b.P(.17, H - .024, .20)], .007, "stal", 8, .004)
+    e = g.front(D)                                                      # od ulicy: szpara na listy
+    F.rb(e, -.135, .135, .975, 1.055, 0, .006, "@zloto", .005); F.rb(e, -.110, .110, .998, 1.034, .006, .010, "@zloto", .003); F.rb(e, -.112, .112, .9935, .9975, .0055, .0066, "@czarny", .0003)
 
 
 def main():
