@@ -1,7 +1,7 @@
 extends "res://tools/preview/traffic_jam_check.gd"
 ## Roboty drogowe: auta omijają zastawiony pas i nie skręcają w zamkniętą drogę, ekipa robi, gada i odpoczywa, van taranuje pachołki,
 ## a młody zbiera je z powrotem; losowanie pilnuje limitu miejsc.
-## godot --headless --path . --fixed-fps 60 res://tools/preview/roboty_check.tscn -- auta|ekipa|taran|losy|kradziez [ziarno] [rodzaj…]
+## godot --headless --path . --fixed-fps 60 res://tools/preview/roboty_check.tscn -- auta|ekipa|spokoj|taran|losy|kradziez [ziarno] [rodzaj…]
 
 var gen: WorldGenerator
 var tm: TrafficManager
@@ -283,3 +283,60 @@ func _cost() -> float:
 	for i in 360:
 		await get_tree().physics_frame
 	return (Time.get_ticks_usec() - t) / 360000.0
+
+
+# --- Spokój ------------------------------------------------------------------------------------------------
+
+## Stojąc i gadając, nie telepią się na boki: ani twarzą do siebie na przerwie, ani gdy gracz stoi tuż obok, ani gdy obok jadą auta.
+func _part_spokoj() -> void:
+	var kinds: Array = OS.get_cmdline_user_args().slice(2)
+	for kind: String in kinds if not kinds.is_empty() else ["dziura", "pasy", "studzienka", "rura", "mlot"]:
+		_clear_cars()
+		var s: RoadSite = _open(kind)
+		if s == null:
+			print("  - ", kind, ": nie ma miejsca na tym ziarnie")
+			continue
+		me.global_position = s.at(-9.0, 14.0, 0.2)
+		await _wait(12.0)
+		for ph: String in ["break", "work"]:
+			s.phase = ph
+			s._phase_t = INF
+			me.global_position = s.at(-9.0, 14.0, 0.2)
+			await _wait(6.0)
+			await _calm_for(s, "%s, %s, sami" % [kind, ph], -1)
+			for who in 2:
+				await _calm_for(s, "%s, %s, gracz obok %s" % [kind, ph, ["szefa", "młodego"][who]], who)
+			me.global_position = s.at(-9.0, 14.0, 0.2)
+			if RoadWorks.HALF.has(kind):
+				_drive_through(s, false, 24.0)
+				await _calm_for(s, "%s, %s, auto przejeżdża" % [kind, ph], -1)
+				_clear_cars()
+		works.close(works.sites.find_key(s))
+		await _wait(0.5)
+
+
+func _calm_for(s: RoadSite, what: String, beside: int) -> void:
+	if beside >= 0 and s._ped(beside) != null:
+		var t: Pedestrian = s._ped(beside)
+		me.global_position = t.global_position + t.facing().rotated(Vector3.UP, 0.5) * 1.1 + Vector3.UP * 0.1
+		await _wait(1.5)
+	var was: Array = [0.0, 0.0]
+	var way: Array = [0.0, 0.0]
+	var flips: Array = [0, 0]
+	var turned: Array = [0.0, 0.0]
+	for f in 240:
+		await get_tree().physics_frame
+		for w in 2:
+			var p: Pedestrian = s._ped(w)
+			if p == null or not p.is_standing():
+				continue
+			var d: float = wrapf(p.global_rotation.y - float(was[w]), -PI, PI)
+			was[w] = p.global_rotation.y
+			if f == 0 or absf(d) < 0.002:
+				continue
+			turned[w] += absf(d)
+			if d * float(way[w]) < 0.0:
+				flips[w] += 1
+			way[w] = d
+	_check("%s: szef obrócił się o %d st. (zmian strony %d), młody o %d st. (%d)" % [what, rad_to_deg(turned[0]), flips[0], rad_to_deg(turned[1]), flips[1]],
+			maxi(flips[0], flips[1]) <= 5 and maxf(turned[0], turned[1]) < TAU)

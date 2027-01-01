@@ -21,6 +21,8 @@ const THINK: float = 0.1
 const FIX_REACH: float = 28.0            ## stąd młody jeszcze przyniesie pachołek
 const FIX_MASS: float = 25.0
 const STAND_DEEP: float = 0.66           ## tyle młodego chowa się w studzience (razy rozmiar)
+const ARRIVED: float = 0.14              ## tak blisko celu staje [m]
+const STAY: float = 0.3                  ## a tak daleko można go potem odsunąć, zanim wróci
 const LINE_FROM: float = -4.5
 const LINE_TO: float = 3.7
 const LINE_A: float = 0.74
@@ -39,6 +41,7 @@ class Hand:
 	var down: bool = false
 	var dodge_t: float = 0.0
 	var gone_t: float = 0.0
+	var there: bool = false        ## doszedł na swoje miejsce
 
 
 ## Kogut na dachu auta roboczego - miga też wtedy, gdy ktoś tym autem odjedzie.
@@ -648,10 +651,12 @@ func _walk(h: Hand) -> void:
 		ped._set_state(Pedestrian.WALK)
 	ped.has_goal = true
 	ped.goal = h.goal
-	ped.goal_slack = 0.06 if in_hole or acts[h.who] == "paint" else 0.14
+	# Kto już doszedł, nie poprawia się o parę centymetrów, gdy ktoś go trąci - dopiero gdy naprawdę zszedł z miejsca.
+	h.there = _far(ped, h.goal) < (STAY if h.there else ARRIVED)
+	ped.goal_slack = 0.06 if in_hole or acts[h.who] == "paint" else (STAY if h.there else ARRIVED)
 	ped.speed_mult = h.speed
 	ped.pause_t = 0.0
-	ped.face_on = _far(ped, h.goal) < 0.45
+	ped.face_on = _far(ped, h.goal) < (0.8 if ped.face_on else 0.45)
 	ped.face_target = h.face
 
 

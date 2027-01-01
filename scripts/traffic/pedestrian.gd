@@ -853,7 +853,7 @@ func host_tick(dt: float) -> void:
 	if state == WAIT and node_c >= 0:
 		look = g.pos[node_c] - g.pos[node_b]  # patrzy na drugą stronę ulicy
 	look.y = 0.0
-	if face_on and (persistent or look.length() <= 0.15):
+	if face_on and (persistent or works or look.length() <= 0.15):
 		look = face_target - global_position
 		look.y = 0.0
 		if look.length() > 0.05:
@@ -1362,8 +1362,10 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 			elif ov > 0.3:
 				if lateral < 0.5:
 					limit = minf(limit, ov + (ahead - 0.7))  # tak samo szybko - idziemy za nim
-			elif o.vel.length() < 0.3:
-				out += away * 0.9 * (1.5 - ahead)  # stoi - obchodzimy
+			elif o.vel.length() < 0.3 and desired.length() > 0.05:
+				# Stoi - obchodzimy. Kto sam stoi, nie ma czego obchodzić: dwóch rozmówców schodziło sobie z drogi i wracało,
+				# aż telepało nimi na boki (drogowcy na przerwie).
+				out += away * 0.9 * (1.5 - ahead)
 	for pid: int in Net.players:
 		var pl := Net.players[pid] as Player
 		if pl == null or not is_instance_valid(pl) or pl.collision.disabled or pl.is_down() or pl == chasing or pl.minigame is ParkBench:
@@ -1407,7 +1409,8 @@ func _avoid(desired: Vector3, speed: float) -> Vector3:
 			continue  # (tragarze pracują na jezdni - przed hamującym autem nie uciekają)
 		var cdir: Vector3 = cv / cs
 		var off: Vector3 = rel - cdir * rel.dot(cdir)  # odsunięcie od toru auta
-		if off.length() < car.half_w + 0.9 and (rel.dot(cdir) - car.half_l) / cs < 1.2:
+		# Drogowiec pracuje tuż przy wolnym pasie: auta mijające go o pół metra to dla niego codzienność.
+		if off.length() < car.half_w + (0.3 if works else 0.9) and (rel.dot(cdir) - car.half_l) / cs < 1.2:
 			var away: Vector3 = off.normalized() if off.length() > 0.05 else cdir.cross(Vector3.UP)
 			out += away * RUN_SPEED
 			limit = INF
