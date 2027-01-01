@@ -748,6 +748,8 @@ Zlecenia z darkwebu. Dom, domownik, zamówiona rzecz i czas są w `heist_catalog
   lampy w salonie nad nimi. Wynik promieni postać-lampa jest pamiętany, dopóki postać stoi (`_sees`).
 - **Ulica, gdy gracze są w budynku**: niewidoczny przechodzień liczy się co trzeci krok fizyki (`Pedestrian.paced_tick`), a wymiana bliskich
   przechodniów i aut na nowych stoi, dopóki wszyscy są pod dachem (`TrafficManager.all_inside`).
+- **Prace okresowe ruchu ulicznego** mają osobne kroki fizyki (`TrafficManager._physics_process`): przeszkody, parkowanie i nowe auta nigdy
+  w jednym, widoczność po jednym-dwóch autach na krok, a kierowcy czekają na swoją kolej (`may_think`). Nowa praca: dopisać ją do tej kolejki.
 - **Cienie domów ze zleceń**: skorupa, zabudowa i rekwizyty (`StaticProp`) dają jedną wspólną bryłę cienia na piętro (`RenderTuning.weld_shades`),
   bo każda lampa rysuje je sześć razy. Rekwizyt, który ma się ruszać albo znikać, nie może być `StaticProp`: jego cień zostałby na miejscu.
 - **Urządzenia w domach** (koty, zegary, roboty): `CalmShadows` sam znajduje siatki, które się ruszają, i przesuwa ich cień dopiero po 2 cm.

@@ -436,7 +436,7 @@ func _physics_process(delta: float) -> void:
 		stuck_flag = true
 	else:
 		_ai_timer -= delta
-		if _ai_timer <= 0.0:
+		if _ai_timer <= 0.0 and manager.may_think():
 			_ai_timer = 0.1
 			_ai(0.1)
 	_drive(delta)
@@ -822,6 +822,30 @@ func _is_permanent(o: Array) -> bool:
 
 ## Prędkość z przeszkód na torze przed nami (auta, vany, piesi) - sprawdzamy, czy nasz obrys
 ## przesuwany wzdłuż toru na coś trafi. Tu też decyzje: omijanie, wyprzedzanie, ustępowanie.
+## Pierwsza z przeszkód `near` na naszej trasie: [przeszkoda albo [], ile metrów przed nami]. Trasę sprawdzamy co metr, ale odcinki,
+## na których od najbliższej przeszkody dzieli nas więcej niż ich długość, można przeskoczyć: wynik jest ten sam, a pracy kilka razy mniej.
+func _first_hit(near: Array, sense: float) -> Array:
+	if near.is_empty():
+		return [[], 0.0]
+	var my_e := Vector2(half_w + 0.12, half_l)
+	var mine: float = my_e.length()
+	var slack: float = mine + 2.0 * (absf(_offset()) + absf(_center_z))   # o tyle środek auta może się jeszcze przesunąć na zakręcie
+	var s: float = 1.0
+	while s <= sense:
+		var pd: Array = _point_at(leg_s + s)
+		var dir: Vector3 = pd[1]
+		var c: Vector3 = (pd[0] as Vector3) + dir * _center_z
+		var free: float = INF
+		for o: Array in near:
+			var at: Vector3 = o[0]
+			var gap: float = Vector2(at.x - c.x, at.z - c.z).length() - (o[5] as Vector2).length()
+			if gap < mine and _obb_hit(c, dir, my_e, at, o[6], o[5]):
+				return [o, s]
+			free = minf(free, gap)
+		s += maxf(1.0, floorf(free - slack))
+	return [[], 0.0]
+
+
 func _obstacle_speed(v: float, dt: float) -> float:
 	var sense: float = clampf(v * v / (2.0 * brake_comfort) + 12.0, 14.0, 42.0)
 	var me: Vector3 = global_position
@@ -834,21 +858,9 @@ func _obstacle_speed(v: float, dt: float) -> float:
 		if rel.length_squared() > (sense + 8.0) * (sense + 8.0) or rel.dot(f) < -half_l - float(o[1]):
 			continue
 		near.append(o)
-	var hit: Array = []
-	var hit_s: float = 0.0
-	if not near.is_empty():
-		var my_e := Vector2(half_w + 0.12, half_l)
-		var s: float = 1.0
-		while s <= sense and hit.is_empty():
-			var pd: Array = _point_at(leg_s + s)
-			var dir: Vector3 = pd[1]
-			var c: Vector3 = (pd[0] as Vector3) + dir * _center_z
-			for o: Array in near:
-				if _obb_hit(c, dir, my_e, o[0], o[6], o[5]):
-					hit = o
-					hit_s = s
-					break
-			s += 1.0
+	var first: Array = _first_hit(near, sense)
+	var hit: Array = first[0]
+	var hit_s: float = first[1]
 	_jam_reason = false
 	_waits_for = null
 	var vt: float = _merge_courtesy(INF)

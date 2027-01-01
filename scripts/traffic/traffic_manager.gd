@@ -124,24 +124,26 @@ func _physics_process(delta: float) -> void:
 	if not is_host():
 		_client_tick(delta)
 		return
+	# Każda z tych prac ma swój krok fizyki: razem w jednym robiły przycięcie. Kto trafi na zajęty krok, czeka na następny.
 	_obs_timer -= delta
+	_park_timer -= delta
+	_spawn_timer -= delta
 	if _obs_timer <= 0.0:
 		_obs_timer = 0.1
 		_update_obstacles(0.1)
-	_vis_timer -= delta
-	if _vis_timer <= 0.0:
-		_vis_timer = 0.25
-		_update_visibility(0.25)
-	_spawn_timer -= delta
-	if _spawn_timer <= 0.0:
-		_spawn_timer = 0.15 if _moving_count() < _car_limit() * 0.5 else 0.4
-		if _moving_count() < _car_limit():
-			_try_spawn()
-	_park_timer -= delta
-	if _park_timer <= 0.0:
+	elif _park_timer <= 0.0:
 		_park_timer = 0.5
 		_update_parked()
 		_update_stolen()
+	elif _spawn_timer <= 0.0:
+		_spawn_timer = 0.15 if _moving_count() < _car_limit() * 0.5 else 0.4
+		if _moving_count() < _car_limit():
+			_try_spawn()
+	_vis_timer -= delta
+	if _vis_timer <= 0.0:
+		_vis_timer = VIS_EVERY
+		_update_visibility()
+	_look_at_cars(_vis_share)
 	_snap_timer -= delta
 	if _snap_timer <= 0.0:
 		_snap_timer = SNAP_INTERVAL
@@ -559,39 +561,39 @@ func _everyone_inside() -> bool:
 	return true
 
 
-func _update_visibility(dt: float) -> void:
+## Czy ktoś widzi auto, liczą promienie (do ośmiu na auto). Wszystkie auta w jednym kroku fizyki to było przycięcie cztery razy na
+## sekundę, więc w każdym kroku sprawdzamy tylko jedno albo dwa; na każde i tak przychodzi kolej co VIS_EVERY.
+const VIS_EVERY: float = 0.25
+const VIS_STEPS: int = 14          ## o krok mniej, niż trwa VIS_EVERY: kolejka zdąży się skończyć
+var _vis_queue: Array = []         ## id aut, na które w tej rundzie jeszcze nikt nie patrzył
+var _vis_share: int = 0            ## tyle aut na krok
+
+
+var _think_step: int = -1
+var _think_left: int = 0
+
+
+## Kierowca myśli co 0,1 s (sześć kroków fizyki). Gdy na jeden krok trafi ich za dużo, nadmiarowy czeka na następny i od tej pory myśli
+## już w innym momencie, więc auta same rozkładają się równo.
+func may_think() -> bool:
+	var now: int = Engine.get_physics_frames()
+	if now != _think_step:
+		_think_step = now
+		_think_left = ceili((cars.size() - _parked_count) / 6.0)
+	_think_left -= 1
+	return _think_left >= 0
+
+
+func _look_at_cars(count: int) -> void:
+	for k in mini(count, _vis_queue.size()):
+		var id: int = _vis_queue.pop_back()
+		if cars.has(id):
+			_look_at_car(id, VIS_EVERY)
+
+
+func _update_visibility() -> void:
+	_look_at_cars(_vis_queue.size())   # reszta poprzedniej rundy
 	all_inside = _everyone_inside()
-	for id: int in cars.keys():
-		var car: TrafficCar = cars[id]
-		var p: Vector3 = car.global_position + Vector3.UP
-		if car.hunt.is_valid():
-			continue   # bierze udział w pościgu (RoadEvents sprząta samo)
-		var near: float = _nearest_player_dist(p)
-		if car.keep:
-			var seen: bool = near < VIS_FAR and seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l))
-			car.unseen = 0.0 if seen else car.unseen + dt
-			continue
-		if near > DESPAWN_FAR or car.global_position.y < -10.0:
-			_despawn(id)
-			continue
-		if car.parked and near <= PARK_FAR:
-			car.unseen = 0.0  # blisko graczy i tak zostaje - bez promieni widoczności
-			continue
-		if seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l)):
-			car.unseen = 0.0
-		else:
-			car.unseen += dt
-			if car.parked:
-				if car.unseen > UNSEEN_TIME and near > PARK_FAR:
-					_despawn(id)  # wróci na swoje miejsce, gdy ktoś będzie blisko
-				continue
-			# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
-			# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza. Widoczne nie
-			# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
-			if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or (car.unseen > UNSEEN_MAX and not all_inside):
-				_despawn(id)
-			elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
-				_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek
 	# Za dużo aut (gracz zmniejszył limit) - znikają te niewidoczne.
 	if _moving_count() > _car_limit():
 		for id: int in cars.keys():
@@ -600,6 +602,41 @@ func _update_visibility(dt: float) -> void:
 			var c: TrafficCar = cars[id]
 			if not c.parked and not c.keep and c.unseen > 0.0:
 				_despawn(id)
+	_vis_queue = cars.keys()
+	_vis_share = ceili(float(_vis_queue.size()) / VIS_STEPS)
+
+
+func _look_at_car(id: int, dt: float) -> void:
+	var car: TrafficCar = cars[id]
+	var p: Vector3 = car.global_position + Vector3.UP
+	if car.hunt.is_valid():
+		return   # bierze udział w pościgu (RoadEvents sprząta samo)
+	var near: float = _nearest_player_dist(p)
+	if car.keep:
+		var seen: bool = near < VIS_FAR and seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l))
+		car.unseen = 0.0 if seen else car.unseen + dt
+		return
+	if near > DESPAWN_FAR or car.global_position.y < -10.0:
+		_despawn(id)
+		return
+	if car.parked and near <= PARK_FAR:
+		car.unseen = 0.0  # blisko graczy i tak zostaje - bez promieni widoczności
+		return
+	if seen_by_anyone(car_points(car.global_position, car.forward(), car.half_l)):
+		car.unseen = 0.0
+	else:
+		car.unseen += dt
+		if car.parked:
+			if car.unseen > UNSEEN_TIME and near > PARK_FAR:
+				_despawn(id)  # wróci na swoje miejsce, gdy ktoś będzie blisko
+			return
+		# Niewidoczne auto w okolicy zostaje (zaraz może wjechać w pole widzenia),
+		# dalsze idzie do recyklingu i pojawia się bliżej któregoś gracza. Widoczne nie
+		# znika nigdy (chyba że dalej niż VIS_FAR - wtedy już go nie widać).
+		if (car.unseen > UNSEEN_TIME and near > RECYCLE_DIST) or (car.unseen > UNSEEN_MAX and not all_inside):
+			_despawn(id)
+		elif car._jam_t > TrafficCar.VANISH_TIME and car.unseen > 0.5:
+			_despawn(id)  # zakleszczone, nikt nie patrzy - sprzątamy korek
 
 
 func _car_limit() -> int:
