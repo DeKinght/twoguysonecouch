@@ -79,6 +79,8 @@ const NAMES_MOHEROWA: Array[String] = ["Agnes Behind the Curtain", "Mrs. Pruitt,
 const NAMES_PROFESOR: Array[String] = ["Professor Emeritus", "Dr. Footnote", "Professor Whitmore, Ph.D.", "See You In September", "Mr. Bartholomew, Read Everything",
 		"The Man With Four Thousand Books", "Professor Actually", "Lecture Hall B", "Professor Aldous, Retired (Twice)", "It's In The Syllabus",
 		"Emeritus With A Watch", "Chalk In The Pocket"]
+const NAMES_LISTONOSZ: Array[String] = ["Two Rings Ted", "Mr. Gus, Route Nine", "Postman Percy", "Slip-in-the-Door Stan", "Registered Ronald", "Wally Wrong Address", "Return-to-Sender Ray",
+		"Bitten Nine Times", "Uncle Envelope", "Chester No Signature", "Rain-or-Shine Roy", "Sorry We Missed You"]
 
 ## Charaktery klientów:
 ##   name, short (opis na karcie), plus / minus (zaleta i wada na karcie), anger (jak szybko się
@@ -113,7 +115,7 @@ static func names_for(variant: int) -> Array[String]:
 	return [NAMES_ZIOMEK, NAMES_KARK, NAMES_BABCIA, NAMES_GRUBAS, NAMES_NERD, NAMES_TONYA,
 			NAMES_SZEF, NAMES_TARYFIARZ, NAMES_TURYSTA, NAMES_WAZNIAK,
 			NAMES_JANUSZ, NAMES_INFLU, NAMES_MAFIOZO, NAMES_DZIADEK, NAMES_DILER, NAMES_ZUL, NAMES_ROBOTNIK, NAMES_BRYGADZISTA,
-			NAMES_KAMERDYNER, NAMES_PIMP, NAMES_MOHEROWA, NAMES_PROFESOR][clampi(variant, 0, 21)]
+			NAMES_KAMERDYNER, NAMES_PIMP, NAMES_MOHEROWA, NAMES_PROFESOR, NAMES_LISTONOSZ][clampi(variant, 0, 22)]
 
 
 ## Losuje klienta (rng zlecenia - u wszystkich graczy ten sam).

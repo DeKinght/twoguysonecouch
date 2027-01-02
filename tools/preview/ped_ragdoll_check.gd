@@ -47,15 +47,26 @@ func _ready() -> void:
 						over += " %s %.0f°" % [part, deg]
 			print("%s rodzaj %d/%d poza zakresem na starcie:%s" % ["OK  " if over == "" else "UWAGA", kind, way, over if over != "" else " nic"])
 			rags.append(rag)
-	for i in 300:
+	# Spokój = choć raz w sekundzie nic się nie rusza. Jeden pomiar trafiał czasem w chwilę, gdy na leżącym zsuwa się samo przedramię;
+	# ciało, które drga bez przerwy, i tak nie przejdzie.
+	var calm: Array[float] = []
+	calm.resize(rags.size())
+	calm.fill(INF)
+	for i in 360:
 		await get_tree().physics_frame
+		if i < 300 or i % 6 != 0:
+			continue
+		for k in rags.size():
+			var v: float = 0.0
+			for part: String in rags[k]._order:
+				v = maxf(v, rags[k].body(part).linear_velocity.length())
+			calm[k] = minf(calm[k], v)
 	for k in rags.size():
-		var fast: float = 0.0
+		var fast: float = calm[k]
 		var low: float = 9.0
 		var apart: float = 0.0
 		for part: String in rags[k]._order:
 			var rb: RigidBody3D = rags[k].body(part)
-			fast = maxf(fast, rb.linear_velocity.length())
 			low = minf(low, rb.global_position.y)
 			var d: Dictionary = rags[k]._parts[part]
 			if d.has("parent"):

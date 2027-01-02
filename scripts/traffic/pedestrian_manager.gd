@@ -90,6 +90,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"pimp": [0.0, 0.0, 0.45],
 	"moherowa": [0.0, 1.6, 0.7],
 	"profesor": [0.0, 1.2, 1.2],
+	"listonosz": [0.0, 1.6, 0.12],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -145,6 +146,7 @@ func _ready() -> void:
 				_:
 					_node_busy[i] = 1
 		_find_benches()
+		_find_mailboxes()
 		_graph_ready = true
 
 
@@ -161,6 +163,7 @@ static func _warm() -> void:
 		ShoppingNet._net_mesh(i)
 	for i in ShoppingNet.FRUIT.size():
 		ShoppingNet._fruit_mesh(i)
+	PedMail.mesh_of(0)
 	for c: Color in SelfiePhone.CASES + SelfiePhone.PLAIN:
 		SelfiePhone._mesh_for(c)
 	SelfiePhone._flash_mesh()
@@ -317,7 +320,10 @@ func _take_id(place: int) -> int:
 	for attempt in 200:
 		id = _next_id
 		_next_id += 1
-		if _rng.randf() * most < taste(Pedestrian.variant_for(id), place):
+		var v: int = Pedestrian.variant_for(id)
+		if Night.active and Pedestrian.VARIANTS[v].get("mail", false):
+			continue                          # po nocy poczty nikt nie roznosi
+		if _rng.randf() * most < taste(v, place):
 			break
 	return id
 
@@ -364,6 +370,76 @@ func _find_benches() -> void:
 			_benches[c] = []
 		(_benches[c] as Array).append(b)
 		_all_benches.append(b)
+
+
+var _boxes: Dictionary = {}        ## Vector2i(komórka) -> Array: [numer w GardenProps, gdzie stanąć, skrzynka]
+var _mail_edge: Dictionary = {}    ## Vector2i(węzeł, węzeł) odcinka chodnika -> numery skrzynek przy nim
+var mail_done: Dictionary = {}     ## numer skrzynki -> kiedy listonosz tam był
+const MAIL_HOPS: int = 16          ## tyle odcinków naprzód szuka czekających skrzynek
+
+
+func _find_mailboxes() -> void:
+	for b: Array in gen.props.frames_of(PedMail.BOXES):
+		var t: Transform3D = b[1]
+		var stand: Vector3 = t.origin + t.basis.z.normalized() * PedMail.STAND     # przodem do ulicy
+		var c := Vector2i(floori(stand.x / BENCH_CELL), floori(stand.z / BENCH_CELL))
+		if not _boxes.has(c):
+			_boxes[c] = []
+		(_boxes[c] as Array).append([b[0], stand, t.origin])
+	for a in graph.pos.size():
+		for b: int in graph.adj[a]:
+			if b < a or graph.is_crossing(a, b):
+				continue
+			var p: Vector3 = graph.pos[a]
+			var q: Vector3 = graph.pos[b]
+			var n: int = maxi(1, ceili(p.distance_to(q) / BENCH_CELL))
+			var on: Array[int] = []
+			for i in n + 1:
+				for m: Array in mailboxes_near(p.lerp(q, float(i) / n)):
+					if not on.has(m[0]) and Geometry3D.get_closest_point_to_segment(m[1], p, q).distance_to(m[1]) < PedMail.SEEK:
+						on.append(m[0])
+			if not on.is_empty():
+				_mail_edge[Vector2i(a, b)] = on
+
+
+## Listonosz na rogu `at` (przyszedł z `prev`): w którą stronę najbliżej do skrzynki, w której jeszcze nie ma listu; -1 - nigdzie.
+func mail_way(ped: Pedestrian, prev: int, at: int) -> int:
+	var seen: Dictionary = {at: true}
+	var line: Array = []                                    # [skąd, dokąd, pierwszy krok]
+	for n: int in graph.adj[at]:
+		if n != prev and fits(ped, n):
+			line.append([at, n, n])
+	for hop in MAIL_HOPS:
+		var next: Array = []
+		for s: Array in line:
+			for box: int in _mail_edge.get(Vector2i(mini(s[0], s[1]), maxi(s[0], s[1])), []):
+				if not mail_served(box):
+					return s[2]
+		for s: Array in line:
+			if seen.has(s[1]):
+				continue
+			seen[s[1]] = true
+			for n: int in graph.adj[s[1]]:
+				if not seen.has(n) and fits(ped, n):
+					next.append([s[1], n, s[2]])
+		if next.is_empty():
+			break
+		line = next
+	return -1
+
+
+## Skrzynki na listy w okolicy (komórki 3x3).
+func mailboxes_near(p: Vector3) -> Array:
+	var out: Array = []
+	var c := Vector2i(floori(p.x / BENCH_CELL), floori(p.z / BENCH_CELL))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			out.append_array(_boxes.get(c + Vector2i(x, z), []))
+	return out
+
+
+func mail_served(box: int) -> bool:
+	return mail_done.has(box) and time - float(mail_done[box]) < PedMail.SERVED
 
 
 ## Ławki w okolicy (komórki 3x3 - co najmniej 8 m w każdą stronę).
@@ -470,7 +546,7 @@ func _despawn(id: int) -> void:
 	if not peds.has(id):
 		return
 	var ped: Pedestrian = peds[id]
-	ped.sit.quit()
+	ped._drop_errand()
 	zebra_leave(ped)
 	peds.erase(id)
 	traffic._still.erase(ped)

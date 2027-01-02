@@ -612,6 +612,15 @@ func places_of(names: Array, up: float) -> Array:
 	return out
 
 
+## To samo, ale z obrotem: [numer, Transform3D podstawy].
+func frames_of(names: Array) -> Array:
+	var out: Array = []
+	for i in _type.size():
+		if _type[i] in names:
+			out.append([i, _xf[i]])
+	return out
+
+
 ## Przedmiot, w który zamieniła się rzecz (po wybiciu albo złapaniu), albo null.
 func item_of(i: int) -> Grabbable:
 	if not _knocked.has(i):

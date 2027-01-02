@@ -56,6 +56,8 @@ extends AnimatableBody3D
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
+## Listonosz: 1,70 m, granatowy mundur, czapka z daszkiem i znaczkiem koperty, skórzana torba na lewym biodrze. W pracy, więc nigdy nie
+## bywa klientem: chodzi po przedmieściach od skrzynki do skrzynki (PedMail), a przewrócony rozsypuje listy.
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
@@ -147,6 +149,10 @@ const VARIANTS: Array = [
 		"walk_speed": 0.59, "run_speed": 2.05, "arm_out": 8.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
 		"share": 0.05, "client_share": 0.25, "pace": 0.75, "hunch": 4.0, "body_r": 1.05, "bench": 1.6,
 		"rag_girth": {"torso": 1.5, "pelvis": 1.4, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
+	{"name": "listonosz", "scene": "res://assets/characters/listonosz/listonosz.glb", "walk": "Walking",
+		"walk_speed": 0.58, "run_speed": 1.98, "arm_out": 9.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.0, "pace": 1.25, "hunch": 3.0, "mail": true, "bench": 0.02,
+		"rag_girth": {"torso": 1.45, "pelvis": 1.4, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
 ]
 ## Dwie babcie: ta z laską i moherowa sąsiadka z siatką. Na ulicy to osobne postacie (moherowa nie zabiera tamtej miejsca: stąd "share" 0.068),
 ## a gdzie zlecenie, dom albo telefon potrzebuje babci, losuje się jedna z nich (granny).
@@ -366,6 +372,7 @@ var _cane: WalkingCane               ## laska babci
 ## Teczka (Janusz) - układa się sama, tu tylko dostaje znać, co się dzieje.
 var _case: Briefcase
 var drunk: PedDrunk
+var mail: PedMail                    ## listonosz: obchód i listy
 var butler: Butler                   ## kamerdyner: iskry, drgawki, drzemka, odpadająca dłoń
 var face: PedFace                    ## mruganie i mimika
 ## Telefon influ - też układa się sam.
@@ -431,6 +438,8 @@ func _ready() -> void:
 			face.pace.props = true
 		if _phone != null:
 			_phone.pose(_anim_dt())
+		if mail != null:
+			mail.pose()
 		if butler != null:
 			butler.pose()
 		if road_tool != null:
@@ -444,6 +453,8 @@ func _ready() -> void:
 		_case = ShoppingNet.attach(self) if _v["bag"] == "net" else CarrierBag.attach(self)
 	if _v.get("drunk", false):
 		drunk = PedDrunk.new(self)
+	if _v.get("mail", false):
+		mail = PedMail.attach(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	if _v.get("butler", false):
@@ -808,6 +819,8 @@ func host_tick(dt: float) -> void:
 			sit.walk(dt)
 			if state == SIT:
 				return
+			if mail != null:
+				mail.walk(dt)
 	var g: SidewalkGraph = manager.graph
 	var speed: float = speed_base * speed_mult
 	if drunk != null and state == WALK and not has_goal:
@@ -1082,7 +1095,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
 		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411],
-		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48], [0.227, 0.197, 0.462]]
+		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48], [0.227, 0.197, 0.462], [0.208, 0.191, 0.478]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -1102,6 +1115,8 @@ func _gesture_arms() -> void:
 		else:
 			_gest_last = now
 			_gest_t = 0.0
+	elif want and _gest_w <= 0.001:
+		_gest_t = 0.0      # ten sam gest jeszcze raz, od początku
 	_gest_w = move_toward(_gest_w, 1.0 if want else 0.0, dt * (9.0 if _gest_last in STRIKES or gesture in STRIKES else 3.5))
 	if _gest_w <= 0.001 or _gest_last == "":
 		return
@@ -1166,6 +1181,10 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.42 * h + Vector3.UP * (0.03 + 0.015 * sin(t * 9.0)) * h + side * 0.04 * h
 					pole = Vector3.DOWN + side * 0.5
+			"mail":  # lewą ręką, bo torba wisi po lewej: po list do torby i do skrzynki (PedMail)
+				if sgn < 0.0 and mail != null:
+					hand = mail.wrist(t, h, fwd, side)
+					pole = Vector3.DOWN + side * 0.9 - fwd * 0.5
 			"film":  # telefon w wyciągniętej ręce, lekko się buja, druga ręka zostaje na dole
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.31 * h + Vector3.UP * (0.13 + 0.008 * sin(t * 1.7)) * h - side * (0.05 + 0.03 * sin(t * 0.8)) * h
@@ -1300,6 +1319,10 @@ func pick_next(prev: int, at: int) -> int:
 		return route.pop_front()
 	var nbs: Array = g.adj[at]
 	var home: bool = manager.fits(self, at)
+	if mail != null and randf() < 0.9:
+		var on: int = manager.mail_way(self, prev, at)
+		if on >= 0:
+			return on  # najkrótszą drogą tam, gdzie skrzynki czekają na listy
 	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):
 		pass  # po przejściu: dalej na chodnik
 	elif g.curb.has(at):
@@ -1885,12 +1908,19 @@ func shove_aside(v: Vector3) -> void:
 		_set_state(WALK)
 
 
+## Ma teraz co innego na głowie: rezygnuje z ławki i ze skrzynki, do której szedł.
+func _drop_errand() -> void:
+	sit.quit()
+	if mail != null:
+		mail.leave(false)
+
+
 ## Biegnie prosto do gracza z prędkością `speed` (co klatkę z PedSocial); stop_chase - wraca na chodnik.
 func chase(pl: Player, speed: float) -> void:
 	if is_seated():
 		sit.rise()  # najpierw musi wstać
 		return
-	sit.quit()
+	_drop_errand()
 	if state == WAIT or state == CROSS:
 		manager.zebra_leave(self)
 	if state != WALK:
@@ -1919,7 +1949,7 @@ func flee_from(from: Vector3, seconds: float) -> void:
 	if is_seated():
 		sit.rise()
 	else:
-		sit.quit()
+		_drop_errand()
 	var at_curb: bool = state == WAIT
 	if at_curb:
 		manager.zebra_leave(self)
@@ -1957,7 +1987,7 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		return
 	if manager != null and manager.is_host():
 		manager.zebra_leave(self)
-		sit.quit()
+		_drop_errand()
 	_set_state(DOWN)
 	var sat: bool = sit.w > 0.3
 	sit.w = 0.0
@@ -1977,6 +2007,8 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		_phone.drop(base)
 	if _hat != null:
 		_hat.drop(base, get_parent())
+	if mail != null:
+		mail.drop(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
 	if sat:
 		ragdoll.pass_items(0.45)    # ławka, z której zleciał, jest dokładnie w tym samym miejscu
@@ -2143,6 +2175,8 @@ func _finish_getup() -> void:
 		_phone.take_back()
 	if _hat != null:
 		_hat.take_back()
+	if mail != null:
+		mail.take_back()
 	_clip = ""
 	_play(CLIP_IDLE, 0.15)
 	anim.speed_scale = 1.0

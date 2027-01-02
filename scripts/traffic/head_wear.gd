@@ -1,6 +1,6 @@
 class_name HeadWear
 extends BoneAttachment3D
-## Coś na głowie postaci jako osobna siatka na kości głowy: Fedora mafioza, okulary dziadka (Specs).
+## Coś na głowie postaci jako osobna siatka na kości głowy: Fedora mafioza, okulary dziadka (Specs), czapka i pilotki gliniarza (CopCap, Aviators).
 ##
 ## Zakłada to PedLook.dress. Przewróconemu (Pedestrian) spada z głowy (drop) i zostaje na ziemi, a po wstaniu wskakuje
 ## z powrotem (take_back). Tylko na pokaz, u każdego gracza liczone z jego kopii pieszego.
@@ -28,6 +28,15 @@ static func of(model: Node3D) -> HeadWear:
 		if n is HeadWear:
 			return n
 	return null
+
+
+## Wszystko, co ma na głowie (gliniarz: czapkę i okulary).
+static func all(model: Node3D) -> Array[HeadWear]:
+	var out: Array[HeadWear] = []
+	for n: Node in model.find_children("*", "BoneAttachment3D", true, false):
+		if n is HeadWear:
+			out.append(n)
+	return out
 
 
 ## Miejsce drzemki (śpi na plecach) - każda rzecz po swojemu.

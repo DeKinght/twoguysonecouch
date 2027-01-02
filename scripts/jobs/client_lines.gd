@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp, moherowa, profesor.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp, moherowa, profesor, listonosz.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -41,10 +41,11 @@ const KAMERDYNER: int = 18   ## tylko w nawiedzonym dworze (JobHouse.mission_cli
 const PIMP: int = 19         ## w zleceniach tylko w klubie nocnym (JobHouse.mission_client), na ulicy rzadko i tylko w handlowej
 const MOHEROWA: int = 20     ## w zleceniach zamiast babci, pół na pół (Pedestrian.GRANNIES); na ulicy osobna postać
 const PROFESOR: int = 21     ## emerytowany wykładowca: każdy klient bez ściśle określonej postaci może być nim
-const VOICES: int = 22
+const LISTONOSZ: int = 22    ## w pracy, więc też nie bywa klientem
+const VOICES: int = 23
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -374,6 +375,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["dear colleague", "my good man"],
 		"mid": ["young man", "my friend from the back row"],
 		"angry": ["you repeater", "you walking typo"],
+	},
+	22: {
+		"nice": ["dear addressee", "my good sender"],
+		"mid": ["number fourteen", "neighbor"],
+		"angry": ["you return to sender", "you unpaid bill"],
 	},
 }
 
@@ -3627,6 +3633,21 @@ const STORIES: Dictionary = {
 				"\"Please don't interrupt!\" And so for an hour.", "His car was on fire."],
 		["They gave me a watch when I retired. Engraved.", "\"For forty years of punctuality.\" Beautiful.", "It runs seven minutes slow.",
 				"So do I, ever since. Out of respect."],
+	],
+	"listonosz": [
+		["Once I got a letter addressed: \"To Grandma, the house with the cat.\"", "No street. No city. Nothing.",
+				"I walked around for three weeks. I met forty-one cats.", "I found her. It was my grandma."],
+		["A man at number thirty waited eleven years for a letter.", "Every day at the gate. \"Is it here?\" \"Not yet.\"",
+				"And one day it was! He opened it, his hands were shaking...", "A flyer. From me. I couldn't stand it anymore."],
+		["In ninety-four I delivered a goat. Alive. With stamps.", "The stamps were on the forehead. She ate the address on the way.",
+				"So for two weeks she lived at the post office. She sorted.", "We've never had so few complaints."],
+		["The dog at number twelve, Pickles, got sick once.", "Three days of silence. I walk through the gate, nobody bites me. Terrible.",
+				"I brought him a sausage. He looked me in the eye...", "And bit me. I cried with joy the whole way home."],
+		["A lady wrote to her husband every day. He was working abroad.",
+				"Two years. Seven hundred and thirty letters. And I carried every one of them.", "In the end she got married.",
+				"To me. He never wrote back, and I came every day."],
+		["They wanted to replace me with a drone.", "It flew out beautifully. It flew as far as number twelve.", "Pickles buried it in the garden.",
+				"That's the only time we were on the same side."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",

@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -41,6 +41,7 @@ const BASE: Array[Array] = [
 	["885b45", "141313", "59285e", "bb9054", "4f2374", "562b5f", "", ""],
 	["ebb094", "a0999b", "2a503e", "856f5f", "9f3b50", "4a3425", "", ""],
 	["e1aa93", "8e8b89", "172a44", "9f8f79", "4c2612", "412516", "59212e", "aebed1"],
+	["e9ab91", "433025", "", "", "", "", "", ""],
 ]
 ## Kto nosi kapelusz (osobna siatka): mafiozo fedorę (Fedora, wstążka - EXTRA1), pimp swój z piórem (PimpHat, opaska - BOTTOM). Filc to kolor strefy HAT.
 const HATS: Array[String] = ["mafiozo", "pimp"]
@@ -243,6 +244,11 @@ const PALETTES: Array[Array] = [
 		[[EXTRA2], [[""], [""], ["ece8e0"], ["ece8e0"], ["e6dcc2"]]],
 		[[SHOES], [[""], [""], ["201c1a"], ["5a3a22"]]],
 		[[HAT], [[""], [""], [""], ["1b1a1a"], ["5a5c60"]]],
+	],
+	# Listonosz: mundur, czapka i torba to przydział, więc zawsze te same - różnią się tylko ludzie.
+	[
+		[[SKIN], [[""], [""], ["f2bda6"], ["dc9f85"], ["b97a5c"], ["7d4f39"]]],
+		[[HAIR], [[""], [""], ["2a211d"], ["6e4a2c"], ["8a8682"], ["b9b6b2"]]],
 	],
 ]
 

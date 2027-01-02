@@ -38,6 +38,7 @@ const TEMPER_SHARE: Array = [
 	[0.46, 0.14, 0.16, 0.04, 0.2],   # pimp (opanowany jak aksamit, dopóki ktoś nie dotknie garnituru)
 	[0.08, 0.44, 0.4, 0.02, 0.06],   # moherowa (sama nikogo się nie boi, to jej się boi cała klatka)
 	[0.52, 0.16, 0.1, 0.06, 0.16],   # profesor (spokojny, dopóki ktoś nie powie "poszłem")
+	[0.36, 0.16, 0.08, 0.16, 0.24],  # listonosz (pogodny z urzędu, boi się tylko jamnika)
 ]
 ## Kolor ksywki w dymku - po nim widać, z kim ma się do czynienia.
 const TEMPER_COLOR: Dictionary = {"spokojny": Color("3f9d5a"), "nerwus": Color("e07a1f"), "zadziorny": Color("d5382f"),
@@ -52,9 +53,9 @@ const CHASE_TIME: float = 11.0
 const CHASE_FAR: float = 20.0
 const CHASE_REST: float = 25.0
 ## Prędkość pogoni [m/s] wg rodzaju - gracz idzie 4,1, biegnie 6,3 (przed karkiem trzeba uciekać biegiem).
-const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7, 4.0, 2.8, 3.4, 2.9, 2.2, 2.9, 2.7, 2.8]
+const CHASE_SPEED: Array[float] = [4.3, 4.5, 2.6, 2.9, 3.6, 3.7, 2.7, 3.8, 3.5, 3.0, 3.2, 3.3, 3.1, 2.7, 4.0, 2.8, 3.4, 2.9, 2.2, 2.9, 2.7, 2.8, 3.5]
 ## Szansa, że oddając, przewróci gracza (reszta - gracz się tylko zachwieje).
-const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3, 0.5, 0.4, 0.65, 0.95, 0.5, 0.45, 0.45, 0.35]
+const STRIKE_KNOCK: Array[float] = [0.6, 1.0, 0.35, 0.9, 0.3, 0.75, 1.0, 0.6, 0.35, 0.45, 0.55, 0.4, 0.8, 0.3, 0.5, 0.4, 0.65, 0.95, 0.5, 0.45, 0.45, 0.35, 0.4]
 const STRIKE_REACH: float = 1.3
 const HEAR: float = 9.0              ## świadkowie, emotki, gleba gracza
 const BUBBLE_FAR: float = 16.0
@@ -1104,6 +1105,21 @@ func on_emote(player: Player, id: String) -> void:
 	_begin(ped, m, SPEAK, player.get_multiplayer_authority())
 	m.wait = _rng.randf_range(1.5, 3.0)
 	_queue(ped, m, key, "angry" if id in ["pee", "fart"] else ("happy" if id == "beer" else "normal"))
+
+
+## Listonosz przy skrzynce (PedMail): mruczy, co komu przyniósł, albo zastał sam słupek (`gone`).
+func on_mail(ped: Pedestrian, gone: bool) -> void:
+	if ped.busy or manager.traffic._nearest_player_dist(ped.global_position) > BUBBLE_FAR:
+		return
+	var m: Mind = mind(ped)
+	if gone:
+		m.anger = minf(m.anger + 0.4, 5.0)
+		_begin(ped, m, SPEAK, 0)
+		m.at = ped.mail.spot
+		_say(ped, m, "mail_gone", "angry", "angry")
+	else:
+		_say(ped, m, "mail_put", "happy" if m.temper == "wesoly" else "normal", "listen")
+	m.remark_t = 20.0
 
 
 # --- Ławki (host, ParkBench / PedSit) -------------------------------------------------------------
