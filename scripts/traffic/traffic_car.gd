@@ -85,6 +85,7 @@ var heavy: bool = false
 ## dla innych aut to trwała przeszkoda (omijają je). Numer miejsca parkingowego (-1 = brak).
 var parked: bool = false
 var parked_spot: int = -1
+var occupied: bool = false         ## stoi, ale ktoś w nim siedzi (TrafficStop) - nie da się go ukraść
 var _rest_t: float = 0.0
 const SNAPS_ASLEEP: int = 3
 var snap_left: int = SNAPS_ASLEEP   ## host: tyle razy wyślemy jeszcze klientom stan po zaśnięciu
@@ -294,6 +295,26 @@ func start_route(m: Vector2i, din: int) -> void:
 	_project()
 	linear_velocity = forward() * cruise * 0.7
 	_prev_vel = linear_velocity
+
+
+## Stało zaparkowane (TrafficStop) i rusza z miejsca, na którym stoi.
+func drive_away(m: Vector2i, din: int) -> void:
+	start_engine()
+	sleeping = false
+	can_sleep = false
+	state = DRIVE
+	stuck_flag = false
+	leg_s = 0.0
+	legs = [manager.make_leg(m, din, _next_exit(m, din))]
+	_plan()
+	_project()
+	_prev_vel = linear_velocity
+
+
+func start_engine() -> void:
+	parked = false
+	occupied = false
+	flash(true)
 
 
 ## Którędy z modułu `m`, do którego wjeżdża w kierunku `din` (zwykłe auto błądzi losowo).

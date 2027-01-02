@@ -58,6 +58,8 @@ extends AnimatableBody3D
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
 ## Listonosz: 1,70 m, granatowy mundur, czapka z daszkiem i znaczkiem koperty, skórzana torba na lewym biodrze. W pracy, więc nigdy nie
 ## bywa klientem: chodzi po przedmieściach od skrzynki do skrzynki (PedMail), a przewrócony rozsypuje listy.
+## Gliniarz: 1,79 m, granatowy mundur z gwiazdą, złoty zegarek, czapka (CopCap) i pilotki (Aviators), pałka za pasem (PedCop). Na służbie,
+## więc nie bywa klientem: patroluje miasto, czepia się wszystkiego, bierze do łapy, a po obeldze od razu bije (PedSocial._arrest).
 const VARIANTS: Array = [
 	{"name": "ziomek", "scene": "res://assets/characters/ziomek/ziomek.glb", "walk": "walking_2_inplace",
 		"walk_speed": 0.45, "run_speed": 1.5, "arm_out": 13.0, "leg_out": 9.0, "height": 1.7, "mass": 1.0,
@@ -153,6 +155,10 @@ const VARIANTS: Array = [
 		"walk_speed": 0.58, "run_speed": 1.98, "arm_out": 9.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
 		"share": 0.05, "client_share": 0.0, "pace": 1.25, "hunch": 3.0, "mail": true, "bench": 0.02,
 		"rag_girth": {"torso": 1.45, "pelvis": 1.4, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
+	{"name": "gliniarz", "scene": "res://assets/characters/gliniarz/gliniarz.glb", "walk": "Walking",
+		"walk_speed": 0.66, "run_speed": 2.23, "arm_out": 11.0, "leg_out": 2.0, "height": 1.79, "mass": 1.25, "lie_lift": 0.04,
+		"share": 0.045, "client_share": 0.0, "pace": 0.85, "hunch": 1.5, "body_r": 1.08, "cop": true, "bench": 0.3, "getup": {1: ["Stand_Up6", 1.1, 4.0, 1.3]},
+		"rag_girth": {"torso": 1.55, "pelvis": 1.45, "head": 1.45, "upper_arm": 1.35, "lower_arm": 1.25, "upper_leg": 1.3, "lower_leg": 1.25}},
 ]
 ## Dwie babcie: ta z laską i moherowa sąsiadka z siatką. Na ulicy to osobne postacie (moherowa nie zabiera tamtej miejsca: stąd "share" 0.068),
 ## a gdzie zlecenie, dom albo telefon potrzebuje babci, losuje się jedna z nich (granny).
@@ -373,6 +379,7 @@ var _cane: WalkingCane               ## laska babci
 var _case: Briefcase
 var drunk: PedDrunk
 var mail: PedMail                    ## listonosz: obchód i listy
+var cop: PedCop                      ## gliniarz: pałka i gliniarskie ruchy
 var butler: Butler                   ## kamerdyner: iskry, drgawki, drzemka, odpadająca dłoń
 var face: PedFace                    ## mruganie i mimika
 ## Telefon influ - też układa się sam.
@@ -382,8 +389,9 @@ var works: bool = false
 var fenced: bool = false             ## ... właśnie za swoimi pachołkami
 var road_tool: RoadTool
 var pit: float = 0.0                 ## host: tyle pod ziemią ma stopy (stoi w studzience) [m]
-## Fedora mafioza albo okulary dziadka (są na modelu od PedLook.apply).
-var _hat: HeadWear
+## Co ma na głowie (jest na modelu od PedLook.apply): fedora mafioza, okulary dziadka, czapka i pilotki gliniarza.
+var _hats: Array[HeadWear] = []
+var _hat: HeadWear                   ## pierwsza z tych rzeczy
 var _getup_left: float = 0.0
 var _up_host_t: float = -INF   ## (klient) czas hosta, od którego wstaje - starsze migawki "leży" się nie liczą
 
@@ -418,11 +426,14 @@ func _ready() -> void:
 	add_child(model)
 	look = id
 	PedLook.apply(model, variant, look)
-	_hat = HeadWear.of(model)
+	_hats = HeadWear.all(model)
+	_hat = _hats[0] if not _hats.is_empty() else null
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	anim.mixer_applied.connect(func() -> void:
 		fix_pose(skeleton, _fix_w, variant, _hunch_w)
+		if cop != null:
+			cop.bend(_anim_dt())
 		if drunk != null:
 			drunk.pose()
 		sit.pose(_anim_dt())
@@ -440,6 +451,8 @@ func _ready() -> void:
 			_phone.pose(_anim_dt())
 		if mail != null:
 			mail.pose()
+		if cop != null:
+			cop.pose(_anim_dt())
 		if butler != null:
 			butler.pose()
 		if road_tool != null:
@@ -455,6 +468,8 @@ func _ready() -> void:
 		drunk = PedDrunk.new(self)
 	if _v.get("mail", false):
 		mail = PedMail.attach(self)
+	if _v.get("cop", false):
+		cop = PedCop.attach(self)
 	if _v.get("phone", false):
 		_phone = SelfiePhone.attach(self)
 	if _v.get("butler", false):
@@ -649,7 +664,7 @@ func is_client() -> bool:
 
 ## Ma czym przyłożyć (laska, teczka) - bije "swat" zamiast popychać.
 func is_armed() -> bool:
-	return _cane != null or _case != null
+	return _cane != null or _case != null or cop != null
 
 
 func is_down() -> bool:
@@ -1095,7 +1110,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
 		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411],
-		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48], [0.227, 0.197, 0.462], [0.208, 0.191, 0.478]]
+		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48], [0.227, 0.197, 0.462], [0.208, 0.191, 0.478], [0.242, 0.206, 0.47]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).
@@ -1107,6 +1122,8 @@ func head_height() -> float:
 func _gesture_arms() -> void:
 	var dt: float = _anim_dt()
 	var now: String = "film" if gesture == "" and _phone != null and _phone.wants_to_film() else gesture
+	if now == "" and cop != null:
+		now = cop.habit()
 	var want: bool = now != "" and not GESTURE_CLIPS.has(now) and not HANDS_DOWN.has(now) and state != DOWN and state != UP \
 			and not is_carrying()
 	if want and now != _gest_last:
@@ -1189,6 +1206,12 @@ func _gesture_arms() -> void:
 				if sgn > 0.0:
 					hand = shoulder + fwd * 0.31 * h + Vector3.UP * (0.13 + 0.008 * sin(t * 1.7)) * h - side * (0.05 + 0.03 * sin(t * 0.8)) * h
 					pole = Vector3.DOWN + side * 0.8
+		if cop != null and _gest_last in PedCop.GESTURES:
+			var r: Array = cop.reach(_gest_last, sgn, t, yaw, shoulder)
+			if not r.is_empty():
+				hand = r[0]
+				lay = r[1]
+				pole = r[2]
 		if hand == Vector3.INF:
 			continue
 		_two_bone(arm[0], arm[1], arm[2], to_sk * hand, (to_sk.basis * pole).normalized(), _gest_w)
@@ -2005,8 +2028,10 @@ func knock(base: Vector3, impulse: Vector3, hit_height: float) -> void:
 		_case.drop(base)
 	if _phone != null:
 		_phone.drop(base)
-	if _hat != null:
-		_hat.drop(base, get_parent())
+	for h: HeadWear in _hats:
+		h.drop(base, get_parent())
+	if cop != null:
+		cop.drop(base)
 	if mail != null:
 		mail.drop(base)
 	ragdoll.start(base.limit_length(12.0), impulse.limit_length(8.0), facing(), hit_height)
@@ -2173,8 +2198,10 @@ func _finish_getup() -> void:
 		_case.take_back()
 	if _phone != null:
 		_phone.take_back()
-	if _hat != null:
-		_hat.take_back()
+	for h: HeadWear in _hats:
+		h.take_back()
+	if cop != null:
+		cop.take_back()
 	if mail != null:
 		mail.take_back()
 	_clip = ""

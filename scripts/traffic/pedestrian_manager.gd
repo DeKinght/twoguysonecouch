@@ -91,6 +91,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"moherowa": [0.0, 1.6, 0.7],
 	"profesor": [0.0, 1.2, 1.2],
 	"listonosz": [0.0, 1.6, 0.12],
+	"gliniarz": [0.8, 0.6, 1.4],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -164,6 +165,7 @@ static func _warm() -> void:
 	for i in ShoppingNet.FRUIT.size():
 		ShoppingNet._fruit_mesh(i)
 	PedMail.mesh_of(0)
+	PedCop.warm()
 	for c: Color in SelfiePhone.CASES + SelfiePhone.PLAIN:
 		SelfiePhone._mesh_for(c)
 	SelfiePhone._flash_mesh()
@@ -426,6 +428,11 @@ func mail_way(ped: Pedestrian, prev: int, at: int) -> int:
 			break
 		line = next
 	return -1
+
+
+## Zegar hosta (u gościa z poprawką) - dla rzeczy, które mają być u wszystkich takie same.
+func host_now() -> float:
+	return time + (_clock_offset if _clock_offset > -INF else 0.0)
 
 
 ## Skrzynki na listy w okolicy (komórki 3x3).

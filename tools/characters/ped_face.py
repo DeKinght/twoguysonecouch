@@ -32,7 +32,7 @@ N=11
 E={'kark':[(-.083,.222,.05,.032,None),(.083,.222,.05,.032,None)],'babcia':[(-.085,.095,.044,.024,.017),(.085,.092,.044,.024,.017)],'grubas':[(-.092,.268,.052,.026,.03),(.095,.268,.055,.026,.03)],
 'nerd':[(-.085,.275,.045,.042,.041),(.085,.275,.045,.042,.041)],'czarnababa':[(-.08,.225,.046,.03,.033),(.08,.225,.046,.03,.033)],'meksykanin':[(-.09,.27,.05,.028,.03),(.09,.27,.05,.028,.03)],
 'chinczyk':[(-.078,.25,.04,.022,.026),(.08,.25,.04,.022,.026)],'wazniak':[(-.1,.3,.054,.026,.027),(.1,.3,.056,.026,.027)],'influ':[(-.09,.215,.056,.038,.041),(.09,.215,.056,.038,.041)],
-'mafiozo':[(-.093,.298,.054,.026,.028),(.095,.298,.052,.026,.028)],'dziadek':[(-.1,.253,.064,.036,.035),(.1,.253,.064,.036,.035)],'zul':[(-.095,.236,.055,.034,.034),(.098,.236,.055,.034,.034)],'kamerdyner':[(-.1,.3,.056,.034,.032),(.1,.3,.056,.034,.032)],'robotnik':[(-.093,.297,.054,.026,.03),(.092,.297,.054,.026,.03)],'pimp':[(-.094,.287,.055,.030,.033),(.0965,.287,.056,.030,.033)],'brygadzista':[(-.094,.28,.055,.026,.025),(.099,.28,.055,.026,.025)],'moherowa':[(-.093,.262,.055,.030,.034),(.093,.262,.055,.030,.034)],'profesor':[(-.097,.300,.047,.032,.036),(.097,.300,.047,.032,.036)]}
+'mafiozo':[(-.093,.298,.054,.026,.028),(.095,.298,.052,.026,.028)],'dziadek':[(-.1,.253,.064,.036,.035),(.1,.253,.064,.036,.035)],'zul':[(-.095,.236,.055,.034,.034),(.098,.236,.055,.034,.034)],'kamerdyner':[(-.1,.3,.056,.034,.032),(.1,.3,.056,.034,.032)],'robotnik':[(-.093,.297,.054,.026,.03),(.092,.297,.054,.026,.03)],'pimp':[(-.094,.287,.055,.030,.033),(.0965,.287,.056,.030,.033)],'brygadzista':[(-.094,.28,.055,.026,.025),(.099,.28,.055,.026,.025)],'moherowa':[(-.093,.262,.055,.030,.034),(.093,.262,.055,.030,.034)],'profesor':[(-.097,.300,.047,.032,.036),(.097,.300,.047,.032,.036)],'listonosz':[(-.090,.262,.055,.032,.036),(.090,.262,.055,.032,.036)],'gliniarz':[(-.097,.312,.056,.030,.029),(.097,.312,.056,.030,.029)]}
 cells=[];res={}
 for n in sys.argv[2:] or E:
     H,uv,tri,tex=load(n); sc=rs.EmbreeScene(); TriangleMesh(sc,H[tri].astype('f4'))
@@ -42,7 +42,7 @@ for n in sys.argv[2:] or E:
         q=sc.run(O,np.tile(np.array([[0,0,-1]],'f4'),(len(O),1)),output=1); t=np.maximum(q['primID'],0); b=np.stack([1-q['u']-q['v'],q['u'],q['v']],1)
         U=(uv[tri[t]]*b[...,None]).sum(1); alb=tex[np.clip((U[:,1]*tex.shape[0]).astype(int),0,tex.shape[0]-1),np.clip((U[:,0]*tex.shape[1]).astype(int),0,tex.shape[1]-1)].reshape(h,px,3).astype(float)
         mx,mn=alb.max(2),alb.min(2); sat=(mx-mn)/(mx+1); box=(np.abs(X-cx)<hw)&(np.abs(Y-cy)<hh); yy=Y[:,0]
-        white=box&(sat<(.27 if n=='brygadzista' else .32 if n=='pimp' else .20))&(mx>(185 if n=='kamerdyner' else 125)); lab,k=ni.label(ni.binary_closing(white,iterations=3)); sz=ni.sum(white,lab,range(1,k+1)); white&=np.isin(lab,1+np.flatnonzero(sz>.12*sz.max()))
+        white=box&(sat<(.27 if n=='brygadzista' else .32 if n in ('pimp','gliniarz') else .20))&(mx>(185 if n=='kamerdyner' else 125)); lab,k=ni.label(ni.binary_closing(white,iterations=3)); sz=ni.sum(white,lab,range(1,k+1)); white&=np.isin(lab,1+np.flatnonzero(sz>.12*sz.max()))
         cols=np.flatnonzero(white.sum(0)>2); a,z=cols.min(),cols.max()
         spot=(np.abs(X-cx)<.018)&(np.abs(Y-(cy+(up or .02)))<.003); lid=np.median(alb[spot],0)
         low=np.full(px,np.nan);top=low.copy()

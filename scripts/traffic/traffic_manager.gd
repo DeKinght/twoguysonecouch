@@ -775,6 +775,26 @@ func spawn_work_car(model_name: String, paint: int, pos: Vector3, heading: Vecto
 	return car
 
 
+## Stojące auto na zamówienie (spawn_work_car) rusza w drogę i od tej chwili jest zwykłym autem z ruchu.
+func set_off(id: int) -> void:
+	var car: TrafficCar = cars.get(id)
+	if car == null or not car.parked:
+		return
+	if car.keep:
+		car.keep = false
+		_kept_count -= 1
+	car.drive_away(nearest_road(car.global_position), dir_of(car.forward()))
+	for peer in _peers:
+		_rpc_set_off.rpc_id(peer, id)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_set_off(id: int) -> void:
+	var car: TrafficCar = cars.get(id)
+	if car != null:
+		car.start_engine()
+
+
 ## Zamyka drogę dla aut: znikają wyloty modułów `run` i te, którymi się w nie wjeżdża. Zwraca stare maski (open_run).
 func close_run(run: Array) -> Dictionary:
 	var old: Dictionary = {}
@@ -898,7 +918,7 @@ func parked_ahead(from: Vector3, dir: Vector3, reach: float, skip: Array[RID]) -
 	var query := PhysicsRayQueryParameters3D.create(from, from + dir * reach, 1, skip)
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	var car: TrafficCar = hit.get("collider") as TrafficCar if not hit.is_empty() else null
-	return car if car != null and car.parked and not car is RivalVan else null
+	return car if car != null and car.parked and not car.occupied and not car is RivalVan else null
 
 
 ## Zamek otwarty (CarPick): prośba do hosta o zamianę zaparkowanego auta na takie, którym da się jeździć.
@@ -932,7 +952,7 @@ func _rpc_ask_fumble(id: int) -> void:
 func _thief_at(peer: int, id: int) -> TrafficCar:
 	var car: TrafficCar = cars.get(id)
 	var who: Player = Net.get_player(peer)
-	if car == null or who == null or not car.parked or car is RivalVan or who.global_position.distance_to(car.global_position) > STEAL_REACH:
+	if car == null or who == null or not car.parked or car.occupied or car is RivalVan or who.global_position.distance_to(car.global_position) > STEAL_REACH:
 		return null
 	return car if CarPick.has_tool(who) else null
 

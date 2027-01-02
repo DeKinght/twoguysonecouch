@@ -51,6 +51,11 @@ func _run() -> void:
 		_end()
 		return
 	await _together(1)
+	await _city()
+	_end()
+
+
+func _city() -> void:
 	# Miejsca wylosowane, zanim gość miał miasto.
 	if host:
 		await _until(func() -> bool: return works.sites.size() >= 1, 8.0)
@@ -108,7 +113,7 @@ func _run() -> void:
 		works.close(s.n)
 	await _until(func() -> bool: return works.sites.is_empty(), 5.0)
 	await _sec(0.8)
-	_check("koniec robót: puste miejsce", works.sites.is_empty() and works.get_child_count() == 0 and works.peds.peds.values().filter(func(p: Pedestrian) -> bool: return p.id >= RoadSite.IDS and p.id < 1_000_000).is_empty())
+	_check("koniec robót: puste miejsce", works.sites.is_empty() and works.get_child_count() == 0 and works.peds.peds.values().filter(func(p: Pedestrian) -> bool: return p.id >= RoadSite.IDS and p.id < TrafficStop.IDS).is_empty())
 	await _together(6)
 
 	s = await _site("studzienka", 12)
@@ -130,7 +135,6 @@ func _run() -> void:
 	await _until(func() -> bool: return guest.is_down(), 6.0)
 	_check("gość wpadł do studzienki", guest.is_down())
 	await _together(9)
-	_end()
 
 
 ## Host otwiera jedne roboty, obaj gracze stają obok; zwraca je u każdego.
@@ -198,5 +202,5 @@ func _until(what: Callable, limit: float) -> void:
 
 
 func _check(what: String, ok: bool) -> void:
-	print("OK  " if ok else "ŹLE ", what)
+	print("OK  " if ok else "ŹLE ", "%3d s  " % (Time.get_ticks_msec() / 1000), what)
 	bad += int(not ok)

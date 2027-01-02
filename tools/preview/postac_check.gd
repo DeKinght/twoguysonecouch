@@ -132,6 +132,8 @@ func _texts() -> void:
 	for key: String in (ReviewWriter.VOICE_EVENTS[model] if client else {}):
 		if not (ReviewWriter.VOICE_EVENTS[v] as Dictionary).has(key):
 			missing.append(key)
+	if v == ClientLines.GLINIARZ:
+		missing.erase("coins_ok")          # ten nikomu nic nie daje
 	_ok(missing.is_empty(), "ma wszystkie kwestie, które ma mafiozo %s" % [missing])
 	var twice: Dictionary = {}
 	var again: Array = []

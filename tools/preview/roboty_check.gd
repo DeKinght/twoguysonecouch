@@ -33,6 +33,7 @@ func _ready() -> void:
 	tm = gen.get_node("Traffic")
 	works = gen.get_node("RoadWorks")
 	works.auto = false
+	works.stops.auto = false
 	await _wait(0.5)
 	tm.set("_spawn_timer", INF)
 	await call("_part_" + args[0])

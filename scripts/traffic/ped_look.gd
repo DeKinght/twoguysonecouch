@@ -14,7 +14,7 @@ enum {SKIN, HAIR, TOP, BOTTOM, HAT, SHOES, EXTRA1, EXTRA2}
 
 const SHADER: Shader = preload("res://shaders/pedestrian.gdshader")
 const DIR: String = "res://assets/characters/looks/"
-const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz"]
+const NAMES: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "czarnababa", "czarnygruby", "meksykanin", "chinczyk", "wazniak", "wazniak", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz", "gliniarz"]
 
 ## Namalowany kolor stref (wypisuje go ped_zones.py; buty ziomka - czerwień cholewki, bez podeszwy).
 ## Kolejność jak w enum. U bossa HAIR to najniższy pas swetra, u mafioza HAT to kapelusz (nie ma go na teksturze).
@@ -42,6 +42,7 @@ const BASE: Array[Array] = [
 	["ebb094", "a0999b", "2a503e", "856f5f", "9f3b50", "4a3425", "", ""],
 	["e1aa93", "8e8b89", "172a44", "9f8f79", "4c2612", "412516", "59212e", "aebed1"],
 	["e9ab91", "433025", "", "", "", "", "", ""],
+	["a06953", "2a2620", "1c1e27", "343534", "", "181916", "", ""],
 ]
 ## Kto nosi kapelusz (osobna siatka): mafiozo fedorę (Fedora, wstążka - EXTRA1), pimp swój z piórem (PimpHat, opaska - BOTTOM). Filc to kolor strefy HAT.
 const HATS: Array[String] = ["mafiozo", "pimp"]
@@ -250,6 +251,11 @@ const PALETTES: Array[Array] = [
 		[[SKIN], [[""], [""], ["f2bda6"], ["dc9f85"], ["b97a5c"], ["7d4f39"]]],
 		[[HAIR], [[""], [""], ["2a211d"], ["6e4a2c"], ["8a8682"], ["b9b6b2"]]],
 	],
+	# Gliniarz: mundur jeden dla wszystkich (czapka z tego samego sukna), ludzie różni: odcienie brązu i włosy od czarnych po szpakowate.
+	[
+		[[SKIN], [["563423"], ["4b2e20"], ["42281b"], ["5d3a28"], ["3b2419"]]],
+		[[HAIR], [["1a1715"], ["1a1715"], ["25201d"], ["57534f"], ["77736e"]]],
+	],
 ]
 
 ## Gospodyni Willi Influencerki zawsze wygląda jak na plakatach: ziarno, które daje same namalowane kolory.
@@ -302,6 +308,9 @@ static func apply(model: Node3D, variant: int, look: int) -> void:
 static func dress(model: Node3D, variant: int, colors: Array[String]) -> void:
 	if NAMES[variant] == "pimp":      # kapelusz do pary z koszulą, opaska z materiału garnituru
 		PimpHat.wear(model, _color(variant, HAT, colors), _color(variant, BOTTOM, colors))
+	elif NAMES[variant] == "gliniarz":
+		CopCap.wear(model, _color(variant, TOP, colors))
+		Aviators.wear(model)
 	elif NAMES[variant] in HATS:
 		Fedora.wear(model, _color(variant, HAT, colors), _color(variant, EXTRA1, colors))
 	if NAMES[variant] in SPECS:

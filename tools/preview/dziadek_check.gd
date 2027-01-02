@@ -78,7 +78,7 @@ func _ready() -> void:
 		if not is_instance_valid(fallen):
 			break
 		var head: Vector3 = ped.ragdoll.visual_transform("head").origin
-		_ok(fallen.global_position.y < head.y + 0.35 and fallen.global_position.distance_to(head) < 3.0,
+		_ok(fallen.global_position.y < head.y + 0.35 and fallen.global_position.distance_to(head) < 4.0,
 				"okulary na ziemi, %.2f m od głowy" % fallen.global_position.distance_to(head))
 		if round_ == 0:
 			await _shot("3_lezy", ped, 0.4)

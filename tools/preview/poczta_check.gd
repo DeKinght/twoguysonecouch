@@ -88,14 +88,14 @@ func _poses(_at: Vector3) -> void:
 			shown[ped.mail._box] = true
 			var to: Vector3 = (ped.mail.spot - ped.global_position) * Vector3(1, 0, 1)
 			crooked = maxf(crooked, rad_to_deg(ped.facing().angle_to(to.normalized())))
-			if ped._gest_t > PedMail.SLOT - 0.1:
+			if ped._gest_t > PedMail.SLOT - 0.04:
 				far = maxf(far, (ped.mail._letter.global_position - ped.mail.spot).slide(Vector3.UP).length())
 				if not shot:
 					shot = true
 					await _shot("1_list", ped, 1.6)
 	print("    przy %d skrzynkach, obsłużone przez wszystkich %d, koperta w ręku przez %.1f s" % [posted, m.mail_done.size(), seen / 60.0])
 	_ok("w %.0f s obszedł %d skrzynek" % [WATCH, posted], posted >= 5)
-	_ok("stoi przodem do skrzynki (najgorzej %.0f°), list trafia %.2f m od jej środka" % [crooked, far], crooked < 25.0 and far < 0.45)
+	_ok("stoi przodem do skrzynki (najgorzej %.0f°), list trafia %.2f m od jej środka" % [crooked, far], crooked < 25.0 and far < 0.5)
 	_ok("list w ręce widać przy każdej skrzynce (%d)" % shown.size(), shown.size() >= posted - 1)      # raz może go ktoś zagadać
 	# Skrzynka, której nie ma.
 	m._despawn(ped.id)

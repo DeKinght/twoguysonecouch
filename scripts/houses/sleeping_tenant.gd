@@ -29,8 +29,7 @@ func _sleeper(kind: int, look: int) -> void:
 	add_child(_model)
 	PedLook.apply(_model, kind, look)
 	PedFace.shut(_model)
-	var hat: HeadWear = HeadWear.of(_model)
-	if hat != null:
+	for hat: HeadWear in HeadWear.all(_model):
 		hat.nap()   # drzemka jak w filmie
 	var player: AnimationPlayer = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	player.play("Idle_3" if player.has_animation("Idle_3") else String(info["walk"]))

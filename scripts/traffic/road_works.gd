@@ -21,6 +21,7 @@ const RUN_MAX: int = 16
 var gen: WorldGenerator
 var traffic: TrafficManager
 var peds: PedestrianManager
+var stops: TrafficStops                ## kontrole drogowe - z dala od robót
 var sites: Dictionary = {}             ## numer -> RoadSite
 var auto: bool = true                  ## testy wyłączają losowanie
 
@@ -188,6 +189,8 @@ func _place_ok(m: Vector2i, full: bool) -> bool:
 	var c: Vector3 = gen._center(m)
 	if sites.values().any(func(s: RoadSite) -> bool: return _flat(s.frame.origin, c) < APART):
 		return false
+	if stops != null and stops.near(c, TrafficStops.APART) != null:
+		return false
 	if traffic._nearest_player_dist(c) < NEW_FAR or traffic.seen_by_anyone([c + Vector3.UP] as Array[Vector3]):
 		return false
 	for o: Array in traffic.obstacles:
@@ -213,6 +216,8 @@ func _run_ok(run: Array) -> bool:
 	for s: RoadSite in sites.values():
 		if run.has(s.module):
 			return false
+	if stops != null and stops.sites.values().any(func(s: TrafficStop) -> bool: return run.has(s.module)):
+		return false
 	return true
 
 

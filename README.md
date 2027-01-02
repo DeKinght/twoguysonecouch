@@ -706,6 +706,11 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   z `works = true`, prowadzi ich `RoadSite` (tylko host), narzędzia, szlugi i piwo trzyma `RoadTool` (u każdego), modele i dziury robi `RoadKit` z `road_hole.gdshader`, dźwięki `RoadSounds`.
   Kwestie są w `road_lines.gd`. Wszystko można wywołać w kodzie: `RoadWorks.open(moduł, kierunek, rodzaj)`.
 - `roboty_check.tscn -- auta|ekipa|taran|losy`: objazd i zamknięta droga, praca i rozmowy ekipy, staranowanie i zbieranie, limit miejsc; `roboty_net_check.tscn`: to samo widzą host i gość.
+- **Kontrole drogowe** (`TrafficStops` w świecie, każda to `TrafficStop`): najwyżej 3 naraz, w tych samych miejscach i równie rzadko jak roboty, nigdy obok siebie. Radiowóz miga stojąc w połowie na chodniku (miejsce
+  bez latarni i kubłów wybiera `TrafficStops.room`), przed nim zatrzymane auto. Gdy ekipa jest bliżej niż 30 m, gliniarz idzie do okna kierowcy i mówi jedną z 11 scenek z `stop_lines.gd` - kierowcy nie słychać, są tylko
+  pauzy. Każda kończy się łapówką: kierowca odjeżdża (`TrafficManager.set_off`), gliniarz liczy kasę, wraca i też odjeżdża. Można się wtrącić: gdy gliniarz leży, goni kogoś albo ktoś stuknie zatrzymane auto, kierowca ucieka
+  bez płacenia; radiowóz da się ukraść (światła dalej migają), auta z kierowcą w środku nie (`TrafficCar.occupied`). Ruch omija oba auta przez `traffic.blocks`.
+- `kontrola_check.tscn -- scena|auta|ucieczka|radiowoz|losy|patrol`: wszystkie scenki, objazd, wtrącanie się i zwykły gliniarz na patrolu; `kontrola_net_check.tscn`: to samo widzą host i gość.
 - `traffic_jam_check.tscn`: dwa auta zakleszczone pod kątem na skrzyżowaniu rozjeżdżają się same (jedno cofa).
 - `ped_walk_check.tscn`: przewróceni na różnych wysokościach terenu po wstaniu idą dalej (trasę liczymy w rzucie z góry).
 - **Mimika** (`PedFace`, `shaders/pedestrian.gdshader`): modele nie mają powiek ani kości twarzy, więc shader domalowuje powiekę w otworze oka (mruganie, przymrużenie, sen), a brwi, usta i szczękę lekko przesuwa.
@@ -748,6 +753,9 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Listonosz** (nr 22): w mundurze i z torbą na listy, chodzi po przedmieściach od skrzynki do skrzynki (`PedMail`): staje, wyjmuje list i wrzuca go do środka, a na rogach skręca
   tam, gdzie poczta jeszcze nie doszła. Wybitą skrzynkę komentuje, przewrócony rozsypuje listy, w nocy nie pracuje. Jest na służbie, więc nigdy nie zamawia przeprowadzki.
   Torbę i poprawki modelu robi `tools/characters/listonosz_fix.py`. Sprawdziany: `poczta_check.tscn`, `ulica_check.tscn` i `postac_check.tscn -- kto=listonosz`.
+- **Gliniarz** (nr 23): tylko przechodzień, nigdy klient. Czapka (`CopCap`) i pilotki (`Aviators`) spadają przy upadku, pałka (`PedCop`) wisi w kółku przy pasie albo jest w ręce. Stojąc, trzyma się za pas i klepie pałką o dłoń.
+  Czepia się ekipy o byle co (`PedSocial._nitpick`): zignorowany wystawia mandat 25 zł, za 10 zł (opcja „Daj w łapę” w kole rozmowy) daje spokój na 5 minut, przeprosiny pomagają czasem, żebranie kończy się mandatem.
+  Po obeldze nie dyskutuje: od razu goni z pałką i powala (`PedSocial._arrest`). Model i maski robi `tools/characters/gliniarz_fix.py`. Sprawdziany: `kontrola_check.tscn -- patrol`, `ulica_check.tscn` i `postac_check.tscn -- kto=gliniarz`.
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
   (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie

@@ -42,10 +42,11 @@ const PIMP: int = 19         ## w zleceniach tylko w klubie nocnym (JobHouse.mis
 const MOHEROWA: int = 20     ## w zleceniach zamiast babci, pół na pół (Pedestrian.GRANNIES); na ulicy osobna postać
 const PROFESOR: int = 21     ## emerytowany wykładowca: każdy klient bez ściśle określonej postaci może być nim
 const LISTONOSZ: int = 22    ## w pracy, więc też nie bywa klientem
-const VOICES: int = 23
+const GLINIARZ: int = 23     ## na służbie, więc klientem nie bywa
+const VOICES: int = 24
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor", "listonosz", "gliniarz"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -380,6 +381,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["dear addressee", "my good sender"],
 		"mid": ["number fourteen", "neighbor"],
 		"angry": ["you return to sender", "you unpaid bill"],
+	},
+	23: {
+		"nice": ["citizen", "my generous friend"],
+		"mid": ["suspect", "you there"],
+		"angry": ["you walking offense", "you unpaid ticket"],
 	},
 }
 
@@ -3648,6 +3654,20 @@ const STORIES: Dictionary = {
 				"To me. He never wrote back, and I came every day."],
 		["They wanted to replace me with a drone.", "It flew out beautifully. It flew as far as number twelve.", "Pickles buried it in the garden.",
 				"That's the only time we were on the same side."],
+	],
+	"gliniarz": [
+		["I once stopped a car with no driver.", "It rolled down the hill by itself. I ran after it for a mile with the ticket.",
+				"I caught it. In a pond.", "The ducks paid."],
+		["Internal Affairs sent an inspector to check if I take money.", "Young, honest, with a briefcase.", "I said: nice briefcase.",
+				"It's a very nice briefcase. Look, it's still like new."],
+		["My partner was the honest one. Eleven years.", "Not one cent. He wrote himself a ticket once.", "Then he appealed. And lost. To himself.",
+				"Now he sells ice cream. Happiest man I know. Disgusting."],
+		["In ninety-eight somebody robbed the police station.", "The safe, the coffee machine, the door.",
+				"No fingerprints, no witnesses. Perfect job.", "It's very good coffee, by the way."],
+		["I had a police dog. Rex. Best nose in the state.", "One day he walks up to my locker and sits down.", "In front of the chief.",
+				"Rex is retired now. On a farm. Far away."],
+		["They gave me a medal once. For courage.", "I walked into a burning building. Everybody was clapping.", "I'd left my envelope in there.",
+				"The building survived too."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",
