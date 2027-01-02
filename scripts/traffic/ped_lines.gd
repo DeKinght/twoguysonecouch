@@ -2,7 +2,7 @@ class_name PedLines
 extends RefCounted
 ## Co mówią przechodnie (PedSocial - dymki nad głowami) i co ekipa mówi do nich.
 ##
-## LINES[klucz] = {"all": wspólne, 0..20: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
+## LINES[klucz] = {"all": wspólne, 0..21: kwestie rodzaju (Pedestrian.VARIANTS), "nerwus"...: charakteru
 ## (PedSocial.TEMPERS)}. {item} / {Item} - nazwa niesionej rzeczy (małą / wielką literą), {zl} - ile dał.
 ## Wspólne kwestie kobiety mówią w formie żeńskiej (ClientLines.feminine: "widziałem" -> "widziałam").
 ## TOPICS[rodzaj] - tematy rozmowy: [pytanie gracza, odpowiedź, ciąg dalszy...].
@@ -107,6 +107,9 @@ const LINES: Dictionary = {
 				"Lovely day for a slow walk. I don't own another kind."],
 		20: ["Good morning. I saw you yesterday, too. And the day before.", "Hello, hello. And where are we coming from at this hour?",
 				"I know that walk. You live by the yard with the van.", "Good morning, young man. You've got a button undone. I'm only saying."],
+		21: ["Good morning. Were you in my Tuesday group?", "Good day, young man. Splendid weather for thinking.",
+				"Good morning! Or, as the Romans said: good morning. They said it in Latin.",
+				"Ah, a familiar face. I don't remember the name, but I remember the grade."],
 	},
 	"beg": {   # żul sam żebrze
 		15: ["Boss... two dollars... for a sandwich. A liquid one.",
@@ -204,6 +207,9 @@ const LINES: Dictionary = {
 				"Strong arms. Terrible shirt. We can work with that."],
 		20: ["And whose is that {item}? I don't recognize it, and I recognize everything.", "A {item}. In broad daylight. I'm writing that down.",
 				"Have you got a receipt for that {item}?"],
+		21: ["A {item}! Do you know the history of the thing? Have you got forty minutes?",
+				"Carrying a {item} down the street. Sisyphus at least had a view.",
+				"Center of gravity, young man! Lower! The {item} will thank you."],
 	},
 	"run": {
 		"all": ["Slow down, you maniac!", "Is there a fire?", "Watch where you're going!", "Save some health for retirement!",
@@ -258,6 +264,8 @@ const LINES: Dictionary = {
 				"Life's a strut, baby, not a sprint.", "You're creating wind! I've got a feather!"],
 		20: ["Why's he running? Nobody runs for no reason!", "Who are you running from? Tell me, I'll remember it better!",
 				"Stop running! I can't see your face!"],
+		21: ["Running is the enemy of reflection!", "If you're late for the exam, it was yesterday!",
+				"Achilles never caught the tortoise either! Slow down!"],
 	},
 	# --- popychanie ---
 	"bump1": {
@@ -309,6 +317,8 @@ const LINES: Dictionary = {
 		19: ["Careful, sugar. This suit's older than you.", "You touched the leopard. First pet's free.", "Watch the lapels. White doesn't forgive.",
 				"Mm. Somebody's in a hurry to be near me.", "Excuse YOU, baby.", "The sidewalk's wide. I'm wide too, but in a good way."],
 		20: ["Careful! I've got eggs in there. And evidence.", "That was one. I'm counting.", "Watch the net! That cabbage has been through enough!"],
+		21: ["Two bodies can't occupy the same space. We've known that since Aristotle.", "Pardon me. Or rather: pardon YOU.",
+				"Careful. I'm carrying an unfinished thought."],
 	},
 	"bump2": {
 		"all": ["Stop pushing me, damn it!", "Bump me one more time...", "Get the hell away from me!",
@@ -371,6 +381,9 @@ const LINES: Dictionary = {
 				"Back up. Further. Until I'm only a legend to you."],
 		20: ["That's two! Twice isn't an accident, twice is a pattern!", "Again! Give me your name. I've got it, but give it to me.",
 				"One more and I'm taking out my phone. And then my cabbage."],
+		21: ["Repetition is the mother of learning, but what exactly are you learning here?",
+				"Once is an accident, twice is a method. I don't approve of the method.",
+				"Now I've lost the thought. It was a good one. It had a subordinate clause."],
 	},
 	"down": {
 		"all": ["Ow... my back...", "Oh, shit... what was that...", "I see stars...", "Somebody pick me up...",
@@ -427,6 +440,9 @@ const LINES: Dictionary = {
 				"Priscilla... go on without me..."],
 		20: ["My apples... nobody... touch... my apples...", "I saw that. Lying down, but I saw it.", "Somebody... straighten... my beret...",
 				"The view from down here is awful. Who looks at people from down here?"],
+		21: ["My glasses... Are my glasses all right? Everything else grows back...",
+				"An interesting perspective... I've never cited the sidewalk before...", "So this is empiricism...",
+				"Somebody, please note the time of death... No, wait... I'm still on the list..."],
 	},
 	"gleba": {   # przewrócił się sam (PedDrunk)
 		15: ["Who put this sidewalk up vertically?!", "It's fine, I meant to do that. Shortcut.",
@@ -487,6 +503,8 @@ const LINES: Dictionary = {
 				"Slower! Let them at least see who it is!", "My heels! They're scraping! Those are one of a kind!"],
 		20: ["Help! I'm being abducted! Write down the time!", "Where are you dragging me?! That's not even my street!",
 				"The coat! Thirty years without one stain!"],
+		21: ["Where are you taking me?! I've got office hours at noon!", "By the leg! An emeritus by the LEG!",
+				"My trousers! This is corduroy! It's going against the grain!"],
 	},
 	# --- po wstaniu ---
 	"rant": {
@@ -577,6 +595,9 @@ const LINES: Dictionary = {
 		20: ["I know your name, your address, and what you buy on Fridays! You picked the wrong grandmother!",
 				"A witness! You knocked down a WITNESS! Do you know how long that gets you?!",
 				"I've been walking down this street for forty years, and nobody's ever dared! They cross over!"],
+		21: ["Are you familiar with the concept of \"the other person\"? There's a whole literature on it!",
+				"I've been walking these streets since before they had names! And nobody ever put me on the ground!",
+				"Name? Student number? Who signed off on your diploma?!"],
 	},
 	"rant2": {
 		"all": ["You again?! Unbelievable!", "Twice?! Are you insane?!", "Man, get another hobby!",
@@ -640,6 +661,9 @@ const LINES: Dictionary = {
 				"Mama said dentist! With a dentist, people fall down AFTERWARD!"],
 		20: ["You again! You've got your own notebook now! With a label!", "Second time! I'll have your picture hanging in every stairwell!",
 				"Hooligan! Recidivist! LITTERER!"],
+		21: ["You again! You're repeating the year AND the mistake!",
+				"A second time! Hegel said history repeats itself! He didn't say it would knock me over!",
+				"For fuck's sake, young man! ...I do apologize. For fuck's sake, SIR!"],
 	},
 	"rant_end": {
 		"all": ["You're not worth the words.", "I'm leaving before I lose it.", "I'll remember you.", "Moron.", "Okay. Not worth it.",
@@ -690,6 +714,7 @@ const LINES: Dictionary = {
 		19: ["I'm done. My voice is insured.", "Go. And buy an iron.", "I forgive you. Slowly.",
 				"That's enough. Anger gives you wrinkles, and these pants have enough."],
 		20: ["Go. But slowly, so I can describe you.", "I'm finished. The notebook isn't."],
+		21: ["That will be all. Please read chapter four. It's about manners.", "I've finished. No questions, I see. There never are."],
 	},
 	"chase": {
 		"all": ["Come here!", "I'm going to get you back!", "Okay, my turn!", "Stop, you bastard!",
@@ -741,6 +766,7 @@ const LINES: Dictionary = {
 		19: ["Come back here! I'm strutting as fast as I can!", "Stop! These heels weren't made for this!", "I'll get you! Eventually! With style!",
 				"Priscilla! Trip him!"],
 		20: ["Stop! In the name of the block watch!", "Come back here! You haven't got anywhere to run, I know every fence!"],
+		21: ["Come back here! I haven't finished the sentence!", "Stop! I once outran a tram! It was parked, but still!"],
 	},
 	"hit_back": {
 		"all": ["So? How's that feel?", "One to one!", "Now we're even.", "Think about it next time.",
@@ -783,6 +809,8 @@ const LINES: Dictionary = {
 		19: ["There! And it matched the outfit!", "That's from Silky! And this is from the leopard!", "Meet Priscilla!", "Beauty hurts, baby!",
 				"Three rings! That's three souvenirs!"],
 		20: ["That's for me! And that's for the apples!", "Cabbage! Straight from the market!", "There! And now we'll say I fell on you!"],
+		21: ["That was the practical part of the class!", "An argument from strength! Thomas Hobbes, chapter thirteen!",
+				"Forgive me! No, actually, don't!"],
 	},
 	"giveup": {
 		"all": ["Run, run! Coward!", "I'll get you yet!", "You're not worth my shoes!",
@@ -830,6 +858,7 @@ const LINES: Dictionary = {
 		19: ["Phew... I'm built... for couches...", "Okay... You win... You've got... sneakers...",
 				"I'm sweating. Silky doesn't sweat. Silky glistens. I'm glistening.", "I let him go. He had potential."],
 		20: ["Run... run... I'll be... under your window...", "Phew... I'll get you... by mail..."],
+		21: ["Youth... has a two-century lead... on me...", "Phew... I'll continue... in writing..."],
 	},
 	"flee": {
 		"all": ["Help! He's hitting me!", "Police! Somebody!", "Don't hit me, don't hit me!", "Maniac! Run!",
@@ -871,6 +900,7 @@ const LINES: Dictionary = {
 		5: ["Help! RANDY! Move your ass, Randy!", "Oh, hell no, I'm out!"],
 		19: ["Not the suit! Take the cane! No, not the cane!", "Help! I'm being attacked by bad taste!", "I'm a lover, not a runner!", "Mama! MAMA!"],
 		20: ["Help! They're silencing a witness!", "I've got copies! If anything happens to me, there are COPIES!"],
+		21: ["Discretion is the better part of valor! Shakespeare! Goodbye!", "Help! A barbarian! In the historical sense! And in the other one!"],
 	},
 	"joke": {
 		"all": ["Ha! Good one! Do it again and I'll hit you back.", "Ten out of ten for style!", "And that's how you meet people.",
@@ -919,6 +949,7 @@ const LINES: Dictionary = {
 				"I laughed. That'll be ten dollars. I'm kidding. Five.", "Cute. I'll put you on between the magician and the break."],
 		20: ["Hee hee! Oh, I'll tell everybody that one. And I'll say it's mine.",
 				"Ha! Good one. Now him on the second floor will hear it. Through the floor."],
+		21: ["Ha! A play on words! Do you know how rare that is on this street?!", "Hm. Hm! HA! It took me a moment, there's a second layer."],
 	},
 	"phone": {
 		"all": ["Hello, police? There's this guy here in work clothes...", "Hello? Yes, he's hitting people. Yes, on the sidewalk.",
@@ -977,6 +1008,9 @@ const LINES: Dictionary = {
 		20: ["Hello, police? It's me. What do you mean, she's not in? I asked for YOU!",
 				"Yes, suspicious. Very. He's standing there and doing NOTHING. Who does nothing?",
 				"I'd like to report a neighbor. Which one? Have you got a minute? Have you got a chair?"],
+		21: ["Hello? Yes, speaking. No, I don't want a new plan. I want the old world.",
+				"No, darling, you press the GREEN one. Green. Like the sofa. Hello? She hung up.",
+				"Chapter nine isn't ready. It hasn't been ready since ninety-nine. What's one more year?"],
 	},
 	"hit_van": {
 		"all": ["Learn to drive, you donkey!", "This is a sidewalk, damn it, not a parking lot!", "Did you find your license in a cereal box?!",
@@ -1024,6 +1058,7 @@ const LINES: Dictionary = {
 		19: ["Hit by a van! Not even a limousine!", "There's a headlight on my lapel!", "Who drives like that?! And in THAT color?!",
 				"I flew. I'll be honest, it must've looked fantastic."],
 		20: ["I've got your plate! It's printed on my coat!", "Hit by a van! I reported that van in MARCH!"],
+		21: ["A van! On the sidewalk! That's not even the right century for that!", "Force equals mass times acceleration! And I was the MASS!"],
 	},
 	"hit_car": {
 		"all": ["Watch the road, you moron!", "Sunday driver!", "And he drove off! Of course he did!",
@@ -1059,6 +1094,8 @@ const LINES: Dictionary = {
 		19: ["My Cadillac would never do that to me! It can't move!", "Hit and run! And without an autograph!",
 				"Is the hat okay? Then get the plates!", "I'm in leopard! How do you NOT SEE leopard?!"],
 		20: ["Hit and run! Blue, no, green, no... my glasses! I don't even wear glasses!", "I know that car! And I know his mother!"],
+		21: ["The pedestrian has the right of way! It's in the code! It's also in Kant!",
+				"Was that a hybrid? I didn't even hear it... Fascinating..."],
 	},
 	"hit_light": {   # ktoś z ekipy w niego rzucił ({Item} - czym)
 		"all": ["A {item}?! You threw that at me?!", "Ow! What the hell was that? A {item}?!", "Hey! Aim for the trunk!",
@@ -1093,6 +1130,8 @@ const LINES: Dictionary = {
 				"A {item}?! KID, WAS THAT YOU?!"],
 		19: ["A {item}?! People usually throw roses!", "You threw a {item} at leopard! What did you expect, a purr?!"],
 		20: ["You threw a {item} at me?! I've got an eyewitness! ME!", "A {item}! I'm keeping that. It's evidence."],
+		21: ["You've thrown a {item} at me! Newton got an apple, and look what came of it!",
+				"A {item}. To the head. That's where I keep everything!"],
 	},
 	"hit_item": {
 		"all": ["There's furniture falling on my head?!", "Who the hell's throwing that?!", "Hold on to your junk!",
@@ -1128,6 +1167,7 @@ const LINES: Dictionary = {
 		19: ["Furniture from the sky! The night life never warned me about the day life!",
 				"Something landed on the hat! The hat was the only thing protecting me!", "Who decorates like that?! From ABOVE?!"],
 		20: ["Furniture out of the sky! I KNEW there was something wrong with that building!", "The beret saved me! Two inches of mohair!"],
+		21: ["Furniture from above! Aristotle would say it was returning to its natural place. On ME!", "Chapter one: gravity! Ow! Chapter two: ow!"],
 	},
 	"hit_other": {
 		"all": ["What is this, bowling?!", "People are flying now, wonderful.", "Who spilled something here?!",
@@ -1160,6 +1200,7 @@ const LINES: Dictionary = {
 		4: ["A chain reaction. Fascinating. Ow."],
 		19: ["Get off, sugar, you're on my good sleeve.", "Somebody fell for me. Again.", "Two people on one leopard! That's too many!"],
 		20: ["Get off me! I haven't even got you written down yet!", "Who is this? I don't know him! On MY street!"],
+		21: ["Sir, kindly remove yourself from me. We haven't been introduced.", "The domino effect! I lectured on it! Never from inside!"],
 	},
 	# --- świadkowie ---
 	"witness": {
@@ -1207,6 +1248,7 @@ const LINES: Dictionary = {
 		19: ["Ooh, a fight! And nobody's sold tickets!", "Boys, boys! From the hips!", "I saw everything. It lacked choreography.",
 				"Not in front of Priscilla!"],
 		20: ["Fight! Don't stop! I've got to find a clean page!", "I saw everything! From the beginning! From BEFORE the beginning!"],
+		21: ["Gentlemen, please! What's the actual thesis of this dispute?!", "Anthropologists pay good money to see this!"],
 	},
 	"laugh": {
 		"all": ["Haha! And he's down!", "Get up, it's cold down there!", "What a wipeout!", "A round of applause for the gentleman!", "Is the floor holding?",
@@ -1246,6 +1288,7 @@ const LINES: Dictionary = {
 				"Hehehe! My belly hurts! All of it! That's a lot!", "Haha! Same time tomorrow? I'll bring the crew!"],
 		19: ["Haha! Down he goes, like my Cadillac's muffler!", "Ho ho! And no grace at all!", "Baby, you don't fall. You descend."],
 		20: ["Hee hee! And I was going to stay home today!", "Down he went! I've been telling them about that curb for eleven years!"],
+		21: ["Ha! Slapstick! It goes back to Aristophanes!", "I shouldn't laugh. Schopenhauer says... ha ha ha! Never mind what he says!"],
 	},
 	"near_van": {
 		"all": ["Maniac!!!", "Are you trying to kill me?!", "Slow down, damn it!", "People walk here!", "Holy shit, that was close!",
@@ -1280,6 +1323,8 @@ const LINES: Dictionary = {
 				"Slow down! There are beautiful people on this street! Person!"],
 		20: ["Did you see that?! I did! And I've got your plate number! For the fourth time!",
 				"On the sidewalk! With a van! I'm calling the traffic police, the mayor and your mother!"],
+		21: ["Mind the pedestrian! The pedestrian has written eleven books!",
+				"Your turn signal, sir! It's the little stick! It's been there since nineteen thirty-nine!"],
 	},
 	"car_theft": {
 		"all": ["Hey! That's my neighbor's car!", "You keep keys in your pocket, not on a piece of wire!", "I'm calling the police! In a minute. Once I find my phone.", "Oh, another guy who \"forgot his keys.\"",
@@ -1309,6 +1354,8 @@ const LINES: Dictionary = {
 		19: ["Stealing a car in that outfit? You'll bring shame on the car.", "If it's lilac, I'll talk to you differently.",
 				"Ooh, he's hot-wiring it. Sparks. I like sparks."],
 		20: ["That isn't your car! That's Mr. Miller's, he keeps a hat in the back window!", "A thief! Slowly, please, I write in cursive!"],
+		21: ["Excuse me, is that vehicle yours? I'm asking in the legal sense.",
+				"Theft! Article two seventy-eight! Prison from three months to five years!"],
 	},
 	"honk": {
 		"all": ["Stop honking, or I'll honk you!", "Go honk at home!", "I can hear it, damn it, I can hear it!", "Who are you honking at, clown?",
@@ -1342,6 +1389,7 @@ const LINES: Dictionary = {
 		19: ["Honking! Like I don't know I'm gorgeous!", "Patience, baby! The crossing's my stage!",
 				"I heard you. I'm slowing down for you personally."],
 		20: ["Honk, honk! It's not in the notebook yet who you are! Now it is!", "I'm on a crosswalk! I can stand here till Thursday!"],
+		21: ["That's a B flat! And it's out of tune!", "Don't honk at me, I'm thinking! One of us has to!"],
 	},
 	# --- emotki ekipy ---
 	"emote_pee": {
@@ -1372,6 +1420,7 @@ const LINES: Dictionary = {
 		4: ["I'm not looking. I'm not looking. Why am I looking?!"],
 		19: ["Sugar, no! That wall was somebody's dream!", "I'm turning around. The hat's turning around. We're all turning around."],
 		20: ["Shame! On a public wall! Under MY window!", "I'm not looking. I'm OBSERVING. There's a difference."],
+		21: ["Young man, that wall is from nineteen twelve!", "In Pompeii they'd have put a sign here. I've got a photo of that sign."],
 	},
 	"emote_fart": {
 		"all": ["Who was that?!", "Ew, I'm crossing the street.", "Did something die in there, man?", "Warn a person!",
@@ -1401,6 +1450,7 @@ const LINES: Dictionary = {
 		5: ["Oh, hell no! I have a sensitive nose!"],
 		19: ["Oh! That's going to stay in the velvet for weeks!", "Was that you or the sewer? The sewer has more class."],
 		20: ["Jesus, Mary! I'll need a new column for that!", "And he's not even ashamed! Dark hair, no shame, I'm writing."],
+		21: ["Aristophanes built an entire comedy on that. Yours was shorter.", "A weak argument, but you can't ignore it."],
 	},
 	"emote_nap": {
 		"all": ["Sleeping on the sidewalk. Beautiful.", "Hey, are you alive?", "Rough night, huh?", "Lunch break, I see.",
@@ -1431,6 +1481,8 @@ const LINES: Dictionary = {
 		5: ["Aww. At least take your shoes off, honey."],
 		19: ["On the sidewalk? Without satin?", "Somebody tuck in his jaw."],
 		20: ["Is he asleep or is he drunk? I need to know which form.", "On the ground! People walk there! I walk there!"],
+		21: ["He's asleep. I haven't even started talking yet. That's a record.",
+				"Siesta. From the Latin \"sexta hora\". The sixth hour. It's four o'clock."],
 	},
 	"emote_beer": {
 		"all": ["Cheers!", "Beer on the job? Nice.", "What time do you guys get off?", "Is there any for your elders?",
@@ -1460,6 +1512,7 @@ const LINES: Dictionary = {
 		4: ["I'd like a hot chocolate, please."],
 		19: ["Straight from the bottle. Well, some are born without glassware.", "Cheers, baby. Pinky out."],
 		20: ["Public place, glass bottle, bad posture. Three offenses.", "Drink, drink. Your mother will be so pleased when I tell her."],
+		21: ["Hops, barley, water. Bavaria, fifteen sixteen. And you're drinking it from a can.", "Socrates also drank in public. It ended badly."],
 	},
 	"emote_smoke": {
 		"all": ["Smoking kills, you know that?", "Can you spare one?", "The smoke's blowing at me!", "Quit, man, I'm telling you.",
@@ -1488,6 +1541,7 @@ const LINES: Dictionary = {
 		5: ["That's secondhand smoke! I have new hair!"],
 		19: ["Get a cigarette holder. Ten inches. Changes your life.", "Blow it the other way, the leopard coughs."],
 		20: ["So it's YOUR butts by the bench! I've got eleven of them in a bag!", "Smoke, go on. I've quit, but I'll stand here a little."],
+		21: ["Seven minutes off your life. That's half an academic quarter hour!", "I used to smoke a pipe. One looked wiser. One coughed the same."],
 	},
 	# --- dorośli na placu zabaw (PlayToy) ---
 	"emote_plac_hustawka": {
@@ -1511,6 +1565,7 @@ const LINES: Dictionary = {
 		17: ["That swing's rated for two hundred pounds. I know, because I'm not allowed on it."],
 		19: ["Higher! Point those toes, baby!"],
 		20: ["Up to age twelve! It's on the sign! I wrote the sign!"],
+		21: ["A pendulum! The period depends on the length, not on the weight! That should comfort you!"],
 	},
 	"emote_plac_karuzela": {
 		"all": ["Somebody's going to be mopping.", "I feel sick just watching.", "Somebody's about to lose their lunch.", "Hold on to your hat!",
@@ -1533,6 +1588,7 @@ const LINES: Dictionary = {
 		17: ["Spin, spin! That's how our schedule looks from the inside!"],
 		19: ["Spin, spin! And smile on every turn!"],
 		20: ["It squeaks! I've been writing to them about that squeak since spring!"],
+		21: ["Centrifugal force! It doesn't exist! Please hold on tight!"],
 	},
 	"emote_plac_kaczka": {
 		"all": ["Is he riding a duck?", "Poor duck.", "Ride 'em, cowboy!", "The duck's winning.", "How much are tickets to this rodeo?",
@@ -1557,6 +1613,7 @@ const LINES: Dictionary = {
 		17: ["A grown man on a duck. And I thought the kid was the bottom."],
 		19: ["A grown man on a duck. I've booked worse."],
 		20: ["The duck's for children! And it's had enough!"],
+		21: ["Anas platyrhynchos on a spring. You two suit each other."],
 	},
 	"emote_plac_zjezdzalnia": {
 		"all": ["He'll get stuck. I'm telling you, he'll get stuck.", "That's a children's size!", "He should've used butter.", "Do I call the fire department?",
@@ -1579,6 +1636,7 @@ const LINES: Dictionary = {
 		17: ["Good slope. Eleven percent. I couldn't have done it better."],
 		19: ["That's how you make an entrance!"],
 		20: ["With those pants?! Who's going to polish that slide after you?!"],
+		21: ["An inclined plane! Galileo would be standing here with a stopwatch!"],
 	},
 	"lawka": {   # ktoś zabrał ławkę spod tyłka
 		"all": ["I was SITTING there, damn it!", "Who takes a bench with a person on it?!", "Give me back my bench! And my dignity!",
@@ -1610,6 +1668,7 @@ const LINES: Dictionary = {
 				"Put it back! And LEVEL! I'll check!", "I sit down for five minutes, and they take the infrastructure!"],
 		19: ["My throne! Somebody stole my throne!", "You pulled a bench out from under LEOPARD?!"],
 		20: ["My bench! My observation post! Give it back!", "Theft of public property! And I was SITTING on it!"],
+		21: ["My bench! I was on page three hundred and twelve!", "You're taking the bench? With a reader on it?!"],
 	},
 	"lawka_obok": {   # gracz siadł obok
 		"all": ["Go ahead, there's plenty of room.", "Nice day, huh?", "Feet hurt too, huh?", "On a break? You earned it.",
@@ -1642,6 +1701,8 @@ const LINES: Dictionary = {
 		19: ["Sit, baby. Not on the coat-tails.", "Move over a little. The hat needs its own seat."],
 		20: ["Sit down. From here you can see who goes in, who comes out and who with.",
 				"Sit, sit. Just don't block the left side. At four he comes back from the left."],
+		21: ["Please, have a seat. Do you prefer antiquity or the Middle Ages?",
+				"Sit down. I won't say anything. ...Did you know that benches come from Mesopotamia?"],
 	},
 	"lawka_zajeta": {   # gracz zajął miejsce, do którego szedł
 		"all": ["I was going there...", "Beautiful. It's taken.", "First come, first sat, huh?", "I had my eye on that from the corner!",
@@ -1666,6 +1727,7 @@ const LINES: Dictionary = {
 		17: ["That's my bench. I'm the one who poured the foundation under it.", "Move over. There's half a foreman's width left."],
 		19: ["I was going to sit there. Beautifully."],
 		20: ["That's my place. Ask anybody. They're afraid, but they'll tell you."],
+		21: ["I had this seat reserved. Since about ninety-six."],
 	},
 	"emote_plac_lawka": {
 		"all": ["Sitting there swinging his legs. On the clock.", "That wardrobe won't carry itself!", "Do they pay you to sit?",
@@ -1689,6 +1751,7 @@ const LINES: Dictionary = {
 		17: ["Sitting. In broad daylight. I know a guy like that. I pay him."],
 		19: ["Cross your legs. Look bored. There, now you're somebody."],
 		20: ["Now he's sitting. Third time this week. Has he got no work?"],
+		21: ["Sitting and doing nothing. The Greeks had a word for it: school. I'm not joking."],
 	},
 	"emote_other": {
 		"all": ["What's he doing?", "You see all kinds these days.", "I'm pretending I don't see that.", "Are you feeling okay?",
@@ -1721,6 +1784,7 @@ const LINES: Dictionary = {
 		4: ["Is that a code? Am I supposed to answer?"],
 		19: ["What's that supposed to be? Do it again, but sell it.", "Lovely. My turn. ...No, I don't warm up for free."],
 		20: ["What is that supposed to be? Is it a signal? To whom?!", "Do it again. I have to draw it."],
+		21: ["Is that performance art? Where's the description?", "Semiotically, that was very rich. I didn't understand a thing."],
 	},
 	# --- rozmowa ---
 	"talk_angry": {
@@ -1759,6 +1823,7 @@ const LINES: Dictionary = {
 		3: ["I'm offended. And hungry. Don't come near me."],
 		19: ["Silky's not speaking to you. Silky's POSING at you.", "First the dry cleaning bill. Then conversation.", "Talk to the cane."],
 		20: ["I don't talk to suspects. I talk about them.", "Everything you say, I'll repeat. To everybody."],
+		21: ["I don't debate with people who can't spell \"sorry\".", "Office hours are over. For you, until Christmas."],
 	},
 	"talk_enough": {
 		"all": ["Okay, I've got to run.", "Nice talking, but duty calls.", "Well, take care!",
@@ -1809,6 +1874,7 @@ const LINES: Dictionary = {
 				"Time's up. Seven minutes. That's a whole yard of curb."],
 		19: ["That's all, baby. Leave them wanting more.", "Enough. My voice gets too nice after five minutes, and people follow me."],
 		20: ["That's all, I have a shift. At the window.", "Enough talking. While we stand here, things are happening that I can't see."],
+		21: ["I must run. That is: I must walk slowly in that direction.", "To be continued. I've got a soup on, and it has no supervision."],
 	},
 	"bye": {
 		"all": ["Oh well. Bye, then.", "Hello? Okay, I'm going.", "Have a nice day."],
@@ -1836,6 +1902,7 @@ const LINES: Dictionary = {
 				"Bye! And if you see a kid sleeping in a wheelbarrow, WAKE HIM UP!", "Everybody's in a hurry. And then they ask why it's crooked."],
 		19: ["No goodbye? I'll wave for both of us.", "Go on, go. Everybody looks back in the end."],
 		20: ["He left without a goodbye. Time: unfortunately noted.", "Go, go. I'll see you. You won't see me."],
+		21: ["He left in the middle of a paragraph. Typical.", "Until next time! Please prepare the reading!"],
 	},
 	"compliment": {
 		"all": ["Oh! Thank you, that's nice to hear.", "Well, look at that, a person with manners!", "You're making me blush.",
@@ -1897,6 +1964,7 @@ const LINES: Dictionary = {
 		19: ["I know. But say it slower.", "Thank you, baby. The hat thanks you separately.",
 				"You've got taste! You hide it well, but you've got it!", "Stop it. I mean, go on."],
 		20: ["What do you want? Nobody says that for free.", "Well, well. I'll write that down too. In the other notebook. The thin one."],
+		21: ["Oh! Thank you. I'd ask for a source, but I'll take it on faith.", "How kind! You've just raised your average."],
 	},
 	"insult": {
 		"all": ["Takes one to know one...", "Say that again!", "Do you own a mirror?", "That's big talk from a mover.",
@@ -1956,6 +2024,7 @@ const LINES: Dictionary = {
 		19: ["Said the man in those shoes.", "Baby, I've been insulted in eight languages and in rhyme.",
 				"Jealousy. I hear it every day. It's never worn so badly.", "Excuse me?! Say that to the feather!"],
 		20: ["Louder! And slower! And spell your name!", "I've been called worse. By better people. In writing."],
+		21: ["\"Old fart\". Hm. An adjective and a noun. Nobody taught you about metaphor?", "I've had worse in reviews. Signed by friends."],
 	},
 	"insult_cry": {
 		"all": ["That wasn't nice...", "Why are people like that...", "Fine. I'll go cry at home.",
@@ -1986,6 +2055,7 @@ const LINES: Dictionary = {
 		5: ["I just did my makeup... now it's going to run..."],
 		19: ["You can say that about me... but not about the suit...", "Mama SEWED this...", "I'm fine. It's rhinestone dust. In both eyes."],
 		20: ["And I only... I only want everybody to be safe...", "Nobody's ever... said it to my face. They always whisper..."],
+		21: ["Forty years... and that's all that's left in their heads...", "My wife would've known what to say to that... I only know footnotes..."],
 	},
 	"sorry_ok": {
 		"all": ["All right. Happens to everybody.", "Truce. But be careful next time.", "Accepted. No hard feelings.",
@@ -2028,6 +2098,7 @@ const LINES: Dictionary = {
 				"Forget it. I've had a whole scaffold land on me. And it didn't say a word."],
 		19: ["Forgiven. You apologize beautifully, all in the eyebrows.", "All right, baby. Kiss the cane. I'm kidding. Unless you want to."],
 		20: ["All right. I'll cross it out. But it'll still be legible.", "Forgiven. Help an old lady with her groceries. No, don't touch the net."],
+		21: ["Apology accepted. With distinction.", "Splendid. To err is human. To apologize is nearly a doctorate."],
 	},
 	"sorry_no": {
 		"all": ["Shove your apology up your ass!", "Too late!", "I don't believe you one bit."],
@@ -2055,6 +2126,7 @@ const LINES: Dictionary = {
 				"No! Appeals on Tuesdays, eight to eight-fifteen!", "My BACK doesn't accept apologies!"],
 		19: ["Sorry doesn't get asphalt out of leopard.", "Write it on a card. With glitter. Then we'll see."],
 		20: ["Apologies in writing. Two copies. One goes on the noticeboard.", "Sorry? They're all sorry once I've got the photographs."],
+		21: ["\"Sorry\" isn't an argument. Please develop it. Three pages.", "Too late. The grades are already in the system."],
 	},
 	"sorry_what": {
 		"all": ["What for?", "You didn't do anything. ...Yet.", "Wait, what did you do?!"],
@@ -2081,6 +2153,7 @@ const LINES: Dictionary = {
 				"What for? Did the kid put you up to this?", "Save it. You'll need it when you see my invoice."],
 		19: ["For what, baby? For the outfit? Apology accepted.", "Nothing happened. But I'll remember it, in case something does."],
 		20: ["For what? What did you do? WHAT DID I MISS?!", "Sorry, he says! Somebody's got something on his conscience. Sit down, tell me."],
+		21: ["For what? Did something happen? I was in the seventeenth century just now.", "I don't know what you did, but I like your attitude."],
 	},
 	"coins_ok": {
 		"all": ["Here's ${zl}, and don't tell anybody.", "Here, ${zl}. Get something to eat.",
@@ -2117,6 +2190,8 @@ const LINES: Dictionary = {
 				"Take ${zl}. I'd only spend it on feathers."],
 		20: ["Here's ${zl}. And now you tell me everything you know about the red car.",
 				"${zl} from under the beret. Don't tell anybody there's more there."],
+		21: ["${zl}. A scholarship. Please don't spend it on books, they've gotten terribly expensive.",
+				"Here's ${zl}. I was once poor as well. I was an assistant professor."],
 	},
 	"coins_scared": {
 		"all": ["Here's ${zl}, take it, don't hit me!", "That's all I've got! ${zl}!"],
@@ -2163,6 +2238,7 @@ const LINES: Dictionary = {
 		19: ["Everything I have, I'm wearing.", "Ask the ladies. They've got the money. I get an allowance.",
 				"These pockets are sewn shut. For the silhouette."],
 		20: ["Money? And what happened to yesterday's? I saw you yesterday.", "I'm a pensioner! I live on tea and information!"],
+		21: ["I'm an emeritus in the humanities. I was about to ask YOU.", "The deadline for applications was in March."],
 	},
 	"coins_again": {
 		"all": ["You already got some!", "Don't push it.", "This isn't a subscription."],
@@ -2189,6 +2265,7 @@ const LINES: Dictionary = {
 				"The next installment's after the acceptance report!"],
 		19: ["Again? Baby, I'm a legend, not a fountain.", "Twice in one day, and that's MY trick."],
 		20: ["Second time today. I have it on paper. Want to see?", "Again?! And to her on the corner you said it was for a bus!"],
+		21: ["The same applicant twice in one competition? The committee objects.", "I already funded this project. Where's the report?"],
 	},
 	"scare_no": {
 		"all": ["Well? Hilarious.", "How old are you?", "Jesus! You'll give me a heart attack!", "Get help.",
@@ -2222,6 +2299,8 @@ const LINES: Dictionary = {
 		4: ["Horror? I've played worse at night, with headphones."],
 		19: ["Boo? Sugar, I've seen the club with the lights ON.", "Not even the feather moved."],
 		20: ["I saw you behind that tree three minutes ago.", "Nobody sneaks up on me. I sneak up on people."],
+		21: ["Seventy-four years, and I defended the same thesis twice. Nothing scares me.",
+				"You should see the faculty council. THAT is frightening."],
 	},
 	"scare_laugh": {
 		"all": ["Haha, you nut! You almost got me!", "Hahaha, okay, I jumped!", "Oh, Lord, haha! My heart!",
@@ -2242,6 +2321,7 @@ const LINES: Dictionary = {
 				"Hahaha! Do that to the kid! Please! I'll pay you!"],
 		19: ["Ha! I nearly jumped out of the leopard!", "Oh, you got me! Give me your number, we've got a haunted night in October!"],
 		20: ["Oh! You got me! That hasn't happened since sixty-eight!", "Ha! Good. You'd be useful. Do you have a free window?"],
+		21: ["Ha! Good heavens! Pulse a hundred and forty! I feel sixty again!", "Oh! Ha ha! Catharsis! Textbook catharsis!"],
 	},
 	"swat": {
 		2: ["That's for scaring me!", "The cane! Works every time!"],
@@ -2257,6 +2337,7 @@ const LINES: Dictionary = {
 				"WHO'S THERE?! ...Oh. You deserved it anyway."],
 		19: ["Nobody sneaks up on velvet!", "Priscilla's got reflexes! I just hold her!"],
 		20: ["And take this from the cabbage!", "I've got two pounds of potatoes in here, and I'm not afraid to use them!"],
+		21: ["Shoo! You're interrupting a train of thought! It has eleven cars!", "Take that! And that's only the abstract!"],
 	},
 	"busy_meet": {
 		"all": ["We're talking, can't you see?", "One second, I'm losing my train of thought.", "Hello, private conversation!",
@@ -2283,6 +2364,7 @@ const LINES: Dictionary = {
 		5: ["Shh! Gossip in progress!"],
 		19: ["One moment, baby. Two beautiful people are talking. One and a half.", "Not now. I'm giving advice. It's about shoes."],
 		20: ["Shh! This one's just about to say who with!", "Not now, I'm conducting an interview."],
+		21: ["One moment, we've just reached the interesting part. It starts in the Bronze Age.", "Please wait. There's a line for my opinion."],
 	},
 	"thief": {
 		"all": ["Me? I'm just... looking.", "No time, I'm in a hurry. A big one.",
@@ -2320,6 +2402,7 @@ const LINES: Dictionary = {
 		5: ["Oh, shit! Get me a chair, I want to see!"],
 		19: ["Gentlemen! Not the face! The face is half the salary!", "Somebody hold my hat! No, not you. Not you either."],
 		20: ["People! Come and see! No, don't come, you'll block my view!", "Hit him from the left! I mean: stop that immediately!"],
+		21: ["Fists are the last refuge of an empty head! Left, LEFT, watch your left!", "Gentlemen! Words! Use words! Longer ones!"],
 	},
 	# --- mruczy do siebie albo gada przez telefon, mijając ekipę ---
 	"mutter": {
@@ -2422,6 +2505,9 @@ const LINES: Dictionary = {
 				"Zebra. He bought ZEBRA.", "Mirror, mirror... oh, it's a shop window. Hello, baby.", "Buy milk. Honey. And hat glue."],
 		20: ["Blue car, Tuesday. Blue car, Wednesday. Coincidence? No.", "New curtains at number nine. And where's the money from?",
 				"Milk, bread, cabbage, follow the one in the hat...", "Something's going on here. It's too quiet."],
+		21: ["\"However\" with a comma, or without... With. No. With.", "Glasses, keys, wallet... and where was I going...",
+				"That sign has two spelling mistakes. Three. Three!",
+				"Chapter nine... If I started with the ending... No, they'd understand it then..."],
 	},
 }
 
@@ -2864,6 +2950,28 @@ const TOPICS: Array = [
 				"Buy milk on the way, you're almost out."],
 		["Is it a safe neighborhood?", "Since I've lived here, it is.", "The burglars have their own saying: not on the mohair's street."],
 	],
+	# profesor
+	[
+		["Good morning, Professor. How are you?", "In which sense? Physically, mentally, or in terms of the pension?",
+				"Poorly, splendidly, and let's not talk about it."],
+		["What did you teach?", "Officially, history. In practice, how to sit still.", "I had some successes with the second one."],
+		["You've got a great sweater.", "My wife knitted it. In seventy-eight.",
+				"Sweaters like that aren't made anymore. Neither are wives like that."],
+		["Could you recommend a book?", "One? ONE?! Sit down.", "Start with Herodotus. Come back in May."],
+		["What time is it?", "Four-eighteen. But my watch runs slow. And it's an heirloom, so it's also right.",
+				"The Sumerians gave us the hour. Nobody's said thank you to them yet."],
+		["What do you think of young people today?", "Socrates complained that young people are lazy and rude.",
+				"And he was right. And they were my age."],
+		["Do you miss the university?", "I miss the blackboard. I don't miss the meetings.",
+				"On Sundays I lecture to the pigeons. They take it better than the third year did."],
+		["I didn't finish college.", "Neither did Newton's apple, and it contributed more than the dean.",
+				"You carry sofas up to the fourth floor. That's applied physics. I only ever read about it."],
+		["Do you know any dirty words?", "In nine languages. Five of them dead, so nobody's offended.",
+				"\"Futuere\". First century, a wall in Pompeii. Educational, isn't it?"],
+		["What are you working on now?", "On chapter nine.", "I've been on chapter nine since before you learned to walk. It's going well."],
+		["Where are you walking to?", "To the library. It closed in two thousand and eight.",
+				"I walk there anyway. Somebody has to remind the building."],
+	],
 ]
 
 const MEETS: Array = [
@@ -3137,4 +3245,25 @@ const MEETS: Array = [
 	{"a": 20, "b": 19, "lines": [[0, "And what do you do for a living, mister leopard?"], [1, "Talent management, sugar."], [0, "I've got a talent. I know who you are."], [1, "...Would you like a job at the door?"]]},
 	{"a": 20, "b": -1, "lines": [[0, "Stop. What's in the bag?"], [1, "I haven't got a bag."], [0, "And where did you leave it?!"]]},
 	{"a": 20, "b": -1, "lines": [[0, "You're not from here."], [1, "I've lived here for ten years."], [0, "Exactly. I'm still checking."]]},
+	{"a": 21, "b": 21, "lines": [[0, "Colleague."], [1, "Colleague. I've read your article."], [0, "And?"], [1, "I've read it."]]},
+	{"a": 21, "b": 4, "lines": [[0, "You! Third row, by the window!"], [1, "P-professor? I graduated six years ago!"], [0, "And the essay?"], [1, "...I'll have it on Monday."]]},
+	{"a": 21, "b": 0, "lines": [[0, "Young man, what does it say on your cap?"], [1, "Nothing, it's just a vibe."], [0, "An unwritten cap. Derrida would weep with joy."]]},
+	{"a": 21, "b": 1, "lines": [[0, "What are you training for, if I may ask?"], [1, "For life, grandpa."], [0, "Marcus Aurelius, book two. Bravo!"], [1, "...Which gym's he at?"]]},
+	{"a": 21, "b": 13, "lines": [[0, "Checkmate in four, and you've been walking around with it for a week!"], [1, "I'm not walking, I'm thinking."], [0, "And?"], [1, "And I'm thinking that I should have sat with somebody else."]]},
+	{"a": 21, "b": 2, "lines": [[0, "Good morning, madam. You look like the spring of sixty-nine."], [1, "Oh, Professor! And what was that spring like?"], [0, "Rainy. But I got a stipend."]]},
+	{"a": 21, "b": 20, "lines": [[1, "Your light was on until three, Professor!"], [0, "I was writing."], [1, "I know. Page two hundred and six. There's a typo."], [0, "...You can see that from there?!"]]},
+	{"a": 21, "b": 9, "lines": [[0, "Councilman, \"in the year two thousand and five\" is a pleonasm!"], [1, "It's a program, Professor, not a sentence!"], [0, "It's neither one."]]},
+	{"a": 21, "b": 10, "lines": [[1, "Professor! Want to come and give a training course? I pay in exposure!"], [0, "I worked at a university. I know that currency."]]},
+	{"a": 21, "b": 11, "lines": [[1, "Omg, what a grandpa core look! Can I film you?"], [0, "Is it for a lecture?"], [1, "It's fifteen seconds long!"], [0, "In fifteen seconds I don't even finish breathing in."]]},
+	{"a": 21, "b": 12, "lines": [[0, "\"Omertà\". Do you know where that word comes from?"], [1, "I don't talk about it."], [0, "Exactly! That's the etymology!"]]},
+	{"a": 21, "b": 14, "lines": [[1, "Pssst. Professor. Something for concentration?"], [0, "Herodotus?"], [1, "...Is that new? What's it do?"], [0, "It knocks you out after ten pages."]]},
+	{"a": 21, "b": 15, "lines": [[1, "Boss! Professor! Hic! You gave me a C in eighty-six!"], [0, "Mr. Richard? You were the best in the whole year!"], [1, "Then why a C?!"], [0, "You ate the exam sheet."]]},
+	{"a": 21, "b": 16, "lines": [[0, "Do you know that the Romans built roads that have lasted two thousand years?"], [1, "And what then? No work?"], [0, "...Hm. I never looked at it that way."]]},
+	{"a": 21, "b": 17, "lines": [[0, "Excuse me, \"men at work\" implies that somebody is working."], [1, "Young one! The gentleman wants a shovel!"]]},
+	{"a": 21, "b": 19, "lines": [[0, "Panthera pardus!"], [1, "Who you callin' what, pops?"], [0, "Your suit. It's a leopard. The spots are rosettes."], [1, "...The man knows quality."]]},
+	{"a": 21, "b": 5, "lines": [[0, "Madam, you have a voice for the amphitheater!"], [1, "Is that an insult, or you got tickets?!"], [0, "Epidaurus. Fourteen thousand seats, no microphone."], [1, "Honey, I'd fill that up on a Tuesday."]]},
+	{"a": 21, "b": 8, "lines": [[1, "Excuse me! Is this building historic?"], [0, "It's from nineteen seventy-four."], [1, "Incredible! One picture!"], [0, "I'm from fifty-two."], [1, "Two pictures!"]]},
+	{"a": 21, "b": 7, "lines": [[1, "Professor! Where to this time?"], [0, "To antiquity!"], [1, "There's traffic there. Forty bucks."]]},
+	{"a": 21, "b": -1, "lines": [[0, "Did you know this street was once a river?"], [1, "I'm just going for bread."], [0, "Bread! Excellent! Mesopotamia, ten thousand years ago..."], [1, "...I'll get rolls instead."]]},
+	{"a": 21, "b": -1, "lines": [[0, "Were you one of my students?"], [1, "No."], [0, "It shows."]]},
 ]

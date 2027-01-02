@@ -89,6 +89,7 @@ const DISTRICT_TASTE: Dictionary = {
 	"kamerdyner": [0.0, 0.0, 0.0],
 	"pimp": [0.0, 0.0, 0.45],
 	"moherowa": [0.0, 1.6, 0.7],
+	"profesor": [0.0, 1.2, 1.2],
 }
 var _graph_ready: bool = false
 var _rng := RandomNumberGenerator.new()

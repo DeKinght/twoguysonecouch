@@ -74,6 +74,7 @@ func _talk(rng: RandomNumberGenerator) -> void:
 
 func _reviews(rng: RandomNumberGenerator) -> void:
 	var left: Dictionary = {}
+	var tonya: Dictionary = {}
 	var n: int = 0
 	for voice in ClientLines.VOICES:
 		if not ReviewWriter.OPEN.has(voice):      # drogowcy nie bywają klientami, więc nie piszą opinii
@@ -87,8 +88,8 @@ func _reviews(rng: RandomNumberGenerator) -> void:
 					var text: String = " ".join([ReviewWriter._pick(rng, ReviewWriter.OPEN[voice][stars]), ReviewWriter._fill(line, vars), ReviewWriter._fill(ReviewWriter._pick(rng, ReviewWriter.CLOSE[voice][stars]), vars)])
 					n += 1
 					if _english(text):
-						left[text] = 1
-	_list("opinie po angielsku", left, n)
+						(tonya if voice == ClientLines.TONYA else left)[text] = 1
+	_list("opinie po angielsku (Tonya celowo wtrąca: %d)" % tonya.size(), left, n)
 	print("  przykład: ", Lang.t("My furniture flew 33 feet. No parachute and no respect."))
 
 

@@ -216,6 +216,19 @@ ZONES = {
         (KEEP, (214, 200, 178), .04, .16), (KEEP, (185, 170, 148), .04, .16), (KEEP, (236, 222, 205), .55, .80), (KEEP, (205, 192, 175), .55, .74),
         (KEEP, (70, 42, 32), .24, .68), (KEEP, (50, 30, 22), .24, .68), (KEEP, (210, 172, 105), .45, .60), (KEEP, (176, 62, 88), .66, .74), (KEEP, (66, 36, 26), .60, .74),
         (KEEP, (240, 232, 225), .74, .84), (KEEP, (60, 60, 62), .74, .81), (KEEP, (20, 18, 18), .74, .84)],
+    # Profesor: góra to sweter, dodatek 1 - krawat, dodatek 2 - koszula (kołnierzyk, gors i mankiety), "nakrycie" (HAT) - oprawki okularów.
+    # Brwi idą za włosami. Zegarek z paskiem zostaje.
+    "profesor": [
+        (SKIN, (225, 169, 146), .08, 1), (SKIN, (226, 161, 140), .30, 1), (SKIN, (222, 175, 154), .30, 1), (SKIN, (200, 130, 112), .30, 1), (SKIN, (165, 105, 90), .66, .76),
+        (HAIR, (138, 136, 133), .66, 1), (HAIR, (160, 156, 152), .66, 1), (HAIR, (115, 112, 110), .66, 1), (HAIR, (168, 148, 138), .84, 1),
+        (TOP, (23, 43, 68), .28, .70), (TOP, (14, 30, 52), .28, .70), (TOP, (36, 58, 86), .28, .70),
+        (BOTTOM, (157, 142, 119), .03, .40), (BOTTOM, (130, 116, 96), .03, .40), (BOTTOM, (175, 160, 138), .03, .40),
+        (HAT, (75, 38, 19), .74, .88), (HAT, (56, 26, 12), .74, .88), (HAT, (100, 54, 30), .74, .88),
+        (SHOES, (77, 41, 22), 0, .10), (SHOES, (49, 32, 20), 0, .10), (SHOES, (98, 58, 34), 0, .10),
+        (EXTRA1, (89, 33, 46), .42, .68), (EXTRA1, (70, 24, 36), .42, .68), (EXTRA1, (112, 48, 62), .42, .68),
+        (EXTRA2, (174, 192, 210), .28, .70), (EXTRA2, (150, 168, 188), .28, .70), (EXTRA2, (200, 212, 224), .28, .70),
+        (KEEP, (73, 42, 26), .30, .42), (KEEP, (224, 180, 84), .30, .42), (KEEP, (232, 224, 206), .30, .42), (KEEP, (50, 28, 18), .30, .42),
+        (KEEP, (236, 228, 222), .76, .86), (KEEP, (22, 11, 4), .76, .86), (KEEP, (110, 90, 76), .78, .86)],
 }
 
 # Twarz: źrenice, oprawki okularów i brwi pod czapką mają kolor włosów albo czapki, ale zostają bez zmian.
@@ -281,6 +294,9 @@ def zones(name):
     for lo, hi, side, front in FACE.get(name, []):
         eyes = (height > lo) & (height < hi) & (np.abs(pos[..., 0]) < side) & (pos[..., 2] > front)
         zone[eyes & np.isin(zone, (HAIR, HAT, TOP, EXTRA2) if name == "influ" else (HAIR, HAT))] = KEEP
+    if name == "profesor":      # brązowe tęczówki (oprawki są bliżej przodu, więc się nie łapią)
+        for x in (-.078, .078):
+            zone[(np.hypot(pos[..., 0] - x, pos[..., 1] - 1.392) < .047) & (np.abs(pos[..., 2] - .10) < .09) & np.isin(zone, (HAIR, HAT, SHOES))] = KEEP
     if name == "diler":
         hooded(zone, used, face, height, pos)
     if name == "zul":

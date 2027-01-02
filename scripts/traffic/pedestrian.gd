@@ -51,6 +51,8 @@ extends AnimatableBody3D
 ## (cane "gold"). Kroczy dumnie; jest klientem klubu nocnego, a na ulicy trafia się rzadko i tylko w dzielnicy handlowej.
 ## Moherowa: 1,59 m, wielki beret, płaszcz z kożuszkiem i siatka z zakupami (bag "net" - klasa ShoppingNet). Wścibska sąsiadka: drobi szybko
 ## po przedmieściach, wszystko widzi i straszy policją. W zleceniach zamienia się z babcią (GRANNIES).
+## Profesor: 1,70 m, siwe włosy wokół łysiny, okulary w brązowych oprawkach, sweter, krawat i zegarek. Emerytowany wykładowca: spaceruje
+## bez pośpiechu po przedmieściach i śródmieściu, chętnie siada na ławkach i o wszystkim ma wykład.
 ## alt_walk: drugi styl chodu
 ## [klip, walk_speed], losowany per pieszy z szansą alt_share. client_share - jak często to klient
 ## zlecenia (ClientPersona). getup - własne klipy wstawania zamiast GETUP: {rodzaj: [jak w GETUP]}.
@@ -141,6 +143,10 @@ const VARIANTS: Array = [
 		"walk_speed": 0.32, "run_speed": 1.26, "arm_out": 8.0, "leg_out": 2.0, "height": 1.59, "mass": 0.95, "lie_lift": 0.05,
 		"share": 0.06, "client_share": 0.0, "pace": 0.6, "hunch": 5.0, "body_r": 1.05, "bag": "net", "bench": 1.5,
 		"rag_girth": {"torso": 1.5, "pelvis": 1.5, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.3, "lower_leg": 1.2}},
+	{"name": "profesor", "scene": "res://assets/characters/profesor/profesor.glb", "walk": "Walking",
+		"walk_speed": 0.59, "run_speed": 2.05, "arm_out": 8.0, "leg_out": 2.0, "height": 1.7, "mass": 1.05, "lie_lift": 0.05,
+		"share": 0.05, "client_share": 0.25, "pace": 0.75, "hunch": 4.0, "body_r": 1.05, "bench": 1.6,
+		"rag_girth": {"torso": 1.5, "pelvis": 1.4, "head": 1.45, "upper_arm": 1.3, "lower_arm": 1.2, "upper_leg": 1.25, "lower_leg": 1.2}},
 ]
 ## Dwie babcie: ta z laską i moherowa sąsiadka z siatką. Na ulicy to osobne postacie (moherowa nie zabiera tamtej miejsca: stąd "share" 0.068),
 ## a gdzie zlecenie, dom albo telefon potrzebuje babci, losuje się jedna z nich (granny).
@@ -1076,7 +1082,7 @@ static func two_bone(sk: Skeleton3D, ia: int, ib: int, ic: int, target: Vector3,
 const FIGURE: Array = [[0.135, 0.205, 0.41], [0.21, 0.175, 0.34], [0.21, 0.181, 0.41], [0.20, 0.205, 0.40], [0.13, 0.19, 0.43], [0.255, 0.167, 0.48],
 		[0.25, 0.189, 0.345], [0.16, 0.182, 0.485], [0.205, 0.172, 0.40], [0.225, 0.218, 0.445], [0.225, 0.222, 0.44], [0.21, 0.185, 0.45], [0.19, 0.205, 0.44],
 		[0.16, 0.25, 0.488], [0.165, 0.225, 0.41], [0.193, 0.203, 0.54], [0.145, 0.2, 0.485], [0.24, 0.205, 0.5], [0.16, 0.211, 0.411],
-		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48]]
+		[0.175, 0.205, 0.47], [0.215, 0.19, 0.48], [0.227, 0.197, 0.462]]
 
 
 ## Czubek głowy nad stopami [m] (dymek klienta).

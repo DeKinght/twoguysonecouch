@@ -20,7 +20,7 @@ extends RefCounted
 ## szef - Brooklyn i mama, taryfiarz - kursy, turysta - wycieczka i fabryka magnesów, ważniak - ronda, komisje i jedenaście głosów.
 ## Opowiada tylko w niezłym humorze.
 
-## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp, moherowa.
+## Wygląd klienta (Pedestrian.VARIANTS): ziomek, kark, babcia, grubas, nerd, Tonya, szef, taryfiarz, turysta, ważniak, Janusz, influ, mafiozo, dziadek, diler, żul, robotnik, brygadzista, kamerdyner, pimp, moherowa, profesor.
 const BABCIA: int = 2
 const GRUBAS: int = 3
 const NERD: int = 4
@@ -40,10 +40,11 @@ const BRYGADZISTA: int = 17  ## jego szef: gruby, z wąsem, wiecznie krzyczy - k
 const KAMERDYNER: int = 18   ## tylko w nawiedzonym dworze (JobHouse.mission_client); jego numery robi ButlerAct
 const PIMP: int = 19         ## w zleceniach tylko w klubie nocnym (JobHouse.mission_client), na ulicy rzadko i tylko w handlowej
 const MOHEROWA: int = 20     ## w zleceniach zamiast babci, pół na pół (Pedestrian.GRANNIES); na ulicy osobna postać
-const VOICES: int = 21
+const PROFESOR: int = 21     ## emerytowany wykładowca: każdy klient bez ściśle określonej postaci może być nim
+const VOICES: int = 22
 ## Klucze STORIES wg wyglądu.
 const STORY_KEYS: Array[String] = ["ziomek", "kark", "babcia", "grubas", "nerd", "tonya", "szef", "taryfiarz", "turysta", "wazniak",
-		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa"]
+		"janusz", "influ", "mafiozo", "dziadek", "diler", "zul", "robotnik", "brygadzista", "kamerdyner", "pimp", "moherowa", "profesor"]
 
 
 ## Kobieta - wspólne kwestie i opinie w formie żeńskiej.
@@ -368,6 +369,11 @@ const VOCATIVE: Dictionary = {
 		"nice": ["young man", "dear boy"],
 		"mid": ["young man", "mister"],
 		"angry": ["you hooligan", "you suspect"],
+	},
+	21: {
+		"nice": ["dear colleague", "my good man"],
+		"mid": ["young man", "my friend from the back row"],
+		"angry": ["you repeater", "you walking typo"],
 	},
 }
 
@@ -2954,6 +2960,135 @@ const BY_VOICE: Dictionary = {
 		"emote_dance_ok": ["Go on, go on! I've drawn the curtain back, let them be jealous!"],
 		"emote_wave_ok": ["He's waving! At me! In front of everybody!"],
 	},
+	21: {  # profesor - wykład o wszystkim, przypisy, oceny i żona, która robiła na drutach
+		"greet": {
+			"nice": ["Ah, the gentlemen from the moving company! Come in, come in. Attendance is mandatory.",
+					"Good morning. I've prepared a short introduction. It's forty minutes.",
+					"Splendid, you're here! The books are in alphabetical order. So are the boxes. So is the soup.",
+					"Do sit down. No, wait, don't. That's the one you're carrying first."],
+			"mid": ["The movers, I presume. Has either of you read the instructions? Anyone?",
+					"Good morning. There will be questions at the end. I'll be the one asking them.",
+					"You have two hours. Please keep your eyes on your own furniture.",
+					"Come in. And please, one of you at a time through the door. This is physics, not an opinion."],
+			"angry": ["The academic quarter hour is fifteen minutes! Fifteen, not fifty!",
+					"I've taught for forty years, and only the janitor was ever this late. And he was dead!",
+					"You're late. I've put down an absence, and I write in ink."],
+		},
+		"idle": {
+			"nice": ["Did you know the sofa was invented by a man who hated visitors? No source for that. I just feel it.",
+					"You lift with the legs. Excellent. The Romans also lifted with the legs. Other people's.",
+					"I've got four thousand books here. I've read all of them. Two of them I even understood.",
+					"Careful with that box. It's my life's work. Mostly footnotes.",
+					"My late wife used to say I could make a lecture out of a teaspoon. I could. It has three parts.",
+					"Lovely technique. If this were an exam, I'd already be signing your grade book.",
+					"Retirement's a strange thing. I still wake up at six, and there's nobody to fail.",
+					"Archimedes said: give me a place to stand. I say: give the sofa a place to turn."],
+			"mid": ["It isn't \"a couch\". It's \"a couch, comma, antique\".", "Left, young man. Your other left. We covered this.",
+					"Where are my glasses? ...Ah. Thank you. Carry on.",
+					"I'd help you, but I've got a doctor's note. I'm also a doctor. Not that kind.",
+					"Please don't whistle. This is a reading room. It's also a hallway, but mostly a reading room.",
+					"That shelf's empty for a reason. I lent a book to a student in eighty-four. I'm waiting.",
+					"Statistically, one of you is holding the heavier end. Discuss.",
+					"Chalk in my pocket, and I haven't seen a blackboard in six years. It's for emergencies.",
+					"In my day a move took three weeks and a horse. The horse was better organized."],
+			"angry": ["I'm not angry. I'm disappointed. And also angry.",
+					"I've seen better coordination in the faculty council, and there two of them were asleep.",
+					"Is there a plan, or are we improvising like the Dadaists?"],
+		},
+		"happy_idle": ["An A. With a star. I haven't given one since nineteen ninety-two, and that was to myself.",
+				"Magnificent! I'd like to cite you in a footnote. With your permission.", "If I'd had students like you, I'd still have hair.",
+				"This isn't a move anymore. This is a thesis, and you're defending it beautifully.",
+				"I could watch this for hours. I could also talk over it for hours."],
+		"angry_idle": ["F! See you in September! Both of you!", "This is a catastrophe! From the Greek! And even the Greeks would be ashamed!",
+				"For fuck's sake! ...I beg your pardon. For the sake of fornication, gentlemen!",
+				"I've expelled people for less! For MUCH less! One of them only sneezed!",
+				"I'm writing to the dean! I don't know whose dean, but I'm WRITING!",
+				"Forty years I believed in young people! Forty years, and today it's gone!"],
+		"late": {
+			"nice": ["A little over time. So were all my lectures. We understand each other.",
+					"No hurry, gentlemen. I'm only on the introduction anyway."],
+			"mid": ["The bell has rung, gentlemen. Please finish the sentence you're carrying.",
+					"Time's up. I'll accept late work, but the grade goes down."],
+			"angry": ["Pens down! Sofas down! Time's UP!", "Entire empires have fallen faster than this! I've got the dates!"],
+		},
+		"shoved": {
+			"nice": ["Steady, young man. At my age a hip is a historical monument.",
+					"Oh! Newton's third law. Lovely. Please don't demonstrate it again."],
+			"mid": ["Is that how we discuss things now? With the shoulder?", "Please don't push me. Push the argument forward.",
+					"I said \"make room\", and not \"make room out of me\"."],
+			"angry": ["Assaulting a professor! In Bologna they'd have burned the city down for that!",
+					"Touch me again and I'll use the dictionary! Hardcover! Volume two, K to P!",
+					"Barbarian! And I mean that in the strict historical sense!"],
+		},
+		"damage_small": {
+			"nice": ["A scratch. We'll call it a marginal note.", "Never mind. It'll be a nice footnote in the history of this cabinet."],
+			"mid": ["What was that? A rhetorical question. I know what that was.", "Minus half a grade. I'm noting it down in pencil, for now.",
+					"Gravity, gentlemen! Nine point eight one! It's been the same since Tuesday!"],
+			"angry": ["That's the second error in the same sentence!", "Do you two even HAVE a thesis, or are you just breaking things at random?!"],
+		},
+		"damage_big": {
+			"mid": ["And there goes the {item}. A minute of silence. I said a minute, young man.",
+					"The {item}... It survived two wars and a postdoc. It didn't survive you.",
+					"Interesting. So that's what the {item} looks like inside. I could have lived without knowing."],
+			"angry": ["The {item}! The library of Alexandria went down with more dignity!",
+					"The {item}! Out! Out of my lecture! ...No, come back, you've still got my sofa!", "The {item}! Fuck! Pardon my Latin! FUCK!"],
+		},
+		"knocked": ["My glasses! Nobody move! My glasses! ...They're on my nose. Carry on.",
+				"So fell Rome. Also because of furniture, if you ask me.", "I see stars. Cassiopeia, the Big Dipper... That one I don't know.",
+				"Kindly help me up. I'm a full professor, I can't just lie around like an assistant.",
+				"From down here the ceiling needs painting. An observation, not a complaint."],
+		"rivals": ["Competition! Adam Smith would be delighted. I'm not Adam Smith. Get them!",
+				"Who are those people? They're not on the attendance list!"],
+		"rivals_took": ["Plagiarism! They're carrying off the {item}! That's PLAGIARISM!",
+				"After them! They've got the {item}, and they didn't even cite the source!"],
+		"rivals_escaped": ["They got away with the {item}. History is written by people with a faster van."],
+		"rivals_beaten": ["Brilliant rebuttal, gentlemen! Short, clear, and right in the jaw!",
+				"I don't approve of violence. Who's the one who landed that left hook? An A for him."],
+		"stolen": ["Stop! Thief! From the Latin \"fur\"! He's got the {item}!",
+				"He's taken the {item}! Chase him, I'll describe him! Tall, hurried, poorly read!",
+				"The {item} is being borrowed without a library card!"],
+		"caught": ["And what do we have here? A crib sheet? No. My money.",
+				"Hands on the desk, please. I've caught three thousand cheaters. You're not even in the top hundred.",
+				"I've got eyes in the back of my head, young man. It's the only thing still growing there."],
+		"saw_loot": ["Excuse me, has the {item} been signed out? I don't see it in the register.",
+				"That's the {item}. In my house. In your hands. Two of those three things are correct."],
+		"placed": {
+			"nice": ["Perfect. The golden ratio. I'm a little moved.", "There. Exactly as in the drawing. I did do a drawing. It's in the appendix.",
+					"Splendid. Now I know where to sit, and where to fall asleep over a book."],
+			"mid": ["Two inches to the left. No, back. No. It was fine before. Let's remember that lesson.",
+					"Acceptable. That's a C, but a solid one."],
+			"angry": ["There?! That's not an arrangement, that's abstract expressionism!"],
+		},
+		"arrive": ["I'm here. I corrected the driver twice. Once on grammar and once on the route.",
+				"So this is the new place. Good light, quiet walls. One can think here. One can also nap.", "Present. Please mark me down."],
+		"taxi": ["I'll take a taxi. I'll use the time to tell the driver about Byzantium.",
+				"I'll go ahead, gentlemen. Homework: everything that's in the van."],
+		"nag": ["Have we stopped for reflection, or just stopped?", "Gentlemen, the syllabus says \"carrying\". I don't see any carrying.",
+				"Silence and nobody raises a hand. I know this moment. I've lived it for forty years."],
+		"cut": ["Rotate it along the long axis! The LONG axis! It's the one that's longer!",
+				"Mathematicians call it the moving sofa problem. It's been unsolved since sixty-six. You've got ten minutes."],
+		"help_take": ["Allow me. I did carry a doctorate once, for eleven years.",
+				"I'll take this one. Theory is nothing without practice. Oh God, it's heavy."],
+		"help_done": ["Done. I'd like that added to my list of publications.",
+				"It's downstairs. Empirically proven. My back's also been empirically proven."],
+		"help_oops": ["Hm. A negative result is also a result.", "It slipped. I'll blame the peer reviewers."],
+		"emote_pee": ["Diogenes did that too. He lived in a barrel, and nobody invited him back either.",
+				"Young man! There's a room for that! It even has a name on the door!"],
+		"emote_fart": ["An interesting contribution to the discussion.", "Was that a question or a comment?"],
+		"emote_nap": ["Ah. Third row, by the radiator. I know that sleep."],
+		"emote_beer": ["During class?! ...What kind is it?"],
+		"emote_smoke": ["Not by the books, if you please. Four thousand of them, and all of them burn."],
+		"emote_boss": ["One doesn't point with a finger. One points with a pointer. Mine's in box seven."],
+		"emote_nose": ["Archaeology. Commendable. But not at the table."],
+		"emote_cash_ok": ["A grant! For me! After forty years of applications!"],
+		"emote_beer_ok": ["Well, one. In the name of science. And then the other one, for comparison."],
+		"emote_smoke_ok": ["I quit in seventy-nine. But I'll stand downwind."],
+		"emote_nap_ok": ["Sleep, sleep. Mendeleev dreamed up the whole table. Maybe you'll dream up a chair."],
+		"emote_fart_ok": ["Ha! Benjamin Franklin wrote an essay about that! I'm serious! It's in box four!"],
+		"emote_dance": ["Is that a modern thing, or should I call someone?"],
+		"emote_dance_ok": ["Bravo! At my prom in sixty-eight I did exactly that, and then my hip did this!"],
+		"emote_wave_ok": ["Good morning, good morning! Do I know you from seminar?"],
+	},
 }
 
 ## Opowieści: kilka kwestii po kolei (kark: z pierdla, ziomek: z osiedla, gaduła: o wszystkim).
@@ -3475,6 +3610,23 @@ const STORIES: Dictionary = {
 				"It was from the store. But how did SHE know?!", "Every Christmas I send her a card. Empty. Let her wonder."],
 		["Him from the second floor got a telescope. For the stars, he says.", "I thought: an amateur.",
 				"So I went up with a cake, and I looked. He really looks at stars.", "What a waste of a second floor."],
+	],
+	"profesor": [
+		["In eighty-four I lent a book to a student. A first edition.", "He promised he'd bring it back on Monday.",
+				"Last year I saw him on television. He's a minister.", "I wrote to the ministry. \"Dear Minister, it's Monday.\""],
+		["I once gave a lecture to an empty hall. Ninety minutes.", "I'd mixed up the days. It was Sunday.",
+				"Halfway through, the cleaning lady sat down. At the end she asked a question.",
+				"Best question in forty years. She's got a doctorate today."],
+		["I proposed to my wife in a library.", "I whispered, naturally.", "She said \"what?\". I said it louder. They threw us out.",
+				"Forty-one years we were married. And we never did get our library cards back."],
+		["One student wrote his exam on his arm. The entire thing.", "I said: fine, please hand in your paper.",
+				"He stood next to my desk till six in the evening.", "He got a B. There was an error on the elbow."],
+		["I spent eleven years writing my doctorate. On commas.", "Six hundred pages. The reviewer said it was brilliant, but too long.",
+				"So I took out the commas.", "Nobody's understood it since. They made me a professor."],
+		["At the university we had a professor who never let anyone finish a sentence.", "One day his colleague starts: \"Pardon me, your\"...",
+				"\"Please don't interrupt!\" And so for an hour.", "His car was on fire."],
+		["They gave me a watch when I retired. Engraved.", "\"For forty years of punctuality.\" Beautiful.", "It runs seven minutes slow.",
+				"So do I, ever since. Out of respect."],
 	],
 	"gadula": [
 		["You know my neighbor raises snails?", "Not to eat. For company.",

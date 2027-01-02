@@ -743,6 +743,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
 - **Moherowa** (nr 20): wścibska sąsiadka w berecie, z siatką i zeszytem. Na ulicy to osobna postać (głównie przedmieścia) i nie zabiera miejsca babci z laską (stąd `share` 0.068 u tamtej).
   Gdzie gra potrzebuje „babci” - zlecenie, zdjęcie w opinii, gość w domu, telefon, włamanie, kasyno - losuje się jedna z dwóch (`Pedestrian.GRANNIES`, `Pedestrian.granny(ziarno)`; gościem w domu
   jest ta, która nie jest klientką: `HouseGuest.granny`). Zleceń z babcią nie przybyło. Model poprawia `tools/characters/moherowa_fix.py`. Sprawdziany: `postac_check.tscn -- kto=moherowa`, `dzielnice_check.tscn`.
+- **Profesor** (nr 21): emerytowany wykładowca w swetrze i pod krawatem, poprawia wszystkim błędy. Chodzi po przedmieściach i śródmieściu, a zamawia tam, gdzie klienta losuje się z ulicy
+  (`client_share`), oraz w „Modern Art” (`galeria.tscn`) i „Fourth Floor, No Elevator” (`czwarte.tscn`). Model poprawia `tools/characters/profesor_fix.py`. Sprawdzian: `postac_check.tscn -- kto=profesor`.
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy
   (influ, turysta, babcia, nerd i dziadek w przemysłowej). Drogowców najwięcej jest w przemysłowej, najmniej w śródmieściu. Sprawdzian: `dzielnice_check.tscn`.
 - **Żul** (nr 15), wiecznie wczorajszy: mieszka na ulicy (`client_share` 0, więc zamawia przeprowadzkę tylko tam, gdzie wpisał go dom; `Pedestrian.housed` pomija go też w klubie i kapsułach) i chętnie
