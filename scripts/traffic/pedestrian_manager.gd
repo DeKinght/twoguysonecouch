@@ -146,9 +146,43 @@ func _ready() -> void:
 					_node_busy[i] = 0
 				_:
 					_node_busy[i] = 1
+		_merge_pockets()
 		_find_benches()
 		_find_mailboxes()
 		_graph_ready = true
+
+
+## Skrawek dzielnicy krótszy niż POCKET (dwa domy między sklepami) liczy się do sąsiedniej. Kto pasuje tylko do takiego skrawka, chodził
+## po nim tam i z powrotem bez końca, bo na każdej granicy zawracał (pick_next).
+const POCKET: float = 110.0        ## [m] chodnika
+
+func _merge_pockets() -> void:
+	var seen := PackedByteArray()
+	seen.resize(graph.pos.size())
+	for i in graph.pos.size():
+		if seen[i] != 0 or (graph.adj[i] as Array).is_empty():
+			continue
+		var kind: int = _node_busy[i]
+		var spot := PackedInt32Array([i])
+		var around: Array[int] = [0, 0, 0]
+		var long: float = 0.0
+		seen[i] = 1
+		var k: int = 0
+		while k < spot.size():
+			var a: int = spot[k]
+			k += 1
+			for b: int in graph.adj[a]:
+				if _node_busy[b] != kind:
+					around[_node_busy[b]] += 1
+					continue
+				long += graph.pos[a].distance_to(graph.pos[b]) * 0.5
+				if seen[b] == 0:
+					seen[b] = 1
+					spot.append(b)
+		var most: int = around.max()
+		if long < POCKET and most > 0:
+			for a: int in spot:
+				_node_busy[a] = around.find(most)
 
 
 ## Teczki, reklamówki, telefony i kapelusze w każdym kolorze budują się raz. Bez tego robił to pierwszy przechodzień, który takie
@@ -377,7 +411,7 @@ func _find_benches() -> void:
 var _boxes: Dictionary = {}        ## Vector2i(komórka) -> Array: [numer w GardenProps, gdzie stanąć, skrzynka]
 var _mail_edge: Dictionary = {}    ## Vector2i(węzeł, węzeł) odcinka chodnika -> numery skrzynek przy nim
 var mail_done: Dictionary = {}     ## numer skrzynki -> kiedy listonosz tam był
-const MAIL_HOPS: int = 16          ## tyle odcinków naprzód szuka czekających skrzynek
+const MAIL_HOPS: int = 40          ## tyle odcinków naprzód szuka czekających skrzynek
 
 
 func _find_mailboxes() -> void:
@@ -405,11 +439,18 @@ func _find_mailboxes() -> void:
 
 
 ## Listonosz na rogu `at` (przyszedł z `prev`): w którą stronę najbliżej do skrzynki, w której jeszcze nie ma listu; -1 - nigdzie.
-func mail_way(ped: Pedestrian, prev: int, at: int) -> int:
+## Po drodze może przejść przez każdą dzielnicę. Zawraca tylko wtedy, gdy przed nim nie ma już nic.
+func mail_way(prev: int, at: int) -> int:
+	var on: int = _mail_ahead(at, prev, -1)
+	return on if on >= 0 or prev < 0 else _mail_ahead(at, -1, prev)
+
+
+## Szuka wszerz od `at`: bez `skip`, a gdy podane `only` - tylko w tamtą stronę.
+func _mail_ahead(at: int, skip: int, only: int) -> int:
 	var seen: Dictionary = {at: true}
 	var line: Array = []                                    # [skąd, dokąd, pierwszy krok]
 	for n: int in graph.adj[at]:
-		if n != prev and fits(ped, n):
+		if n != skip and (only < 0 or n == only):
 			line.append([at, n, n])
 	for hop in MAIL_HOPS:
 		var next: Array = []
@@ -422,7 +463,7 @@ func mail_way(ped: Pedestrian, prev: int, at: int) -> int:
 				continue
 			seen[s[1]] = true
 			for n: int in graph.adj[s[1]]:
-				if not seen.has(n) and fits(ped, n):
+				if not seen.has(n):
 					next.append([s[1], n, s[2]])
 		if next.is_empty():
 			break

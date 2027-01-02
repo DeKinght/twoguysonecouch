@@ -517,6 +517,8 @@ func on_getup(ped: Pedestrian) -> void:
 	var peer: int = m.peer if pl != null else 0
 	_begin(ped, m, SPEAK, peer)
 	m.at = ped.global_position + ped.facing()
+	if ped.cop != null and ped.cop.mourns():
+		key = "cop_lost"
 	_say(ped, m, key, "normal" if cause == "gleba" else "angry", "fist" if cause == "van" and _rng.randf() < 0.5 else "")
 
 
@@ -548,7 +550,7 @@ func _react(ped: Pedestrian, m: Mind, peer: int, open: String = "") -> void:
 			_begin(ped, m, CHASE, peer)
 			m.start = ped.global_position
 			m.stuck = 0.0
-			_say(ped, m, "chase", "angry", "fist" if ped.cop == null else "baton")
+			_say(ped, m, "cop_lost" if ped.cop != null and ped.cop.mourns() else "chase", "angry", "fist" if ped.cop == null else "baton")
 		"telefon":
 			_begin(ped, m, SPEAK, peer)
 			_queue(ped, m, "rant2" if open == "" else open, "angry", "", m.item)
@@ -1139,6 +1141,8 @@ func _passing(pl: Player, peer: int) -> void:
 	if ped.cop != null and HeistSession.live == null and (_cop_t <= 0.0 or _cop_paid > 0.0):
 		if _cop_paid > 0.0:
 			_say(ped, m, "cop_friend", "happy", "salute")
+		elif ped.cop.snack() and _rng.randf() < 0.4:      # z pełnymi ustami mandatu się nie wypisze
+			_say(ped, m, "cop_snack", "normal", "donut")
 		else:
 			_nitpick(ped, m, peer, "carry" if it != null else ("run" if v > 5.0 else ("walk" if v > 0.6 else "stand")), it.item_name if it != null else "")
 	elif it != null:

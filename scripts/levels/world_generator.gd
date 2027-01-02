@@ -146,6 +146,7 @@ var walkways: Dictionary = {}
 var parked_spots: Array = []
 var _district: Dictionary = {}   ## Vector2i(moduł) -> dzielnica
 var curves: RoadCurves            ## łuki i esy ulic
+var paths: CityPaths              ## chodniki przy łukach, place i alejki w parkach
 var terrain: CityTerrain          ## wysokości terenu, podjazdy, skarpy
 var _edge: CityEdge              ## port / obwodnica / wzgórza na krawędzi miasta
 var _recent: Dictionary = {}     ## pierzeja (ulica + strona) -> ostatnie modele [ścieżka|wariant]
@@ -192,6 +193,7 @@ func generate(world_seed: int) -> void:
 
 	_make_lines()
 	grass.setup(self)
+	paths = CityPaths.new(self)
 	_make_edges()
 	_prune_edges()
 	if CityRiver.wanted(world_seed):
@@ -250,6 +252,7 @@ func generate(world_seed: int) -> void:
 		water.name = "RiverWater"
 		water.river = river
 		add_child(water)
+	paths.finish()
 	_cover_modules()
 	CityGreens.new(self).build()
 	_edge.build_rim()
@@ -661,7 +664,9 @@ func surface_at(p: Vector3) -> String:
 	match int(_type.get(m, EMPTY)):
 		ROAD:
 			if curves.at.has(m):
-				return Surfaces.ASPHALT if curves.distance(p2) < ROAD_HALF_WIDTH else Surfaces.CONCRETE
+				if curves.distance(p2) < ROAD_HALF_WIDTH:
+					return Surfaces.ASPHALT
+				return Surfaces.CONCRETE if paths.paved(p2) else Surfaces.GRASS
 			var d: Vector2 = p2 - _center2(m)
 			var mask: int = _road_mask.get(m, 0)
 			if (mask & (N | S) and absf(d.x) < ROAD_HALF_WIDTH) 					or (mask & (E | W) and absf(d.y) < ROAD_HALF_WIDTH):
@@ -672,7 +677,7 @@ func surface_at(p: Vector3) -> String:
 		PASSAGE:
 			return Surfaces.CONCRETE if passages.on_path(p2, m) else Surfaces.GRASS
 		PARK, TARGET, EMPTY, CORNER, SLOPE, SQUARE, RIVER:
-			return Surfaces.CONCRETE if _is_paved(m, p2) else Surfaces.GRASS
+			return Surfaces.CONCRETE if _is_paved(m, p2) or paths.paved(p2) else Surfaces.GRASS
 		_:  # BUILDING, BOUNDARY: przedmieścia - ogródki (chodniki, podjazdy), reszta - bruk / płyty
 			if _district_of(m) != SUBURBAN or _is_paved(m, p2):
 				return Surfaces.CONCRETE
@@ -1403,6 +1408,7 @@ func _place_yard(m: Vector2i, district: int) -> void:
 	match district:
 		INDUSTRIAL:
 			_flat_box(c, Vector2(M, M), PAVING[INDUSTRIAL], 0.012)
+			paths.yard(m)
 			decor.yard(c, by_road)
 		COMMERCIAL:
 			var roll: float = _rng.randf()
@@ -1410,6 +1416,7 @@ func _place_yard(m: Vector2i, district: int) -> void:
 				courts.build(m)
 				return
 			_flat_box(c, Vector2(M, M), PAVING[COMMERCIAL], 0.012)
+			paths.yard(m)
 			if roll < 0.3 and not by_road:
 				roll = 0.7  # bez wjazdu - zamiast parkingu drzewa z ławką
 			if roll < 0.3:  # parking: rząd miejsc z kilkoma autami
@@ -1448,6 +1455,7 @@ func _near_suburb(m: Vector2i) -> bool:
 
 func _place_park(m: Vector2i) -> void:
 	var by_road: bool = DIRS.values().any(func(d: Vector2i) -> bool: return _type.get(m + d, EMPTY) == ROAD)
+	paths.green[m] = true
 	decor.park(_center(m), 2.7 if by_road else 3.8)
 
 
@@ -1528,6 +1536,7 @@ func _add_plot(mods: Array[Vector2i], d: int, w: int, k: int) -> void:
 	var e_s: float = w * M * 0.5 - float(plot["in"][1 if float(plot["gate"]) > 0.0 else 0])
 	var gate_u: float = float(plot["gate"]) * (e_s - GATE_SIDE - GATE_W * 0.5)
 	_gates.append(center + (f[0] as Vector3) * (k * M * 0.5) + (f[1] as Vector3) * gate_u)
+	paths.entry(_gates[-1], f[0], GATE_W)
 	_plots.append(plot)
 
 
@@ -2349,7 +2358,7 @@ func _local_box(parent: Node3D, center: Vector3, size: Vector3, material: Materi
 ## Moduły, na których na pewno nie rośnie trawa z CityGrass.
 func _cover_modules() -> void:
 	for m: Vector2i in _type:
-		if _type[m] in [ROAD, HQ, TARGET]:   # moduły łuków też: obok jezdni leżą tam płyty (CityTerrain._module_mesh)
+		if _type[m] in [ROAD, HQ, TARGET] and not curves.at.has(m):   # przy łukach obok chodnika rośnie trawa (CityPaths)
 			grass.cover_module(m)
 	for m: Vector2i in city_targets:
 		grass.cover_module(m)

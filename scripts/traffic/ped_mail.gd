@@ -8,7 +8,8 @@ extends Node3D
 
 const BOXES: Array = ["skrzynka_0", "skrzynka_1", "skrzynka_2"]
 const STAND: float = 0.74            ## [m] od środka skrzynki, po stronie chodnika
-const SEEK: float = 2.6              ## z tylu metrów skręca do skrzynki
+const SEEK: float = 2.6              ## skrzynka stoi przy odcinku chodnika, gdy jest od niego nie dalej niż tyle [m]
+const REACH: float = 3.3             ## z tylu metrów do niej skręca (idzie trochę obok środka chodnika)
 const GIVE_UP: float = 9.0
 const SERVED: float = 420.0          ## przez tyle sekund nikt już do tej skrzynki nie zagląda
 const MUTTER: float = 0.3            ## tak często coś mruknie, gdy ktoś jest w pobliżu
@@ -85,9 +86,12 @@ func walk(dt: float) -> void:
 	for b: Array in ped.manager.mailboxes_near(at):
 		var to: Vector3 = ((b[1] as Vector3) - at) * Vector3(1, 0, 1)
 		var d: float = to.length()
-		if d > SEEK or to.dot(ped.facing()) < -0.3 or ped.manager.mail_served(b[0]):
+		if d > REACH or ped.manager.mail_served(b[0]):
 			continue
 		if d > 0.3 and ped._clear_dist(at, to / d, d) < d - 0.02:
+			# Minął ją i nie ma do niej dojścia (ktoś postawił szafę): daje sobie z nią spokój, zamiast w kółko po nią wracać.
+			if to.dot(ped.facing()) < -1.0:
+				ped.manager.mail_done[b[0]] = ped.manager.time
 			continue
 		_box = b[0]
 		spot = b[2]

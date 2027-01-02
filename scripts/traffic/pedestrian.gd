@@ -1343,7 +1343,7 @@ func pick_next(prev: int, at: int) -> int:
 	var nbs: Array = g.adj[at]
 	var home: bool = manager.fits(self, at)
 	if mail != null and randf() < 0.9:
-		var on: int = manager.mail_way(self, prev, at)
+		var on: int = manager.mail_way(prev, at)
 		if on >= 0:
 			return on  # najkrótszą drogą tam, gdzie skrzynki czekają na listy
 	if g.curb.has(at) and prev >= 0 and g.is_crossing(prev, at):

@@ -6,7 +6,8 @@ extends RefCounted
 
 const M: float = WorldGenerator.M
 const TRIES: Dictionary = {WorldGenerator.SLOPE: 26, WorldGenerator.CORNER: 24, WorldGenerator.PASSAGE: 16, WorldGenerator.PARK: 16,
-		WorldGenerator.SQUARE: 12, WorldGenerator.BUILDING: 14, WorldGenerator.BOUNDARY: 10}
+		WorldGenerator.SQUARE: 12, WorldGenerator.BUILDING: 14, WorldGenerator.BOUNDARY: 10,
+		WorldGenerator.ROAD: 14}   ## ROAD: trawniki przy łukach
 
 var gen: WorldGenerator
 var rng := RandomNumberGenerator.new()
@@ -34,6 +35,8 @@ func build() -> void:
 	keys.sort()
 	for m: Vector2i in keys:
 		var type: int = gen._type[m]
+		if type == WorldGenerator.ROAD and not gen.curves.at.has(m):
+			continue
 		if not TRIES.has(type) or (gen.river != null and gen.river.touches_module(m)):
 			continue
 		var lot: bool = gen.suburb.lot_of.has(m)

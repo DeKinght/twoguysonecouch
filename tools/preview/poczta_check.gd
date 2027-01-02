@@ -36,6 +36,60 @@ func _place(a: int, b: int) -> Pedestrian:
 	return ped
 
 
+## Nikt nie chodzi w kółko po tych samych kilku metrach: z wielu miejsc miasta idziemy po siatce chodników tak, jak wybiera pieszy.
+func _no_traps() -> void:
+	const STEPS: int = 90
+	for who_is: String in ["listonosz", "turysta", "babcia", "influ", "robotnik"]:
+		var kind: int = Pedestrian.VARIANTS.find_custom(func(v: Dictionary) -> bool: return v["name"] == who_is)
+		var id: int = 1
+		while Pedestrian.variant_for(id) != kind:
+			id += 1
+		var ped: Pedestrian = m._create(900000 + id, m.graph.pos[0], 0.0) if Pedestrian.variant_for(900000 + id) == kind else null
+		while ped == null:
+			id += 1
+			if Pedestrian.variant_for(900000 + id) == kind:
+				ped = m._create(900000 + id, m.graph.pos[0], 0.0)
+		var tried: int = 0
+		var stuck: Array[String] = []
+		var letters: int = 0
+		for n: int in m._spawn_nodes:
+			if n % 23 != 0 or not m.fits(ped, n) or _reach(n) < 40:
+				continue
+			tried += 1
+			m.mail_done.clear()
+			var seen: Dictionary = {n: true}
+			var prev: int = -1
+			var at: int = n
+			for i in STEPS:
+				var to: int = ped.pick_next(prev, at)
+				if to < 0:
+					break
+				for box: int in m._mail_edge.get(Vector2i(mini(at, to), maxi(at, to)), []):
+					m.mail_done[box] = m.time
+				prev = at
+				at = to
+				seen[at] = true
+			letters += m.mail_done.size()
+			if seen.size() < 15:
+				stuck.append("%s (%d)" % [m.graph.pos[n].snapped(Vector3.ONE), seen.size()])
+		print("    %s: %d miejsc, w kółko: %s%s" % [who_is, tried, stuck, ", listów na obchód %.1f" % (float(letters) / maxi(tried, 1)) if who_is == "listonosz" else ""])
+		_ok("%s nie krąży w kółko" % who_is, tried > 5 and stuck.size() <= tried / 50)
+		m._despawn(ped.id)
+	m.mail_done.clear()
+
+
+## Do ilu węzłów chodnika da się dojść z `n` (najwyżej 40).
+func _reach(n: int) -> int:
+	var seen: Dictionary = {n: true}
+	var line: Array[int] = [n]
+	while not line.is_empty() and seen.size() < 40:
+		for b: int in m.graph.adj[line.pop_back()]:
+			if not seen.has(b):
+				seen[b] = true
+				line.append(b)
+	return seen.size()
+
+
 func _poses(_at: Vector3) -> void:
 	me.set_physics_process(false)
 	var all: Array = gen.props.frames_of(PedMail.BOXES)
@@ -94,9 +148,10 @@ func _poses(_at: Vector3) -> void:
 					shot = true
 					await _shot("1_list", ped, 1.6)
 	print("    przy %d skrzynkach, obsłużone przez wszystkich %d, koperta w ręku przez %.1f s" % [posted, m.mail_done.size(), seen / 60.0])
-	_ok("w %.0f s obszedł %d skrzynek" % [WATCH, posted], posted >= 5)
+	_ok("w %.0f s obszedł %d skrzynek (z kolegami %d)" % [WATCH, posted, m.mail_done.size()], posted >= 3 and m.mail_done.size() >= 5)
 	_ok("stoi przodem do skrzynki (najgorzej %.0f°), list trafia %.2f m od jej środka" % [crooked, far], crooked < 25.0 and far < 0.5)
 	_ok("list w ręce widać przy każdej skrzynce (%d)" % shown.size(), shown.size() >= posted - 1)      # raz może go ktoś zagadać
+	_no_traps()
 	# Skrzynka, której nie ma.
 	m._despawn(ped.id)
 	m.mail_done.clear()

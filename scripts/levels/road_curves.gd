@@ -177,6 +177,7 @@ func _corner(n: Vector2i, a: int, b: int) -> void:
 	used[Vector3i(n.x, n.y, a)] = k
 	used[Vector3i(n.x, n.y, b)] = k
 	_add(mods, pts, r, SuburbBuilder.opposite(a), b)
+	curves[-1]["arcs"] = [_arc(_center(c) + Vector2(da + db) * r, r, -Vector2(da + db), PI * 0.25, pts)]
 
 
 ## Es: ulica przez skrzyżowanie bez bocznych wylotów przeskakuje na sąsiedni rząd modułów i wraca.
@@ -238,6 +239,17 @@ func _half_bend(m0: Vector2i, along: Vector2i, up: Vector2i, d: int, side: int) 
 		var p: Vector2 = pts[i] - from
 		pts.append(from + Vector2(along) * 27.0 + Vector2(up) * M - p)
 	_add([m0, m0 + along, m0 + along + up, m0 + along * 2 + up], pts, BEND_R, d, d)
+	var tilt: Vector2 = Vector2(along) * sin(half * 0.5) - Vector2(up) * cos(half * 0.5)
+	curves[-1]["arcs"] = [_arc(from + Vector2(up) * BEND_R, BEND_R, tilt, half * 0.5, pts.slice(0, steps + 1)),
+			_arc(from + Vector2(along) * 27.0 + Vector2(up) * (M - BEND_R), BEND_R, -tilt, half * 0.5, pts.slice(steps))]
+
+
+## Kawałek okręgu dla CityPaths: [środek, promień, kierunek połowy, cosinus połowy kąta, początek, koniec, prostokąt z chodnikiem].
+static func _arc(o: Vector2, r: float, mid: Vector2, half: float, pts: PackedVector2Array) -> Array:
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for p: Vector2 in pts:
+		box = box.expand(p)
+	return [o, r, mid.normalized(), cos(half), pts[0], pts[-1], box.grow(CityPaths.BAND)]
 
 
 func _add(mods: Array, pts: PackedVector2Array, r: float, din: int, dout: int) -> void:

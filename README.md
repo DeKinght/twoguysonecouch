@@ -635,6 +635,8 @@ w Pythonie, na wspólnym shaderze z budynkami.
 - **Nazwy ulic**: lista w `scripts/levels/street_names.gd` (najwyżej 64), po zmianie `python tools/decor/streets.py`. Każda ulica ma jedną nazwę, a tabliczka
   stoi na rogu każdego skrzyżowania. Szyldy sklepów i plakaty z przystanków: `python tools/buildings/signs.py`; znaki, gazety i tablice kredowe: `ads.py`.
 - Test: `billboard_check.tscn -- <ziarno>`, zdjęcia: `billboard_view.tscn -- <katalog> <ziarno> [ujęcie]`.
+- **Chodniki przy łukach, place i ścieżki** (`CityPaths`, `gen.paths`): wszystko, co nie mieści się w kratce kafli, jest malowane na gruncie (`ground.gdshader`, obrazek z odległościami od brzegu): pas chodnika wzdłuż łuku,
+  okrągły plac wokół fontanny, żwirowe ścieżki od placu do najbliższych chodników, podjazdy. Trawa i krzaki omijają to przez `paths.paved`, a piesi chodzą po łukach dzięki `SidewalkGraph._follow_curves`.
 - Kafle ulic (9 x 9 m): lico krawężnika `K` = 3,3 m od osi, żółta linia 2,7 m, rzeczy na chodniku w pasie `CityDecor.BAND`, piesi 5,3 m.
   Pas chodnika na kaflu (do 4,5 m) i pas obok (`SuburbBuilder.build_sidewalks`) mają ten sam beton i fugi: kolor zmienia się w obu miejscach naraz.
   Materiał `shaders/road.gdshader`: pasy z `road_marks.png`, szum i pęknięcia z `road_noise.png` (obie tekstury robi `build.py`).
@@ -772,6 +774,8 @@ prawym pasem po wygenerowanych ulicach. Liczbę aut ustawia się w Ustawieniach 
   tam, gdzie poczta jeszcze nie doszła. Wybitą skrzynkę komentuje, przewrócony rozsypuje listy, w nocy nie pracuje. Jest na służbie, więc nigdy nie zamawia przeprowadzki.
   Torbę i poprawki modelu robi `tools/characters/listonosz_fix.py`. Sprawdziany: `poczta_check.tscn`, `ulica_check.tscn` i `postac_check.tscn -- kto=listonosz`.
 - **Gliniarz** (nr 23): tylko przechodzień, nigdy klient. Czapka (`CopCap`) i pilotki (`Aviators`) spadają przy upadku, pałka (`PedCop`) wisi w kółku przy pasie albo jest w ręce. Stojąc, trzyma się za pas i klepie pałką o dłoń.
+  Co trzeci (`WITH_DONUT`, zależnie od numeru pieszego, więc u wszystkich tak samo) chodzi z pączkiem, a niektórzy jeszcze z kawą: je kęs po kęsie i wyciąga następnego, przy mandacie trzyma go w zębach,
+  a przewrócony gubi go na dobre i ma o to pretensje.
   Czepia się ekipy o byle co (`PedSocial._nitpick`): zignorowany wystawia mandat 25 zł, za 10 zł (opcja „Daj w łapę” w kole rozmowy) daje spokój na 5 minut, przeprosiny pomagają czasem, żebranie kończy się mandatem.
   Po obeldze nie dyskutuje: od razu goni z pałką i powala (`PedSocial._arrest`). Model i maski robi `tools/characters/gliniarz_fix.py`. Sprawdziany: `kontrola_check.tscn -- patrol`, `ulica_check.tscn` i `postac_check.tscn -- kto=gliniarz`.
 - **Kto w jakiej dzielnicy**: `PedestrianManager.DISTRICT_TASTE` - mnożnik dla każdej postaci w przemysłowej, na przedmieściach i w śródmieściu. Zero znaczy, że tam się nie pojawia i zawraca na granicy

@@ -323,6 +323,8 @@ def zones(name):
         vest(tex, zone, used, height, pos)
     if name == "brygadzista":
         belly_vest(tex, zone, used, height, pos)
+    if name == "gliniarz":
+        uniform(tex, zone, used, pos)
     near = distance_transform_edt(~used, return_distances=False, return_indices=True)
     zone = zone[near[0], near[1]]
     if name == "wazniak":
@@ -372,6 +374,21 @@ def belly_vest(tex, zone, used, height, pos):
     zone[body & (zone == KEEP) & lime & (c[..., 0] > 120)] = EXTRA1
     top, low = c.max(-1), c.min(-1)
     zone[used & (height > .765) & (height < .802) & (x > .045) & (x < .155) & (pos[..., 2] > .1) & (top > 125) & ((top - low) < .28 * top)] = KEEP
+
+
+def uniform(tex, zone, used, pos):
+    """Gliniarz: cienie i resztki po starej naszywce są czarne jak krawat, ale leżą na koszuli - idą za nią (odznaka i naszywka mają na teksturze
+    własne miejsce i zostają). Tak samo zabrudzone brzegi rękawów."""
+    c, x, y = tex.astype(np.float32), np.abs(pos[..., 0]), pos[..., 1]
+    own = np.zeros(used.shape, bool)
+    for cx, cy, half in ((1125, 52, 49), (1228, 52, 49)):
+        own[cy - half:cy + half, cx - half:cx + half] = True
+    red = c[..., 0] - c[..., 2]
+    body = used & ~own & (y > .76) & (y < 1.24) & ((x > .125) | (pos[..., 2] < 0)) & (x < .46)
+    zone[body & (zone != SKIN) & (zone != HAIR) & (red < 24)] = TOP
+    rim = body & (x > .26) & (y < 1.02) & (c.max(-1) < 92) & (zone != TOP)
+    zone[rim & binary_dilation(body & (zone == TOP), iterations=14)] = TOP
+    zone[(x > .5) & np.isin(zone, (TOP, BOTTOM))] = KEEP              # tarcza zegarka jest granatowa
 
 
 def trousers(at, pos, tri):

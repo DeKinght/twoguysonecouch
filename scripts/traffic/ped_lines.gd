@@ -2675,6 +2675,18 @@ const LINES: Dictionary = {
 				"Who knocked that over?! And where am I supposed to put the electric bill, in the hedge?!",
 				"No mailbox. Right. \"Addressee not found.\"", "Forty years it stood here! It outlived two mayors!"],
 	},
+	"cop_snack": {   # gliniarz z pączkiem mruczy do siebie (PedCop.snack)
+		23: ["Glazed. The only witness I ever trusted.", "This isn't a donut. This is evidence. I'm processing it.",
+				"Lunch break. Started at nine. In March.", "One for me, one for my partner. I don't have a partner.",
+				"Sprinkles on the uniform. The city pays for the cleaning. Twice.", "To protect and to serve. Mostly to serve myself.",
+				"Twelve in the box this morning. Eleven went missing. I have no leads."],
+	},
+	"cop_lost": {   # ...i go stracił, gdy go przewrócili
+		23: ["My DONUT! That was the last one with sprinkles! Somebody is paying for this!",
+				"You assaulted an officer AND a glazed donut. Guess which one hurts more.",
+				"Five-second rule... No. There's a leaf on it. You're going to PAY for that leaf!",
+				"Officer down! ...No, not me. The donut."],
+	},
 	"cop_carry": {   # gliniarz się czepia: niesiesz coś (PedSocial._nitpick)
 		23: ["Stop right there. What's that? A {item}? You've got a permit for that? Nobody's got a permit for that.",
 				"Hold it. A {item} on a public sidewalk. Oversized load. Where are your warning lights?",

@@ -252,7 +252,9 @@ const PALETTES: Array[Array] = [
 		[[HAIR], [[""], [""], ["2a211d"], ["6e4a2c"], ["8a8682"], ["b9b6b2"]]],
 	],
 	# Gliniarz: mundur jeden dla wszystkich (czapka z tego samego sukna), ludzie różni: odcienie brązu i włosy od czarnych po szpakowate.
+	# Koszula granatowa, spodnie ciemniejsze: namalowany, prawie czarny mundur był z daleka jedną czarną plamą.
 	[
+		[[TOP, BOTTOM], [["2c3f68", "1f2739"]]],
 		[[SKIN], [["42271a"], ["3a2217"], ["321d13"], ["47291b"], ["2c1a12"]]],
 		[[HAIR], [["1a1715"], ["1a1715"], ["25201d"], ["57534f"], ["77736e"]]],
 	],

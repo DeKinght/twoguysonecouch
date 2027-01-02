@@ -518,7 +518,7 @@ func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Ar
 	if gen.river != null and gen.river.deep.has(m):
 		_river_mesh(m, verts, norms, cols)
 		return
-	var color := Color(1.0 if gen.curves.at.has(m) or (road and ramp_of.has(m)) else 0.0, 0.0, 0.0)   # znaczenie: shaders/ground.gdshader
+	var color := Color(1.0 if road and ramp_of.has(m) and not gen.curves.at.has(m) else 0.0, 0.0, 0.0)   # znaczenie: shaders/ground.gdshader
 	var o: Vector2i = _corner_vertex(m)
 	var step: int = PER if _flat.has(m) else 1
 	for u in range(0, PER, step):
@@ -533,7 +533,7 @@ func _module_mesh(m: Vector2i, verts: PackedVector3Array, norms: PackedVector3Ar
 		_paved_rim(m, o, verts, norms, cols)
 
 
-## Utwardzone pod łukiem wchodzi kawałek na sąsiedni moduł, pod jego płyty: inaczej na styku widać kreskę trawy przez cały chodnik.
+## Utwardzone pod podjazdem wchodzi kawałek na sąsiedni moduł, pod jego płyty: inaczej na styku widać kreskę trawy przez cały chodnik.
 func _paved_rim(m: Vector2i, o: Vector2i, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
 	var lift := Vector3(0, 0.002 - SINK, 0)
 	for side: Array in [[Vector2i(0, -1), Vector2i.ZERO, Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(PER, 0), Vector2i(0, 1)],

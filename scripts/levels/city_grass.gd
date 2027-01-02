@@ -146,7 +146,7 @@ func fill_now() -> void:
 func _sow(m: Vector2i) -> Node3D:
 	var c: Vector2 = gen._center2(m)
 	var type: int = gen._type.get(m, WorldGenerator.EMPTY)
-	if type == WorldGenerator.ROAD:   # także łuki: pod nimi cały moduł jest wybrukowany (ground.gdshader)
+	if type == WorldGenerator.ROAD and not gen.curves.at.has(m):   # przy łukach obok chodnika jest trawnik (CityPaths)
 		return null
 	var outside: bool = not _city.has_point(c)
 	var wild: bool = outside or type in [WorldGenerator.SLOPE, WorldGenerator.CORNER, WorldGenerator.RIVER, WorldGenerator.PASSAGE, WorldGenerator.BOUNDARY]

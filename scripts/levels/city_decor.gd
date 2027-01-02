@@ -188,6 +188,9 @@ func keep_clear(at: Vector3, r: float) -> void:
 ## Drzwi i bramy budynku: wolne przed nimi aż do jezdni.
 func clear_openings(path: String, basis: Basis, pos: Vector3) -> void:
 	for o: Array in gen._openings(path):
+		var m: Vector2i = gen._module_at(pos)
+		if not gen.suburb.lot_of.has(m):      # ogrody na przedmieściach zgłaszają furtki i podjazdy same (SuburbBuilder)
+			gen.paths.entry(pos + basis * Vector3(o[0], 0.0, float(o[3])), -basis.z, clampf(float(o[1]) + 0.5, 1.3, 5.0), 6.0)
 		for k in 4:
 			keep_clear(pos + basis * Vector3(o[0], 0.0, float(o[3]) - 0.8 - k * 1.5), float(o[1]) * 0.5 + (0.7 if o[2] else 0.35))
 
@@ -312,7 +315,7 @@ func park(c: Vector3, half: float) -> void:
 			if rng.randf() < 0.35:
 				_scatter(c, half - 0.5, 0.6, spots, func(p: Vector3) -> void: put("pien", p, rng.randf() * TAU))
 		"zabaw":
-			gen._flat_box(c, Vector2(half * 2.0, half * 2.0), Color(0.72, 0.6, 0.42), 0.014)
+			gen.paths.playground(c, half + 0.3)
 			put("hustawka", at.call(-1.2, -2.3), turn)
 			put("zjezdzalnia", at.call(2.7, 0.9), turn)
 			put(["karuzela", "piaskownica"][rng.randi_range(0, 1)], at.call(-2.0, 1.6), turn)
@@ -328,16 +331,17 @@ func park(c: Vector3, half: float) -> void:
 		_:
 			var center: String = {"rabata": "rabata", "fontanna": "fontanna", "pomnik": "pomnik", "oczko": "oczko_wodne"}[layout]
 			var r: float = {"rabata": 1.7, "fontanna": 2.0, "pomnik": 1.35, "oczko": 1.9}[layout]
-			if layout != "oczko":   # żwirowa alejka dookoła
-				gen._flat_box(c, Vector2.ONE * minf(half, r + 1.7) * 2.0, Color(0.66, 0.6, 0.5), 0.014)
+			var ring: float = minf(half + 0.3, r + 1.55)
+			if layout != "oczko":   # okrągły plac ze żwiru, alejki dochodzą do niego same (CityPaths)
+				gen.paths.plaza(c, ring)
 			put(center, c + Vector3(0, 0.015, 0), turn)
-			spots.append([Vector2.ZERO, r + 1.3])
+			spots.append([Vector2.ZERO, maxf(ring, r + 1.3)])
 			for k in 4:   # ławki frontem do środka
 				if rng.randf() < 0.55:
 					var d: Vector3 = Vector3(0, 0, r + 0.75).rotated(Vector3.UP, turn + k * PI * 0.5)
 					if r + 1.1 < half:
 						put("lawka_a" if layout != "pomnik" else "lawka_b", c + d, turn + k * PI * 0.5 + PI)
-			var kd: Vector3 = Vector3(minf(half - 0.3, r + 1.0), 0, minf(half - 0.3, r + 1.0)).rotated(Vector3.UP, turn)
+			var kd: Vector3 = Vector3(0, 0, ring - 0.45).rotated(Vector3.UP, turn + PI * 0.25)      # między ławkami
 			put("kosz_a", c + kd, turn)
 			spots.append([Vector2(kd.x, kd.z), 0.35])
 			for k in 2:   # drzewa tylko w wolnych rogach

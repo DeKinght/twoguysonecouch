@@ -7,6 +7,7 @@ extends RefCounted
 ##  - sąsiednią działką przy tej samej ulicy (wspólny węzeł na granicy modułów),
 ##  - chodnikiem bocznej ulicy na rogu kwartału (wspólny węzeł w narożniku),
 ##  - chodnikiem kwartału po drugiej stronie zakrętu ulicy (wewnętrzny róg),
+##  - chodnikiem wzdłuż łuku ulicy (_follow_curves): bez niego ludzie przy łukach krążyli w kółko przed dwoma domami,
 ## a jeśli nic z tego - chodnik się kończy (ślepy koniec, pieszy zawraca).
 ## Pasy (WorldGenerator.crossings): od środka chodnika do krawężnika, przez jezdnię po zebrze
 ## i dalej na chodnik po drugiej stronie - tylko gdy chodnik jest po obu stronach.
@@ -17,6 +18,10 @@ const CURB: float = 3.9
 ## Ślepy koniec chodnika: tyle od środka modułu wzdłuż ulicy [m].
 const DEAD_END: float = 3.6
 const SAMPLE_STEP: float = 0.45
+## Chodnik łuku: tyle od osi jezdni i co tyle węzeł [m].
+const CURVE_LINE: float = 3.75
+const CURVE_STEP: float = 3.0
+const CURVE_REACH: float = 13.0  ## ślepy koniec nie dalej niż tyle od łuku dostaje z nim połączenie
 const BODY_RADIUS: float = 0.22
 
 var pos: PackedVector3Array = PackedVector3Array()
@@ -85,6 +90,8 @@ func build(gen: WorldGenerator) -> void:
 					end = _node("dead|%d|%d|%d|%d" % [m.x, m.y, d, e], c + n * line + ev * DEAD_END)
 			_link(mid, end)
 
+	_follow_curves(gen)
+
 	# Przejścia dla pieszych.
 	var roads: Array = gen.crossings.keys()
 	roads.sort()
@@ -110,6 +117,47 @@ func build(gen: WorldGenerator) -> void:
 		crossing[edge_key(ca, cb)] = r
 		curb[ca] = [r, cb]
 		curb[cb] = [r, ca]
+
+
+## Po obu stronach każdego łuku idzie chodnik. Łączą się z nim wszystkie ślepe końce w pobliżu.
+func _follow_curves(gen: WorldGenerator) -> void:
+	var made: PackedInt32Array = []
+	for i in gen.curves.curves.size():
+		var c: Dictionary = gen.curves.curves[i]
+		var l: float = c["cum"][-1]
+		var n: int = maxi(2, roundi(l / CURVE_STEP))
+		for side: int in [-1, 1]:
+			var last: int = -1
+			for k in n + 1:
+				var q: Array = RoadCurves.sample(c, l * k / n)
+				var p: Vector2 = (q[0] as Vector2) + (q[1] as Vector2).orthogonal() * side * CURVE_LINE
+				var at: int = _node("arc|%d|%d|%d" % [i, side, k], Vector3(p.x, 0.0, p.y))
+				made.append(at)
+				if last >= 0:
+					_link(last, at)
+				last = at
+	for key: String in _keys.keys():
+		if not key.begins_with("dead|"):
+			continue
+		var from: int = _keys[key]
+		var best: int = -1
+		var near: float = CURVE_REACH
+		for to: int in made:
+			var d: float = pos[from].distance_to(pos[to])
+			if d < near and _dry(gen, pos[from], pos[to]):
+				near = d
+				best = to
+		if best >= 0:
+			_link(from, best)
+
+
+## Prosta droga z `a` do `b` nie prowadzi przez jezdnię.
+func _dry(gen: WorldGenerator, a: Vector3, b: Vector3) -> bool:
+	var n: int = ceili(a.distance_to(b) / SAMPLE_STEP)
+	for k in range(1, n):
+		if gen.surface_at(a.lerp(b, float(k) / n)) == Surfaces.ASPHALT:
+			return false
+	return true
 
 
 ## Usuwa odcinki, na których stoi coś twardego (świat i rzeczy z ogrodów), oraz węzły bez

@@ -532,6 +532,7 @@ func _driveway(ctx: _Ctx, u: float, width: float, v_end: float, paving: Array, s
 	ctx.busy.append([u - width * 0.5 - 0.3, u + width * 0.5 + 0.3, v0, v_end + 0.3])
 	ctx.gaps.append([u - width * 0.5 - 0.1, u + width * 0.5 + 0.1, "drive"])
 	gen._gates.append(ctx.at(u, 0.0))  # przed wjazdem bez latarni i zaparkowanych aut
+	gen.paths.entry(ctx.at(u, 0.0), ctx.to_road, width)
 	# Auto: tylko gdy całe zmieści się przed domem (albo obok - podjazd boczny).
 	var room_end: float = v_end if side else minf(v_end, ctx.house_v0 - 0.3)
 	if room_end - FENCE_V >= 4.9 and _rng.randf() < 0.5:
@@ -545,6 +546,7 @@ func _door_path(ctx: _Ctx, u: float, v_door: float, paving: Array) -> void:
 	var w: float = 1.2
 	for g: Array in ctx.gaps:  # przed domem bez płotu - już wyłożone
 		if String(g[2]) == "open" and u > float(g[0]) and u < float(g[1]):
+			gen.paths.entry(ctx.at(u, 0.0), ctx.to_road, w + 0.4)
 			return
 	for r: Array in ctx.busy:  # drzwi tuż przy podjeździe - wejście z podjazdu
 		if u + w * 0.5 > float(r[0]) and u - w * 0.5 < float(r[1]) and float(r[2]) < FENCE_V + 0.1 and float(r[3]) > v_door - 1.0:
@@ -553,6 +555,7 @@ func _door_path(ctx: _Ctx, u: float, v_door: float, paving: Array) -> void:
 		if u + w > float(g[0]) and u - w < float(g[1]):
 			_paved_area(ctx, u - w * 0.5, u + w * 0.5, FENCE_V, v_door, paving)
 			return
+	gen.paths.entry(ctx.at(u, 0.0), ctx.to_road, w)
 	var stones: bool = _rng.randf() < 0.3
 	if stones:
 		var v: float = SIDEWALK_W + 0.1
