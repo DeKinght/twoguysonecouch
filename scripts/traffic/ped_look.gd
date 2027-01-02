@@ -253,7 +253,7 @@ const PALETTES: Array[Array] = [
 	],
 	# Gliniarz: mundur jeden dla wszystkich (czapka z tego samego sukna), ludzie różni: odcienie brązu i włosy od czarnych po szpakowate.
 	[
-		[[SKIN], [["563423"], ["4b2e20"], ["42281b"], ["5d3a28"], ["3b2419"]]],
+		[[SKIN], [["42271a"], ["3a2217"], ["321d13"], ["47291b"], ["2c1a12"]]],
 		[[HAIR], [["1a1715"], ["1a1715"], ["25201d"], ["57534f"], ["77736e"]]],
 	],
 ]
