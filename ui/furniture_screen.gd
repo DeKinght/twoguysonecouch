@@ -40,7 +40,7 @@ func _ready() -> void:
 	clicks.cursor = true
 	add_child(clicks)
 	Settings.menu_open = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	_fill()
 	_scroll.set_deferred("scroll_vertical", _scrolled)
@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 func close() -> void:
 	if _search.text == "":
 		_scrolled = _scroll.scroll_vertical
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()
 
 

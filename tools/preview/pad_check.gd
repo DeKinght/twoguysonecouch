@@ -325,6 +325,17 @@ func _drive() -> void:
 	_axis(JOY_AXIS_TRIGGER_RIGHT, 0.5)
 	await _frames(3)
 	var half: float = Input.get_axis("move_back", "move_forward")
+	var bar: String = ""
+	for cap: Node in me.get_node("HUD").find_children("*", "KeyCap", true, false):
+		if cap.is_visible_in_tree() and cap._shown == "L3":
+			bar = (cap.get_parent().get_child(cap.get_index() + 1) as Label).text
+	_ok(bar == "horn", "klakson jest na pasku w aucie (L3)")
+	var style := van.get_node("Style") as VanStyle
+	style._horn_time = 0.0
+	_down(JOY_BUTTON_LEFT_STICK)
+	await _frames(3)
+	_ok(style._horn_time > 0.0 and style._horn.stream != null, "L3 trąbi, bez kupowania części")
+	_down(JOY_BUTTON_LEFT_STICK, false)
 	_ok(half > 0.3 and half < 0.7, "gaz do połowy (%.2f)" % half)
 	_axis(JOY_AXIS_LEFT_X, -1.0)
 	await _frames(3)

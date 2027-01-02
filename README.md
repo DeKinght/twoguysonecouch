@@ -38,7 +38,14 @@ w grze zmieniają się na przyciski pada (klawisz albo mysz przywraca klawiatur�
 (z rzeczą w rękach góra / dół: dalej / bliżej), Share notes, Options menu, touchpad mikrofon. Auto: R2 gaz, L2 hamulec, ✕ ręczny, ○ nitro, △ radio, L3 klakson, L1 / R1 widły;
 pasażer: L2 wychyl się, R2 rzut. Menu i komputer: lewa gałka wodzi kursorem, krzyżak skacze po przyciskach, ✕ klika, ○ cofa, prawa gałka przewija. Kreatywny: △ lista mebli, krzyżak w dół usuń.
 Ustawienia → Pad: szybkość kamery, odwrócenie, drgania i ściąga. Pad udaje akcje, klawisze i mysz, więc nowa akcja wymaga tylko wpisu w tabelach na górze `pad.gd`, a minigierka `pad_key()`.
-Znaki ✕ ○ □ △ i krzyżak rysują `ui/pad_cap.gd` oraz czcionka `pad.ttf` (`tools/ui/pad_font.py`). Test: `pad_check` (w oknie, `-- pieszo` i `-- gry`).
+Na klawiaturze klakson to Q. Znaki ✕ ○ □ △ i krzyżak rysują `ui/pad_cap.gd` oraz czcionka `pad.ttf` (`tools/ui/pad_font.py`). Test: `pad_check` (w oknie, `-- pieszo` i `-- gry`).
+
+**Granie lokalnie** (`net/couch.gd`, autoload `Couch`; menu „Graj lokalnie”, `ui/local_panel.gd`): samemu bez Steama albo we dwóch na podzielonym ekranie (klawiatura z myszą + pad albo dwa pady).
+Podzielony ekran to drugi egzemplarz gry: okno zwęża się do połowy, a `Couch` odpala na drugiej połowie tę samą grę z `-- --couch-guest …`, która dołącza przez 127.0.0.1 jak zwykły gość,
+więc wszystko, co działa w sieci, działa też tutaj. Klawiaturę, mysz i oba pady czyta pierwsze okno, a pada drugiego gracza przesyła po UDP. Dlatego w kodzie gry zamiast `Input.mouse_mode`
+używamy `Couch.mouse_mode` (drugie okno nie może złapać prawdziwej myszy), a zapisów drugie okno nie rusza (`SafeConfig`), ma tylko własny wygląd i ustawienia pada w `settings_2.cfg`.
+Cena: dwa razy więcej pamięci i pracy karty niż w pojedynczej grze. Z edytora trzeba wyłączyć „Embed Game” w zakładce Game. Testy: `couch_check -- sam|dwoch|wyjscie|pady` (bez okna).
+Obrazki pada, klawiatury, myszy i telewizora: `tools/ui/menu_render.py pad klawiatura mysz telewizor karton_lokalnie`.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,

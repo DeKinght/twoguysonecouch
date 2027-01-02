@@ -77,6 +77,8 @@ func _refresh_hints(van: Van, driver: bool) -> void:
 		entries.append(["%s %s" % [Settings.event_text("move_forward"), Settings.event_text("move_back")], "gas / brake"])
 		entries.append([Pad.STICK_L if Pad.active else "%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
 		entries.append([Settings.event_text("jump"), "handbrake"])
+		if van is StolenCar or van.get_node_or_null("Style") is VanStyle:
+			entries.append([Settings.event_text("horn"), "horn"])
 		if van.nitro_force > 0.0:
 			entries.append([Settings.event_text("sprint"), "nitro"])
 		if van.has_method("send_fork_input"):

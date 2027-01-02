@@ -83,7 +83,7 @@ func _exit_tree() -> void:
 func open() -> void:
 	visible = true
 	Settings.menu_open = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	_show_main()
 	_root.modulate.a = 0.0
@@ -99,7 +99,7 @@ func close() -> void:
 	Settings.menu_open = false
 	ComputerScreen.set_cursor(Net.input_locked)  # pod spodem może być podsumowanie
 	if not Net.input_locked:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 # --- Układ ----------------------------------------------------------------------------

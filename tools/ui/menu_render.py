@@ -403,6 +403,7 @@ CARTONS = {                             # szerokość, wysokość przodu, farba,
     "wroc": (640, 104, "#f3b13c", "BACK TO\nLIFTING", None, 34, [(0.0, 1.0, 20, 18)]),
     "dolacz": (590, 66, None, "FRAGILE-ISH", None, 30, []),
     "ustawienia": (560, 66, None, "THIS SIDE\nUP?", "arrows", 40, [(1.0, 1.0, 30, 17)]),
+    "lokalnie": (575, 66, None, "BRING YOUR\nOWN BACK", None, 36, [(1.0, 0.0, 24, 16)]),
     "odstaw": (580, 66, None, "HANDLE\nWITH ROPE", None, 32, [(0.0, 0.0, 17, 14)]),
     "firma": (550, 66, None, "START\nOVER", "umbrella", 36, []),
     "do_menu": (560, 66, None, "SENT\nBACK", "glass", 28, [(1.0, 0.0, 26, 17)]),
@@ -1383,6 +1384,93 @@ def mice():
         wide = 2.5 if key == "ruch" else 1.5
         im = shoot(60 if key == "ruch" else 38, 50, (0, 0), scale=2.3 * (60 / 50 if key == "ruch" else 1))
         store("mysz_" + key, shadow(im, drop=(0.6, 1.8), blur=2.0, power=0.5, touch=0.3))
+
+
+# --- Czym gra gracz (menu „Lokalnie”) ---------------------------------------------------------------
+
+def _tube(pts, r, material):
+    """Rurka po łamanej wygładzonej krzywą (kabel)."""
+    cu = bpy.data.curves.new("kabel", "CURVE")
+    cu.dimensions = "3D"
+    sp = cu.splines.new("NURBS")
+    sp.points.add(len(pts) - 1)
+    for p, c in zip(sp.points, pts):
+        p.co = (*c, 1)
+    sp.use_endpoint_u = True
+    sp.order_u = 4
+    cu.bevel_depth = r
+    cu.bevel_resolution = 6
+    o = bpy.data.objects.new("kabel", cu)
+    bpy.context.scene.collection.objects.link(o)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o)
+    me.materials.clear()
+    me.materials.append(material)
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+    o = bpy.data.objects.new("kabel", me)
+    bpy.context.scene.collection.objects.link(o)
+
+
+def gamepad():
+    """Pad: grafitowy, pomarańczowa taśma na uchwycie (jak wszystko w tej firmie), kolorowe przyciski."""
+    shell, deep = mat("pad", "#3d3c4b", 0.42, coat=0.35), mat("pad_spod", "#24232d", 0.6)
+    rubber, cream = mat("pad_guma", "#1c1b23", 0.75), mat("pad_krem", "#f4ead6", 0.45, coat=0.3)
+    half = [(0.0, 0.60), (0.46, 0.60), (0.70, 0.68), (0.98, 0.66), (1.20, 0.50), (1.34, 0.18), (1.47, -0.28), (1.55, -0.72), (1.45, -0.98), (1.22, -0.98), (1.03, -0.72), (0.86, -0.44), (0.62, -0.34), (0.30, -0.32)]
+    outline = _smooth(half + [(0.0, -0.32)] + [(-x, y) for x, y in reversed(half[1:])], 7)
+    slab("korpus", outline, 0.56, shell, 0.23, z=0.28, segments=10)
+    for s in (-1, 1):
+        b = slab("bark", _smooth([(s * 0.58, 0.60), (s * 0.66, 0.84), (s * 0.98, 0.84), (s * 1.16, 0.62), (s * 0.88, 0.54)][::s], 6), 0.22, deep, 0.07, z=0.13, segments=6)
+        b.location.y -= 0.03
+        ring = lathe("kolnierz", [(0.30, 0.20), (0.30, 0.285), (0.27, 0.31), (0.235, 0.30), (0.20, 0.24), (0, 0.22)], deep)
+        ring.location = (s * 0.47, -0.20, 0)
+        stick = lathe("galka", [(0.10, 0.22), (0.10, 0.42), (0.19, 0.45), (0.215, 0.49), (0.21, 0.53), (0.175, 0.545), (0.13, 0.515), (0, 0.505)], rubber)
+        stick.location = (s * 0.47, -0.20, 0)
+        rim = lathe("rant", [(0.182, 0.546), (0.200, 0.552), (0.216, 0.530)], cream)
+        rim.location = stick.location
+    slab("touchpad", rounded(0.78, 0.44, 0.07), 0.08, mat("pad_plytka", "#55546a", 0.35, coat=0.4), 0.025, z=0.325).location.y = 0.31
+    slab("swiatlo", rounded(0.42, 0.045, 0.02), 0.05, glow("#ffb545", 2.2), 0.012, z=0.325).location.y = 0.575
+    a, b = 0.235, 0.083
+    plus = [(-b, b), (-b, a), (b, a), (b, b), (a, b), (a, -b), (b, -b), (b, -a), (-b, -a), (-b, -b), (-a, -b), (-a, b)]
+    cross = slab("krzyzak", plus[::-1], 0.14, cream, 0.03, z=0.385)
+    cross.location.x, cross.location.y = -0.93, 0.24
+    for dx, dy, color in ((0, 0.19, "#35c48f"), (0.19, 0, "#f0564a"), (0, -0.19, "#4f93ea"), (-0.19, 0, "#ee7fc8")):
+        k = lathe("przycisk", [(0.098, 0.24), (0.098, 0.365), (0.08, 0.39), (0, 0.398)], mat("p" + color, color, 0.28, coat=0.6))
+        k.location = (0.93 + dx, 0.24 + dy, 0)
+
+
+def keyboard():
+    """Mała klawiatura: kremowe klawisze, a WSAD na pomarańczowo."""
+    base, cream, hot = mat("klaw_spod", "#3d3c4b", 0.45, coat=0.3), mat("klaw", "#f4ead6", 0.42, coat=0.3), mat("wsad", "#ff9d2e", 0.38, coat=0.4)
+    slab("podstawa", rounded(3.12, 1.36, 0.16), 0.24, base, 0.07, z=0.0, segments=6)
+    step = 0.285
+    for row, (n, shift) in enumerate(((10, 0.0), (10, 0.07), (9, 0.16))):
+        for i in range(n):
+            x = -1.285 + shift + i * step + (0.0 if n == 10 else 0.0)
+            lit = (row, i) in ((0, 2), (1, 1), (1, 2), (1, 3))
+            k = slab("k", rounded(0.245, 0.245, 0.05, 5), 0.17, hot if lit else cream, 0.045, z=0.13 if not lit else 0.15, segments=4)
+            k.location.x, k.location.y = x, 0.44 - row * step
+    for x, w in ((-1.19, 0.44), (-0.02, 1.72), (1.16, 0.46)):
+        k = slab("k", rounded(w, 0.245, 0.05, 5), 0.17, cream, 0.045, z=0.13, segments=4)
+        k.location.x, k.location.y = x, 0.44 - 3 * step
+
+
+def desk_mouse():
+    """Ta sama myszka co w podpowiedziach, tylko w skosie i z kablem."""
+    mouse("kolko")
+    _tube([(0, 0.80, 0.02), (0, 1.10, 0.02), (0.10, 1.34, 0.02), (0.34, 1.42, 0.02), (0.52, 1.60, 0.02)], 0.045, mat("kabel", "#3a2f33", 0.6))
+
+
+def split_tv():
+    """Telewizor z dwoma ekranami: w grze pod ramką rysują się kolory graczy (LocalPanel). Ekrany są puste na wylot."""
+    fresh(120)
+    wood, trim = mat("tv_drewno", "#8a4f26", 0.5, coat=0.25), mat("tv_listwa", "#3b2b26", 0.5, coat=0.3)
+    hole = lambda cx: [(x + cx, y + 0.02) for x, y in rounded(2.56, 2.16, 0.13)][::-1]
+    slab("rama", rounded(5.72, 2.60, 0.26, 14), 0.42, wood, 0.09, z=0.20, segments=8, holes=[hole(-1.355), hole(1.355)])
+    for cx in (-1.355, 1.355):
+        inner = [(x + cx, y + 0.02) for x, y in rounded(2.52, 2.12, 0.11)][::-1]
+        slab("listwa", [(x + cx, y + 0.02) for x, y in rounded(2.68, 2.28, 0.19)], 0.16, trim, 0.045, z=0.28, segments=5, holes=[inner])
+    studio(5.0, 3.0, 1.15)
+    store("telewizor", shadow(shoot(600, 290, (0, 0)), drop=(1, 6), blur=7, power=0.5))
 
 
 # --- Telefon służbowy -----------------------------------------------------------------------------
@@ -2825,12 +2913,14 @@ ITEMS = {
     "ubior_skora": (wear_skin, {"view": (-0.32, -1, 0.10), "size": 118, "neutral": True}), 
     "ubior_kask": (wear_helmet, {"view": (-0.55, -1, 0.22), "size": 118, "neutral": True}),
     "stoper": (stopwatch, {"view": (-0.22, -1, 0.14), "size": 130}),
+    "pad": (gamepad, {"view": (-0.16, -0.95, 1.25), "zoom": 1.10}), "klawiatura": (keyboard, {"view": (-0.20, -0.95, 1.20), "size": 170, "zoom": 1.08}),
+    "mysz": (desk_mouse, {"view": (-0.30, -0.95, 1.15), "size": 110}),
     "mikrofon": (microphone, {"view": (-0.25, -1, 0.24), "size": 110}),
 }
 
 if __name__ == "__main__":
     jobs = {"karton_" + k: (carton, k) for k in CARTONS}
-    jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
+    jobs |= {"podkladka": (clipboard,), "klips": (clip,), "etykieta": (button,), "karta": (card,), "klawisz": (key,), "identyfikator": (badge,), "tablica": (plate,), "ikona": (icon,), "telewizor": (split_tv,), "rowek": (groove,), "miarka": (tape_measure,), "slad_kubka": (coffee_ring,),
              "notes": (notepad,), "notatka": (note,), "tasma": (tape_bit,), "flamaster": (marks,), "kieszen": (pocket,), "szef": (boss_photo,), "myszki": (mice,), "komorka": (phone_case,), "komorka_szklo": (phone_glass,)}
     jobs |= {"dzwoni_" + k: (caller, k) for k in CALLERS}
     jobs |= {k: (chip, k) for k in CHIPS} | {k: (compass_mark, k) for k in MARKS}

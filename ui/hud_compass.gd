@@ -53,6 +53,8 @@ func _ready() -> void:
 
 
 func _fit_width() -> void:
+	if not is_inside_tree():
+		return
 	var w: float = clampf(get_viewport_rect().size.x * WIDTH_FRACTION, MIN_WIDTH, MAX_WIDTH)
 	offset_left = -w * 0.5
 	offset_right = w * 0.5

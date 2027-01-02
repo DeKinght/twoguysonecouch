@@ -2,11 +2,13 @@ extends Control
 ## Menu główne "Two Guys One Couch": kartony z pozycjami (MenuCarton), a strony na podkładce z klipsem (Clipboard):
 ## wybór zapisu (3 sloty i tryb kreatywny) i hostowanie, dołączanie, lobby, ustawienia. Tło rusza się w MenuBackdrop.
 ##
-## Gra łączy się przez Steam (lobby + SteamMultiplayerPeer w Net). W buildach
+## Gra łączy się przez Steam (lobby + SteamMultiplayerPeer w Net). „Lokalnie” gra się bez niego: samemu albo we dwóch
+## na podzielonym ekranie (Couch). W buildach
 ## debugowych jest dodatkowo ukryty "test lokalny" po IP - do testów kilku okien
 ## na jednym komputerze (jedno konto Steam nie połączy się samo ze sobą).
 
-enum Page { MAIN, SLOTS, JOIN, LOBBY, SETTINGS, LAN }
+enum Page { MAIN, SLOTS, JOIN, LOBBY, SETTINGS, LAN, LOCAL }
+enum Way { STEAM, LAN, SOLO, SPLIT }            ## skąd przyszło się po firmę
 
 const VERSION_TEXT: String = "prototype v0.1"
 const LEFT: float = 96.0                             ## lewy margines wszystkiego
@@ -48,7 +50,8 @@ var _wait_time: float = 0.0
 
 # Wybór zapisu
 var _cards: VBoxContainer
-var _over_ip: bool = false       ## host z testu lokalnego (po IP), a nie przez Steama
+var _way: int = Way.STEAM
+var _local: LocalPanel
 
 # Test lokalny (IP)
 var _map_select: OptionButton
@@ -56,9 +59,16 @@ var _ip_edit: LineEdit
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = UITheme.paper_theme()
+	if Couch.role == Couch.GUEST:
+		Net.input_locked = false
+		Settings.menu_open = false
+		set_process(false)
+		set_process_unhandled_input(false)
+		Couch.wait_screen(self)
+		return
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Net.input_locked = false
 	Settings.menu_open = false
@@ -79,6 +89,9 @@ func _ready() -> void:
 	Net.lobby_ready.connect(func() -> void: _show(Page.LOBBY))
 	Net.connection_failed.connect(func() -> void: _toast(Net.status_message, true))
 	Net.lobby_list_received.connect(_fill_lobby_list)
+	Couch.failed.connect(func(why: String) -> void:
+		_show(Page.LOCAL)
+		_toast(why, true))
 
 	# Powrót z gry: połączenie trwa, więc od razu lobby.
 	if _in_lobby():
@@ -106,7 +119,7 @@ func _process(delta: float) -> void:
 
 ## Esc cofa z podstrony, a strzałki zaznaczają pierwszą pozycję, gdy nic nie jest zaznaczone.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and _current in [Page.SLOTS, Page.JOIN, Page.SETTINGS, Page.LAN]:
+	if event.is_action_pressed("ui_cancel") and _current in [Page.SLOTS, Page.JOIN, Page.SETTINGS, Page.LAN, Page.LOCAL]:
 		_go_back()
 		get_viewport().set_input_as_handled()
 	elif (event.is_action_pressed("ui_down") or event.is_action_pressed("ui_up")) and get_viewport().gui_get_focus_owner() == null and _current == Page.MAIN:
@@ -126,6 +139,7 @@ func _build_layout() -> void:
 	_pages[Page.LOBBY] = _build_lobby_page()
 	_pages[Page.SETTINGS] = _build_settings_page()
 	_pages[Page.LAN] = _build_lan_page()
+	_pages[Page.LOCAL] = _build_local_page()
 	for key: int in _pages:
 		var page: Control = _pages[key]
 		page.visible = false
@@ -270,9 +284,10 @@ func _muted(text: String) -> Label:
 func _build_main_page() -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
-	_play = MenuCarton.make("PLAY", "graj", "kanapa", func() -> void: _choose_slot(false))
+	_play = MenuCarton.make("PLAY", "graj", "kanapa", _choose_slot.bind(Way.STEAM))
 	var join := MenuCarton.make("Join a Crew", "dolacz", "telefon", func() -> void: _show(Page.JOIN))
-	_cartons = [_play, join,
+	var here := MenuCarton.make("Play Locally", "lokalnie", "pad", func() -> void: _show(Page.LOCAL))
+	_cartons = [_play, join, here,
 		MenuCarton.make("Settings", "ustawienia", "narzedzia", func() -> void: _show(Page.SETTINGS)),
 		MenuCarton.make("Quit", "wyjdz", "drzwi", func() -> void: get_tree().quit())]
 	for c: MenuCarton in _cartons:
@@ -315,12 +330,15 @@ func _back_button() -> Button:
 
 
 func _go_back() -> void:
+	if _current == Page.SLOTS and not _in_lobby() and _way in [Way.SOLO, Way.SPLIT]:
+		_show(Page.LOCAL)
+		return
 	_show(Page.LOBBY if _in_lobby() else Page.MAIN)
 
 
-func _choose_slot(over_ip: bool) -> void:
-	_over_ip = over_ip
-	if not over_ip:
+func _choose_slot(way: int) -> void:
+	_way = way
+	if way != Way.LAN:
 		Net.level_scene = Net.LEVELS.values()[0]
 	_show(Page.SLOTS)
 
@@ -348,8 +366,10 @@ func _on_slot_chosen(index: int, card: SaveCard) -> void:
 		Company.set_mode(card.career)
 	if _in_lobby():  # zmiana firmy w gotowym lobby
 		_show(Page.LOBBY)
-	elif _over_ip:
+	elif _way == Way.LAN:
 		_on_lan_host()
+	elif _way != Way.STEAM:
+		_on_local_host()
 	else:
 		_on_host_pressed()
 
@@ -420,6 +440,15 @@ func _build_settings_page() -> Control:
 	return page
 
 
+func _build_local_page() -> Control:
+	var page := _page("Play Locally", 640.0, "FORM 2-P   ONE COUCH, TWO BACKS")
+	page.side.add_child(_back_button())
+	_local = LocalPanel.new()
+	_local.go.connect(func() -> void: _choose_slot(Way.SPLIT if _local.split else Way.SOLO))
+	page.body.add_child(_local)
+	return page
+
+
 func _build_lan_page() -> Control:
 	var page := _page("Local Test", 560.0, "FORM 0-X   STAFF ONLY")
 	page.side.add_child(_back_button())
@@ -430,7 +459,7 @@ func _build_lan_page() -> Control:
 	_map_select.selected = maxi(0, Net.LEVELS.values().find(Net.level_scene))
 	_map_select.item_selected.connect(func(index: int) -> void: Net.level_scene = Net.LEVELS.values()[index])
 	page.body.add_child(_map_select)
-	page.body.add_child(_button("Host (IP)", "PrimaryButton", _choose_slot.bind(true)))
+	page.body.add_child(_button("Host (IP)", "PrimaryButton", _choose_slot.bind(Way.LAN)))
 	page.body.add_child(HSeparator.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -531,6 +560,39 @@ func _join(lobby: int) -> void:
 func _on_leave_lobby() -> void:
 	Net.leave()
 	_show(Page.MAIN)
+
+
+## Bez lobby: sam rusza od razu, we dwóch zaraz po tym, jak otworzy się drugie okno.
+func _on_local_host() -> void:
+	if not Net.steam_ready:
+		Net.local_name = "Player 1"
+	var err: Error = Couch.start_split() if _way == Way.SPLIT else Couch.start_solo()
+	if err == ERR_UNAVAILABLE:
+		return                                                  # powód podał już Couch.failed
+	if err != OK:
+		_show(Page.LOCAL)
+		_toast("Can't start the game (code %d)." % err, true)
+		return
+	if _way == Way.SPLIT:
+		for key: int in _pages:
+			(_pages[key] as Control).visible = false
+		_toast_label.text = ""
+		_wait_for_two()
+		return
+	Company.ensure_saved()
+	Net.start_game()
+
+
+func _wait_for_two() -> void:
+	_toast("Setting up the second screen…")
+	_toast_tween.kill()                                         # zostaje, dopóki druga połowa się nie otworzy
+	while Couch.role == Couch.HOST and Net.names.size() < 2:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if Couch.role == Couch.HOST:
+		Company.ensure_saved()
+		Net.start_game()
 
 
 func _on_lan_host() -> void:

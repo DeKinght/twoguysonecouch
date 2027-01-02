@@ -400,7 +400,7 @@ func _ready() -> void:
 		interactor.player = self
 		camera.add_child(interactor)
 		camera.make_current()
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
 		camera.clear_current(false)
 		$HUD.queue_free()
@@ -515,7 +515,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Esc obsługuje menu pauzy (ui/pause_menu.gd), tutaj tylko kamera.
 	if Settings.input_blocked():
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Couch.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if _down_timer > 0.0:
 			return
 		var sens: float = mouse_sensitivity * Settings.sensitivity_mult
@@ -537,8 +537,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pitch = clampf(_pitch - event.relative.y * sens, -1.5, 1.5)
 		head.rotation.x = _pitch
 	elif event is InputEventMouseButton and event.pressed \
-			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			and Couch.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif minigame != null and (event is InputEventKey or event is InputEventMouseButton) and minigame.key(event):
 		get_viewport().set_input_as_handled()
 

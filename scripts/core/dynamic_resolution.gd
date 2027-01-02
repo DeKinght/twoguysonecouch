@@ -43,6 +43,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gpu-budget="):
 			_budget = float(a.trim_prefix("--gpu-budget="))
+	if Couch.split():
+		_budget *= 0.5              # dwa okna na jednej karcie
 	_viewport = get_viewport()
 	scale = STEPS[_step]
 	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), true)

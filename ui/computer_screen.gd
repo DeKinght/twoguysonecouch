@@ -183,7 +183,7 @@ func _sleep() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not _closing and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not _closing and Couch.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		play("klik" if event.pressed else "puszczenie", 0.05)
 		set_cursor(true, event.pressed)
 	if _booting() and event is InputEventKey and event.pressed and not event.is_echo() and not event.is_action("ui_cancel"):
@@ -216,7 +216,7 @@ func close() -> void:
 		return
 	_closing = true
 	set_cursor(false)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_root, "modulate:a", 0.0, 0.12)
 	if is_instance_valid(player):
@@ -228,7 +228,7 @@ func close() -> void:
 
 
 func _show_desktop() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_cursor(true)
 	_root.modulate.a = 1.0
 	_boot.start()

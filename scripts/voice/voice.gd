@@ -87,7 +87,8 @@ func _process(delta: float) -> void:
 
 
 func _update_mic(company: bool) -> void:
-	var wanted: bool = Settings.voice_mode != OFF and (company or preview or echo or _has_megaphone())
+	company = company and not Couch.split()      # obaj siedzą w jednym pokoju
+	var wanted: bool = Couch.role != Couch.GUEST and Settings.voice_mode != OFF and (company or preview or echo or _has_megaphone())
 	if not wanted:
 		broken = false
 		if mic.is_open():

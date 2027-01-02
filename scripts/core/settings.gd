@@ -6,6 +6,7 @@ extends Node
 signal changed
 
 const PATH: String = "user://settings.cfg"
+const GUEST_PATH: String = "user://settings_2.cfg"      ## drugi gracz na podzielonym ekranie: tylko jego wygląd i pad, reszta jak u pierwszego
 
 ## Zmiana domyślnych klawiszy: zapis ze starszą wersją nie przywraca starych (akcja -> [dawny klawisz, wersja ze zmianą]).
 const KEYS_VERSION: int = 3
@@ -31,6 +32,7 @@ const ACTIONS: Array = [
 	["flop", "Play dead (ragdoll)"],
 	["fork_up", "Forks up (forklift)"],
 	["fork_down", "Forks down (forklift)"],
+	["horn", "Horn"],
 	["radio", "Car radio: next station"],
 	["lean", "Lean out of the window (passenger)"],
 	["notes", "Job notebook"],
@@ -105,6 +107,10 @@ var voice_device: String = "Default"
 var voice_sense: float = 0.5
 var voice_usual: float = 0.0            ## zwykła głośność tego gracza na tym mikrofonie [dB] (VoiceMic.usual_db), 0 = jeszcze nieznana
 
+## Drugi gracz na podzielonym ekranie, dopóki nie przebierze się w garderobie: niebieski kask i zielona koszula.
+const SECOND_LOOK: Dictionary = {"skin": "d98e5f", "hair": "c7421c", "hat": "2b6fd0", "shirt": WorkerOutfit.Pattern.PLAID, "shirt_a": "3f9a4a", "shirt_b": "f6f3ec",
+	"pants": WorkerOutfit.Pattern.PLAIN, "pants_a": "7a5430", "pants_b": "f6f3ec", "boots": "3a3c44"}
+
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
 var look: Dictionary = WorkerLook.DEFAULT.duplicate()
 
@@ -161,13 +167,22 @@ func set_group_volume(group: String, value: float) -> void:
 	changed.emit()
 
 
+## Drugie okno podzielonego ekranu: głośność świata 0..1 (Couch). Własne kliknięcia słychać zawsze.
+var _mix: float = 1.0
+
+
+func mix(k: float) -> void:
+	_mix = k
+	_apply_volume()
+
+
 func _apply_volume() -> void:
 	var bus: int = AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, master_volume <= 0.001)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.001)))
 	for entry: Array in SOUND_GROUPS:
 		var idx: int = AudioServer.get_bus_index(entry[0])
-		var v: float = float(group_volume.get(entry[0], 1.0))
+		var v: float = float(group_volume.get(entry[0], 1.0)) * (_mix if entry[0] != "UI" else 1.0)
 		AudioServer.set_bus_mute(idx, v <= 0.001)
 		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
 
@@ -669,6 +684,13 @@ static func _loop_key() -> String:
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
+	if Couch.role == Couch.GUEST:
+		cfg.set_value("pad", "speed", pad_speed)
+		cfg.set_value("pad", "invert", pad_invert)
+		cfg.set_value("pad", "rumble", pad_rumble)
+		cfg.set_value("player", "look", look)
+		SafeConfig.write(cfg, GUEST_PATH)
+		return
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
 	cfg.set_value("pad", "speed", pad_speed)
 	cfg.set_value("pad", "invert", pad_invert)
@@ -709,6 +731,15 @@ func _save() -> void:
 
 func _load() -> void:
 	var cfg := SafeConfig.read(PATH)
+	if Couch.role == Couch.GUEST:
+		cfg = cfg if cfg != null else ConfigFile.new()
+		cfg.set_value("voice", "mode", VOICE_NAMES.size() - 1)      # jeden pokój, jeden mikrofon
+		cfg.set_value("player", "look", SECOND_LOOK)
+		var own := SafeConfig.read(GUEST_PATH)
+		if own != null:
+			for part: Array in [["pad", "speed"], ["pad", "invert"], ["pad", "rumble"], ["player", "look"]]:
+				if own.has_section_key(part[0], part[1]):
+					cfg.set_value(part[0], part[1], own.get_value(part[0], part[1]))
 	if cfg == null:
 		return
 	sensitivity_mult = clampf(float(cfg.get_value("mouse", "sensitivity", 1.0)), 0.1, 3.0)

@@ -50,7 +50,7 @@ func _ready() -> void:
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
 	add_to_group("pad_screen")
 	player.grabber.release()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	_play("okno")
 	_root.modulate.a = 0.0
@@ -63,7 +63,7 @@ func _exit_tree() -> void:
 
 
 func close() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()
 
 

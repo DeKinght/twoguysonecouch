@@ -10,7 +10,7 @@ const TALK_TAB: int = 1
 const KEY_GROUPS: Array = [
 	["Movement", ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch"]],
 	["Hands & Gear", ["grab", "throw", "rotate", "interact", "pocket_1", "pocket_2", "drop_gear", "torch"]],
-	["Vehicles", ["radio", "lean", "fork_up", "fork_down"]],
+	["Vehicles", ["horn", "radio", "lean", "fork_up", "fork_down"]],
 	["Creative Mode", ["build", "build_remove"]],
 	["Crew & Other", []],
 ]

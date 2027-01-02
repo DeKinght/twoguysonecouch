@@ -112,6 +112,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
+	if Couch.role == Couch.GUEST:
+		return                                       # to okno nigdy nie jest aktywne, pad dochodzi z pierwszego
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_away = true
 		_let_go()
@@ -130,6 +132,27 @@ func _on_connection(device: int, connected: bool) -> void:
 		_send("ui_cancel", false)
 
 
+## Pad, na którym gra ten gracz.
+func device() -> int:
+	return _dev
+
+
+## Drugie okno podzielonego ekranu: gra się w nim tylko tym padem.
+func take_over(id: int) -> void:
+	_dev = id
+	_use(true)
+
+
+func center_pointer() -> void:
+	if _cursor == Vector2.ZERO:
+		_cursor = get_viewport().get_visible_rect().size * 0.5
+
+
+## Kursor: prawdziwa mysz, a w drugim oknie podzielonego ekranu własny.
+func pointer() -> Vector2:
+	return _cursor if Couch.role == Couch.GUEST else get_viewport().get_mouse_position()
+
+
 # --- Co gracz akurat robi --------------------------------------------------------------------------------------------
 
 func _me() -> Player:
@@ -140,7 +163,7 @@ func _look_around() -> void:
 	var p: Player = _me()
 	var mode: int = FOOT
 	var where: int = 0
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if Couch.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		mode = MENU
 	elif p != null and is_instance_valid(p.minigame):
 		mode = GAME
@@ -276,6 +299,8 @@ func _use(on: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if Couch.takes(event):
+			return
 		if _away or event is InputEventJoypadMotion and absf(event.axis_value) < PULL:
 			return
 		# Jeden pad widziany dwa razy (np. DS4Windows obok prawdziwego) nie może wciskać wszystkiego podwójnie.
@@ -292,7 +317,7 @@ func _input(event: InputEvent) -> void:
 				_button(BUTTONS[event.button_index], event.pressed)
 		else:
 			_use(true)
-	elif active and event.device != DEVICE:
+	elif active and event.device != DEVICE and Couch.role != Couch.GUEST:
 		if (event is InputEventKey or event is InputEventMouseButton) and event.pressed:
 			_use(false)
 		elif event is InputEventMouseMotion and event.relative.length() > 3.0 and Time.get_ticks_msec() - _warped > 250:
@@ -384,7 +409,7 @@ func _click(button: MouseButton, down: bool, amount: float = 1.0) -> void:
 	ev.button_index = button
 	ev.pressed = down
 	ev.factor = amount
-	ev.position = get_viewport().get_final_transform() * get_viewport().get_mouse_position()
+	ev.position = get_viewport().get_final_transform() * pointer()
 	ev.global_position = ev.position
 	ev.button_mask = Input.get_mouse_button_mask()
 	if button == MOUSE_BUTTON_LEFT:
@@ -500,7 +525,7 @@ func _mouse(by: Vector2) -> void:
 	ev.device = DEVICE
 	ev.relative = by
 	ev.screen_relative = by
-	ev.position = get_viewport().get_mouse_position()
+	ev.position = pointer()
 	ev.global_position = ev.position
 	ev.button_mask = Input.get_mouse_button_mask()
 	get_viewport().push_input(ev, true)
@@ -511,7 +536,7 @@ func _mouse(by: Vector2) -> void:
 func _menu_sticks(left: Vector2, right: Vector2, delta: float) -> void:
 	if left != Vector2.ZERO:
 		if not _moving:
-			_cursor = get_viewport().get_mouse_position()
+			_cursor = pointer()
 		_moving = true
 		var speed: float = CURSOR_SPEED * pow(left.length(), 0.8)
 		var under: Control = get_viewport().gui_get_hovered_control()
@@ -544,7 +569,8 @@ func _put_cursor(at: Vector2) -> void:
 	var old: Vector2 = _cursor
 	_cursor = at.clamp(Vector2.ZERO, view.get_visible_rect().size - Vector2.ONE)
 	_warped = Time.get_ticks_msec()
-	view.warp_mouse(_cursor)
+	if Couch.role != Couch.GUEST:
+		view.warp_mouse(_cursor)
 	var ev := InputEventMouseMotion.new()
 	ev.device = DEVICE
 	var xf: Transform2D = view.get_final_transform()
@@ -558,7 +584,7 @@ func _put_cursor(at: Vector2) -> void:
 
 ## Krzyżak: kursor przeskakuje na najbliższy przycisk w tę stronę. Na suwaku lewo i prawo zmieniają wartość, a na końcu listy lista się przewija.
 func _hop(way: Vector2) -> void:
-	_cursor = get_viewport().get_mouse_position()
+	_cursor = pointer()
 	var all: Array = []
 	_collect(get_tree().root, 0, get_viewport().get_visible_rect(), all)
 	all.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or a[0] == b[0] and a[1] < b[1])
@@ -653,7 +679,9 @@ func _collect(n: Node, layer: int, clip: Rect2, out: Array) -> void:
 # --- Drgania ---------------------------------------------------------------------------------------------------------
 
 func rumble(weak: float, strong: float, time: float) -> void:
-	if active and Settings.pad_rumble:
+	if Couch.role == Couch.GUEST and Settings.pad_rumble:
+		Couch.rumble(clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), time)
+	elif active and Settings.pad_rumble:
 		Input.start_joy_vibration(_dev, clampf(weak, 0.0, 1.0), clampf(strong, 0.0, 1.0), time)
 
 

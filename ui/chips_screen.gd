@@ -20,7 +20,7 @@ var _age: float = 0.0
 func _ready() -> void:
 	layer = 20
 	Settings.menu_open = true             # blokuje ruch, E i chwytanie
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	var clicks := ClickSounds.new()
 	clicks.cursor = true
@@ -163,5 +163,5 @@ func buy() -> void:
 
 
 func close() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()

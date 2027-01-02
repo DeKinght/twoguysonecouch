@@ -29,7 +29,7 @@ func _ready() -> void:
 	layer = 20
 	add_to_group("summary")
 	Net.input_locked = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.7)
@@ -136,7 +136,7 @@ func _add_close(box: VBoxContainer) -> void:
 	close.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close.pressed.connect(func() -> void:
 		Net.input_locked = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		queue_free())
 	UITheme.juice(close)
 	box.add_child(close)

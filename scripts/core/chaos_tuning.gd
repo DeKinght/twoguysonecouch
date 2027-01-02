@@ -234,12 +234,12 @@ func toggle_panel() -> void:
 			return  # inne menu (pauza, komputer) już jest otwarte albo nie ma jeszcze postaci
 		_layer.visible = true
 		Settings.menu_open = true  # blokuje ruch i chwytanie, mysz do suwaków
-		_prev_mouse_mode = Input.mouse_mode
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_prev_mouse_mode = Couch.mouse_mode
+		Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	else:
 		_layer.visible = false
 		Settings.menu_open = false
-		Input.mouse_mode = _prev_mouse_mode
+		Couch.mouse_mode = _prev_mouse_mode
 
 
 func _build_panel() -> void:

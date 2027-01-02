@@ -53,6 +53,7 @@ var input_locked: bool = false
 ## Wybrana przez hosta mapa (ścieżka sceny z LEVELS).
 var level_scene: String = LEVELS.values()[0]
 var local_name: String = "Player"
+var local_port: int = 0           ## port gry na jednym komputerze (host_local)
 var status_message: String = ""
 ## peer_id -> nazwa gracza
 var names: Dictionary = {}
@@ -92,6 +93,9 @@ func _process(_delta: float) -> void:
 # --- Steam: start -------------------------------------------------------------------
 
 func _init_steam() -> void:
+	if Couch.role == Couch.GUEST:
+		local_name = "Player 2"
+		return
 	if not Engine.has_singleton("Steam"):
 		steam_status = "GodotSteam addon is missing."
 		return
@@ -128,6 +132,24 @@ func host_game(port: int = DEFAULT_PORT) -> Error:
 	names = {1: local_name}
 	player_list_changed.emit()
 	return OK
+
+
+## Gra na jednym komputerze (Couch): słucha tylko na 127.0.0.1, na pierwszym wolnym porcie. guests = ilu może dołączyć.
+func host_local(guests: int) -> Error:
+	var err: Error = ERR_CANT_CREATE
+	for i in 20:
+		var peer := ENetMultiplayerPeer.new()
+		peer.set_bind_ip("127.0.0.1")
+		local_port = randi_range(20000, 45000)
+		err = peer.create_server(local_port, maxi(guests, 1))
+		if err != OK:
+			continue
+		multiplayer.multiplayer_peer = peer
+		peer.refuse_new_connections = guests == 0
+		names = {1: local_name}
+		player_list_changed.emit()
+		break
+	return err
 
 
 func join_game(ip: String, port: int = DEFAULT_PORT) -> Error:
@@ -236,6 +258,7 @@ func _on_join_requested(requested_lobby_id: int, _friend_steam_id: int) -> void:
 
 func leave() -> void:
 	_cancel_loading()
+	Couch.stop.call_deferred()
 	# Host wychodzi w środku zlecenia: znikający ludzie i auta nie wołają już do gości, których nie ma.
 	var link: MultiplayerPeer = multiplayer.multiplayer_peer
 	if is_inside_tree() and link != null and link.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
@@ -519,6 +542,9 @@ func _on_connection_failed() -> void:
 
 func _on_server_disconnected() -> void:
 	leave()
+	if Couch.role == Couch.GUEST:
+		get_tree().quit()
+		return
 	status_message = "Lost connection to the host."
 	disconnected_from_host.emit()
 	get_tree().change_scene_to_file(MENU_SCENE)

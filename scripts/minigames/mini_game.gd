@@ -263,6 +263,7 @@ func _seat_players() -> void:
 		if p.is_local:
 			me = i
 			_in_t = 0.0
+			add_to_group("split_wide")
 			p.grabber.release()
 			p.emotes.local_input(false)   # zamyka koło emotek
 		joined(i, p)
@@ -286,6 +287,7 @@ func _free_player(p: Player) -> void:
 	if not p.is_local:
 		return
 	me = -1
+	remove_from_group("split_wide")
 	p.velocity = Vector3.ZERO
 	p.reset_view()
 	if cam != null and is_inside_tree() and cam.is_inside_tree():

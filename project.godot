@@ -25,6 +25,7 @@ config/windows_native_icon="res://icon.ico"
 [autoload]
 
 InputSetup="*res://scripts/core/input_setup.gd"
+Couch="*res://scripts/net/couch.gd"
 Settings="*res://scripts/core/settings.gd"
 TwoSided="*res://scripts/core/two_sided.gd"
 Net="*res://scripts/net/net.gd"

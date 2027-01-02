@@ -44,7 +44,7 @@ func _ready() -> void:
 ## F11 przełącza pełny ekran / okno (przydatne przy testach dwóch instancji na jednym PC).
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_F11:
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_F11 and not Couch.split():
 		var fullscreen: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(
 			DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)

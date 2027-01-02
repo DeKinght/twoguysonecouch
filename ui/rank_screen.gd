@@ -28,7 +28,7 @@ func _ready() -> void:
 	layer = 21                             # nad podsumowaniem, pod pismami z banku
 	add_to_group("rank_screen")
 	Net.input_locked = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var dim := ColorRect.new()
 	dim.color = Color(0.06, 0.03, 0.02, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -144,7 +144,7 @@ func _fill_deeds(note: BossNote) -> void:
 
 func close() -> void:
 	Net.input_locked = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()
 
 

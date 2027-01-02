@@ -41,8 +41,10 @@ func _main(screen: Vector2i, port: int) -> void:
 	Net.host_game(port)
 	Net.names[2] = "Kowalski"
 	Net.names[3] = "Zdzisław Brzęczyszczykiewicz-Nowak"
-	for page: String in ["SLOTS", "JOIN", "SETTINGS", "LAN", "LOBBY"]:
+	for page: String in ["SLOTS", "JOIN", "SETTINGS", "LAN", "LOCAL", "LOBBY"]:
 		menu._show(menu.Page[page])
+		if page == "LOCAL":
+			menu._local._pick(true)                     # wyższa wersja: podzielony ekran
 		await _frames(40)
 		var sheet: Control = menu._pages[menu.Page[page]]
 		if page == "SLOTS":                          # najwyższe karty: wszystkie zapisy pełne, także tryb kreatywny

@@ -130,7 +130,7 @@ func close() -> void:
 		return
 	_closing = true
 	ComputerScreen.set_cursor(false)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_panel, "position:x", PANEL_HIDE, 0.22)
 	if is_instance_valid(player):
@@ -143,7 +143,7 @@ func close() -> void:
 func _show_menu() -> void:
 	_shown = true
 	add_to_group("pad_screen")
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_panel, "position:x", PANEL_X, 0.35)

@@ -8,6 +8,8 @@ const BAK: String = ".bak"
 
 
 static func write(cfg: ConfigFile, path: String) -> void:
+	if Couch.role == Couch.GUEST and path != Settings.GUEST_PATH:
+		return  # drugie okno podzielonego ekranu: zapisy należą do pierwszego
 	if cfg.save(path + TMP) != OK:
 		return  # np. pełny dysk - stary zapis zostaje nietknięty
 	if FileAccess.file_exists(path):
@@ -33,6 +35,8 @@ static func exists(path: String) -> bool:
 
 
 static func wipe(path: String) -> void:
+	if Couch.role == Couch.GUEST:
+		return
 	for at: String in [path, path + TMP, path + BAK]:
 		if FileAccess.file_exists(at):
 			DirAccess.remove_absolute(at)

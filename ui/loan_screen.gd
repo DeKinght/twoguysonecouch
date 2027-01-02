@@ -24,7 +24,7 @@ func _ready() -> void:
 		return
 	add_to_group("loan_screen")
 	Net.input_locked = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_letter()
 
 
@@ -190,7 +190,7 @@ func _exit_tree() -> void:
 func _close() -> void:
 	if get_tree().get_first_node_in_group("summary") == null:  # pod spodem może czekać podsumowanie zlecenia
 		Net.input_locked = false
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Couch.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	queue_free()
 
 
