@@ -144,13 +144,18 @@ func take_over(id: int) -> void:
 
 
 func center_pointer() -> void:
-	if _cursor == Vector2.ZERO:
+	if _cursor == Vector2.ZERO or not get_viewport().get_visible_rect().has_point(_cursor):
 		_cursor = get_viewport().get_visible_rect().size * 0.5
 
 
 ## Kursor: prawdziwa mysz, a w drugim oknie podzielonego ekranu własny.
 func pointer() -> Vector2:
-	return _cursor if Couch.role == Couch.GUEST else get_viewport().get_mouse_position()
+	return _cursor if Couch.own_cursor() else get_viewport().get_mouse_position()
+
+
+## Mysz pierwszego gracza na podzielonym ekranie przesuwa ten sam kursor (Couch).
+func move_pointer(by: Vector2) -> void:
+	_cursor = (_cursor + by).clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - Vector2.ONE)
 
 
 # --- Co gracz akurat robi --------------------------------------------------------------------------------------------
@@ -569,7 +574,7 @@ func _put_cursor(at: Vector2) -> void:
 	var old: Vector2 = _cursor
 	_cursor = at.clamp(Vector2.ZERO, view.get_visible_rect().size - Vector2.ONE)
 	_warped = Time.get_ticks_msec()
-	if Couch.role != Couch.GUEST:
+	if not Couch.own_cursor():
 		view.warp_mouse(_cursor)
 	var ev := InputEventMouseMotion.new()
 	ev.device = DEVICE

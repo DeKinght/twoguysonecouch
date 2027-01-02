@@ -94,7 +94,7 @@ func _pause(port: int) -> void:
 	_ok(menu._quit.danger and not menu._leave.danger and menu._leave.caption == "Quit to Menu", "pyta tylko jeden karton naraz")
 	menu._new.pressed.emit()
 	_carton(menu._new)
-	await _frames(int(PauseMenu.ASK_SECONDS * 60.0) + 20)
+	await get_tree().create_timer(PauseMenu.ASK_SECONDS + 0.4).timeout
 	_ok(not menu._new.danger and menu._new.caption == "New Company" and menu._new.note == "", "po chwili pytanie znika")
 	menu._show_settings()
 	var panel: SettingsPanel = menu.find_children("*", "SettingsPanel", true, false)[0]

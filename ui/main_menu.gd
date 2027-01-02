@@ -584,8 +584,18 @@ func _on_local_host() -> void:
 
 
 func _wait_for_two() -> void:
-	_toast("Setting up the second screen…")
-	_toast_tween.kill()                                         # zostaje, dopóki druga połowa się nie otworzy
+	# Drugi egzemplarz startuje na całym ekranie z logo gry - pokazujemy to samo logo, więc nie widać, że to on.
+	var start: CanvasLayer = Couch.splash()
+	add_child(start)
+	while Couch.role == Couch.HOST and not Couch.mate_there():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	if Couch.role == Couch.HOST:
+		LoadingScreen.open("HQ").set_step("Setting up the second screen…")      # ten sam ekran zostaje aż do podziału (LoadingScreen.open)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	start.queue_free()
 	while Couch.role == Couch.HOST and Net.names.size() < 2:
 		await get_tree().process_frame
 		if not is_inside_tree():

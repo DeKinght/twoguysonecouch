@@ -2,8 +2,14 @@ extends Node
 ## Autoload "Couch": granie lokalnie. Sam (bez Steama) albo we dwóch na podzielonym ekranie.
 ##
 ## Podzielony ekran to drugi egzemplarz gry. Cała gra zakłada, że na jednym komputerze siedzi jeden gracz (kamera, HUD, wejście, RPC), więc zamiast
-## upychać dwóch w jednym oknie, pierwsze okno zwęża się do połowy ekranu, a na drugiej połowie staje drugie i dołącza do niego przez 127.0.0.1,
-## tak jak kolega przez Steama. Dzięki temu wszystko, co działa w sieci, działa i tutaj.
+## upychać dwóch w jednym programie, drugi egzemplarz dołącza do pierwszego przez 127.0.0.1, tak jak kolega przez Steama. Dzięki temu wszystko,
+## co działa w sieci, działa i tutaj.
+##
+## Na ekranie ma to być jedna gra. Pierwsze okno zawsze zajmuje cały ekran, a drugie czeka za jego brzegiem (_park). Menu i wczytywanie rysuje
+## pierwsze, na całej szerokości. Dopiero gdy OBAJ mają gotową mapę (LoadingScreen.close czeka na mate_loaded), pierwsze zaczyna rysować tylko
+## swoją połowę (_halve), a drugie wjeżdża na drugą.
+## Godot nie umie sam rysować kawałka okna z boku, więc obraz przypina się do połowy ręcznie (_pin), a mysz pierwszego gracza jest wtedy schowana
+## i porusza własnym kursorem (own_cursor, _follow_mouse) - tak samo jak pad w drugim oknie.
 ##
 ## Klawiaturę, mysz i oba pady czyta zawsze PIERWSZE okno (ono jedno jest aktywne), a pada drugiego gracza przesyła do drugiego okna (UDP na
 ## 127.0.0.1, _link). Numery padów w dwóch programach potrafią się różnić, a nieaktywne okno nie zawsze dostaje pady - tak nie ma to znaczenia.
@@ -52,6 +58,18 @@ var _away: bool = false
 var _been_in: bool = false         ## drugie okno: było już połączone
 var _mix: float = -1.0
 var _cursor: TextureRect = null
+var _halved: bool = false          ## pierwsze okno rysuje tylko swoją połowę
+var _half: Rect2i                  ## połowa tego gracza [piksele ekranu]
+var _front: bool = false           ## pierwsze okno już wraca na wierzch po starcie drugiego
+var _there: bool = false           ## drugie okno może zjechać za ekran
+var _splash: CanvasLayer = null    ## drugie okno: logo, póki nie zjedzie
+var _shown: bool = false           ## drugie okno: stoi na swojej połowie
+var _show: bool = false            ## drugie okno: pierwsze kazało się pokazać
+var _hidden: bool = false          ## pierwsze okno jest zminimalizowane
+var mate_size: Vector2i            ## prawdziwy rozmiar drugiego okna (test)
+var loads: int = 0                 ## ile razy wczytywaliśmy mapę (LoadingScreen)
+var _mate_loads: int = 0
+var _mate_done: bool = false
 
 
 ## Tryb myszy. W drugim oknie tylko udawany, a w pierwszym kursor nie wychodzi na cudzą połowę.
@@ -65,7 +83,7 @@ var mouse_mode: Input.MouseMode:
 				if _cursor != null:
 					_cursor.visible = v == Input.MOUSE_MODE_VISIBLE
 			HOST:
-				Input.mouse_mode = Input.MOUSE_MODE_CONFINED if v == Input.MOUSE_MODE_VISIBLE else v
+				_real_mouse()
 			_:
 				Input.mouse_mode = v
 	get:
@@ -78,6 +96,25 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(_on_joy)
 	if "--couch-guest" in OS.get_cmdline_user_args():
 		_be_guest()
+
+
+## Ten gracz ma własny kursor zamiast prawdziwej myszy.
+func own_cursor() -> bool:
+	return role == GUEST or _halved
+
+
+## Czy drugi gracz wczytał tę samą mapę co my.
+func mate_loaded() -> bool:
+	return _mate_loads >= loads and _mate_done
+
+
+## Drugie okno już działa i schowało się za brzeg ekranu.
+func mate_there() -> bool:
+	return _there
+
+
+func mate_started() -> bool:
+	return _mate_loads >= loads
 
 
 ## Dwa okna naraz.
@@ -208,8 +245,21 @@ func start_split() -> Error:
 	_age = 0.0
 	_buttons = 0
 	_axes.fill(0.0)
+	loads = 0
+	_mate_loads = 0
+	_mate_done = false
+	_hidden = false
+	_front = false
+	_there = false
 	var halves: Array[Rect2i] = _halves()
-	_squeeze(halves[1] if swapped else halves[0])
+	_half = halves[1] if swapped else halves[0]
+	var w: Window = get_window()
+	_old = {"mode": w.mode, "aspect": w.content_scale_aspect, "base": w.content_scale_size}
+	if w.mode != Window.MODE_FULLSCREEN:
+		w.mode = Window.MODE_FULLSCREEN
+	_make_cursor()
+	w.window_input.connect(_on_window_input)
+	mouse_mode = _mouse
 	_pid = OS.create_process(OS.get_executable_path(), _guest_args(halves[0] if swapped else halves[1]))
 	if _pid <= 0:
 		stop()
@@ -228,7 +278,7 @@ func _guest_args(half: Rect2i) -> PackedStringArray:
 		out.append_array(["--rendering-method", RenderingServer.get_current_rendering_method(), "--rendering-driver", RenderingServer.get_current_rendering_driver_name()])
 	if AudioServer.get_driver_name() == "Dummy":
 		out.append_array(["--audio-driver", "Dummy"])
-	out.append_array(["--windowed", "--resolution", "%dx%d" % [half.size.x, half.size.y], "--position", "%d,%d" % [half.position.x, half.position.y],
+	out.append_array(["--windowed", "--resolution", "%dx%d" % [half.size.x, half.size.y], "--position", "%d,%d" % [_park(half).x, _park(half).y],
 			"--", "--couch-guest", "--couch-port=%d" % Net.local_port, "--couch-link=%d" % _link.get_local_port(), "--couch-key=%d" % _key,
 			"--couch-rect=%d,%d,%d,%d" % [half.position.x, half.position.y, half.size.x, half.size.y]])
 	return out
@@ -243,20 +293,105 @@ static func _halves() -> Array[Rect2i]:
 	return [Rect2i(all.position, Vector2i(left, all.size.y)), Rect2i(all.position + Vector2i(left, 0), Vector2i(all.size.x - left, all.size.y))]
 
 
-func _squeeze(half: Rect2i) -> void:
-	var w: Window = get_window()
-	_old = {"mode": w.mode, "pos": w.position, "size": w.size, "borderless": w.borderless}
-	w.mode = Window.MODE_WINDOWED
-	_place(half)
-	mouse_mode = _mouse
+## Miejsce za brzegiem wszystkich monitorów: drugie okno czeka tam, aż jest co pokazać.
+static func _park(half: Rect2i) -> Vector2i:
+	var low: int = half.end.y
+	for i in DisplayServer.get_screen_count():
+		low = maxi(low, DisplayServer.screen_get_position(i).y + DisplayServer.screen_get_size(i).y)
+	return Vector2i(half.position.x, low + 200)
 
 
-func _place(half: Rect2i) -> void:
+## Pierwsze okno: cała szerokość (menu, wczytywanie) albo tylko własna połowa (gra).
+func _halve(on: bool) -> void:
+	if on == _halved:
+		return
+	_halved = on
 	var w: Window = get_window()
-	w.borderless = true
-	w.position = half.position
-	w.size = half.size
-	w.always_on_top = true                 # inaczej pasek zadań zasłania dół ekranu
+	if on:
+		var base := Vector2(_old["base"])
+		var k: float = minf(_half.size.x / base.x, _half.size.y / base.y)       # ta sama skala, którą miałoby okno wielkości połowy
+		w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		w.content_scale_size = Vector2i((Vector2(_half.size) / k).round())
+		Pad.center_pointer()
+	else:
+		w.content_scale_aspect = _old["aspect"]
+		w.content_scale_size = _old["base"]
+	_real_mouse()
+
+
+## Godot kładzie węższy obraz na środku okna - przesuwamy go na połowę gracza. Okno samo wraca na środek przy każdej zmianie rozmiaru i skali.
+func _pin() -> void:
+	var w: Window = get_window()
+	var screen: Vector2i = DisplayServer.screen_get_position(w.current_screen)
+	RenderingServer.viewport_attach_to_screen(w.get_viewport_rid(), Rect2(_half.position - screen, _half.size), w.get_window_id())
+
+
+func _real_mouse() -> void:
+	if _halved:
+		Input.mouse_mode = Input.MOUSE_MODE_CONFINED_HIDDEN if _mouse == Input.MOUSE_MODE_VISIBLE else Input.MOUSE_MODE_CAPTURED
+		_cursor.visible = _mouse == Input.MOUSE_MODE_VISIBLE
+		if _cursor.visible:
+			Pad.center_pointer()
+			DisplayServer.warp_mouse(_rest())
+	else:
+		Input.mouse_mode = _mouse
+		if _cursor != null:
+			_cursor.visible = false
+
+
+## Gdzie odpoczywa schowana prawdziwa mysz: środek połowy pierwszego gracza [piksele okna].
+func _rest() -> Vector2i:
+	return _half.get_center() - DisplayServer.screen_get_position(get_window().current_screen)
+
+
+## Menu na połowie ekranu: prawdziwa mysz jest schowana i co klatkę wraca na środek połowy, a o ile się ruszyła, o tyle jedzie nasz kursor.
+## (Złapana by nie działała: Godot nie podaje wtedy myszy przyciskom.)
+func _follow_mouse() -> void:
+	if not get_window().has_focus() or DisplayServer.get_name() == "headless":
+		return
+	var home: Vector2i = _rest() + get_window().position
+	var by: Vector2i = DisplayServer.mouse_get_position() - home
+	if by != Vector2i.ZERO:
+		DisplayServer.warp_mouse(_rest())
+		_glide(Vector2(by))
+
+
+## Ruch myszy o tyle pikseli ekranu.
+func _glide(by: Vector2) -> void:
+	var w: Window = get_window()
+	var xf: Transform2D = w.get_final_transform()
+	Pad.move_pointer(xf.affine_inverse().basis_xform(by))
+	var ev := InputEventMouseMotion.new()
+	ev.position = xf * Pad.pointer()
+	ev.global_position = ev.position
+	ev.relative = by
+	ev.screen_relative = by
+	ev.button_mask = Input.get_mouse_button_mask()
+	w.push_input(ev)
+
+
+## W menu na połowie ekranu prawdziwa mysz stoi gdzie indziej niż nasz kursor. Zanim okno rozda jej zdarzenie, dostaje ono miejsce kursora
+## (ten sam obiekt idzie dalej), więc przyciski działają jak zawsze.
+func _on_window_input(event: InputEvent) -> void:
+	if not _halved or _mouse != Input.MOUSE_MODE_VISIBLE or not event is InputEventMouse or event.device == Pad.DEVICE:
+		return
+	event.position = get_window().get_final_transform() * Pad.pointer()
+	event.global_position = event.position
+	if event is InputEventMouseMotion:
+		event.relative = Vector2.ZERO          # ruch liczy _follow_mouse
+		event.screen_relative = Vector2.ZERO
+
+
+func _make_cursor() -> void:
+	if _cursor != null:
+		return
+	var top := CanvasLayer.new()
+	top.layer = 125
+	add_child(top)
+	_cursor = TextureRect.new()
+	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cursor.visible = false
+	top.add_child(_cursor)
 
 
 ## Koniec podzielonego ekranu (wyjście do menu, drugi gracz sobie poszedł): okno wraca na cały ekran.
@@ -264,6 +399,8 @@ func stop() -> void:
 	var was: int = role
 	if was == GUEST:
 		return
+	if was == HOST:
+		_halve(false)
 	role = NONE
 	if was != HOST:
 		return
@@ -276,13 +413,9 @@ func stop() -> void:
 		if pid > 0 and OS.is_process_running(pid):
 			OS.kill(pid))
 	var w: Window = get_window()
-	w.always_on_top = false
+	w.window_input.disconnect(_on_window_input)
 	w.content_scale_factor = 1.0
-	w.borderless = _old["borderless"]
-	if _old["mode"] == Window.MODE_WINDOWED:
-		w.size = _old["size"]
-		w.position = _old["pos"]
-	else:
+	if w.mode != _old["mode"] and w.mode != Window.MODE_MINIMIZED:
 		w.mode = _old["mode"]
 	Input.mouse_mode = _mouse
 
@@ -316,10 +449,17 @@ func _process(delta: float) -> void:
 			_from_guest(got)
 		else:
 			_from_host(got)
+	if role == HOST:
+		_halve(Net.game_started and not LoadingScreen.busy())
 	var in_game: bool = _mouse == Input.MOUSE_MODE_CAPTURED and not LoadingScreen.busy() and get_tree().get_nodes_in_group("split_wide").is_empty()
 	var big: float = HUD_SCALE if in_game else 1.0
 	if get_window().content_scale_factor != big:
 		get_window().content_scale_factor = big
+	if _halved:
+		_pin()
+		if _mouse == Input.MOUSE_MODE_VISIBLE:
+			_follow_mouse()
+		_draw_cursor()
 	_wait -= delta
 	if role == HOST:
 		_run_host()
@@ -327,12 +467,50 @@ func _process(delta: float) -> void:
 		_run_guest()
 
 
+## Drugie okno przy starcie zajmuje cały ekran i zabiera klawiaturę, a Windows nie pozwala jej tak po prostu odebrać (i pokazuje pasek zadań).
+## Schowanie i powrót pierwszego okna ją oddaje. Oba pokazują wtedy to samo logo, więc nic nie widać.
+func _come_front() -> void:
+	_front = true
+	if DisplayServer.get_name() != "headless":
+		var w: Window = get_window()
+		w.mode = Window.MODE_MINIMIZED
+		await get_tree().create_timer(0.15).timeout
+		if role != HOST:
+			return
+		w.mode = Window.MODE_FULLSCREEN
+		await get_tree().create_timer(0.4).timeout
+	_there = true
+
+
+## Ten sam obraz, który Godot pokazuje przy uruchamianiu gry.
+static func splash() -> CanvasLayer:
+	var top := CanvasLayer.new()
+	top.layer = 124
+	var back := ColorRect.new()
+	back.color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	top.add_child(back)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/ui/start.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(logo)
+	return top
+
+
 func _run_host() -> void:
+	if _heard >= 0.0 and not _front:
+		_come_front()
 	if _dirty or _wait <= 0.0:
 		_dirty = false
 		_wait = 0.1
 		_tell(["pad", _buttons, _axes])
+		_hidden = get_window().mode == Window.MODE_MINIMIZED
+		if _there:
+			_tell(["park"])
 		_tell(["away", _away])
+		_tell(["load", loads, LoadingScreen.done(), _halved and not _hidden])
 		if _heard >= 0.0 and _age < 12.0 and not _away_by_choice() and not DisplayServer.window_is_focused():
 			get_window().grab_focus()            # drugie okno przy starcie potrafi zabrać klawiaturę
 	if _pid > 0 and not OS.is_process_running(_pid):
@@ -352,6 +530,7 @@ func _away_by_choice() -> bool:
 func _give_up(why: String) -> void:
 	if _pid > 0:
 		OS.kill(_pid)
+	LoadingScreen.dismiss()
 	stop()
 	Net.leave()
 	failed.emit(why)
@@ -366,6 +545,11 @@ func _guest_gone() -> void:
 
 func _from_guest(got: Array) -> void:
 	match got[1]:
+		"load":
+			_mate_loads = got[2]
+			_mate_done = got[3]
+		"size":
+			mate_size = got[2]
 		"rumble":
 			if guest_pad >= 0:
 				Input.start_joy_vibration(guest_pad, got[2], got[3], got[4])
@@ -376,8 +560,6 @@ func _notification(what: int) -> void:
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_away = what == NOTIFICATION_APPLICATION_FOCUS_OUT
-		if _age > 12.0:                         # Alt+Tab: oba okna schodzą z wierzchu
-			get_window().always_on_top = not _away
 		_wait = 0.0
 		if not _away:
 			mouse_mode = _mouse
@@ -397,18 +579,39 @@ func _be_guest() -> void:
 	_link = PacketPeerUDP.new()
 	_link.connect_to_host("127.0.0.1", _arg("link", "0").to_int())
 	var r: PackedStringArray = _arg("rect").split(",")
+	if r.size() == 4:
+		_half = Rect2i(r[0].to_int(), r[1].to_int(), r[2].to_int(), r[3].to_int())
+	_splash = splash()
+	add_child(_splash)
+	_make_cursor()
+
+
+## Drugie okno: z pełnego ekranu (tak Godot zaczyna zawsze) na rozmiar połowy i za brzeg ekranu.
+func _go_away() -> void:
+	if _splash == null:
+		return
+	_splash.queue_free()
+	_splash = null
 	var w: Window = get_window()
+	if _half.has_area():
+		w.mode = Window.MODE_WINDOWED
+		w.borderless = true
+		w.size = _half.size
+		w.position = _park(_half)
+	# Dopiero teraz: okno na pełnym ekranie (tak Godot zaczyna zawsze, mimo --windowed), któremu zabrano klawiaturę, zostaje potem ucięte u dołu.
 	w.unfocusable = true                        # klawiatura zostaje przy pierwszym graczu
 	w.mouse_passthrough = true
-	if r.size() == 4:
-		w.mode = Window.MODE_WINDOWED
-		_place(Rect2i(r[0].to_int(), r[1].to_int(), r[2].to_int(), r[3].to_int()))
-	var top := CanvasLayer.new()
-	top.layer = 125
-	add_child(top)
-	_cursor = TextureRect.new()
-	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(_cursor)
+
+
+## Drugie okno wjeżdża na swoją połowę albo chowa się za brzeg ekranu.
+func _step_in(on: bool) -> void:
+	if on == _shown or not _half.has_area():
+		return
+	_shown = on
+	var w: Window = get_window()
+	w.always_on_top = on and not _away     # stoi nad pierwszym oknem, które zajmuje cały ekran
+	w.position = _half.position if on else _park(_half)
+
 
 
 ## Zamiast menu głównego: drugie okno tylko czeka, aż pierwsze ruszy z robotą.
@@ -450,8 +653,12 @@ func wait_screen(menu: Control) -> void:
 
 func _run_guest() -> void:
 	if _wait <= 0.0:
-		_wait = 0.2
-		_tell(["hi"])
+		_wait = 0.1
+		_tell(["load", loads, LoadingScreen.done()])
+		_tell(["size", DisplayServer.window_get_size()])
+	if _age > 20.0:
+		_go_away()                              # pierwsze okno milczy
+	_step_in(_show and _splash == null and not LoadingScreen.busy())
 	if (_heard < 0.0 and _age > START_TIME) or _heard > SILENCE:
 		get_tree().quit()
 	_draw_cursor()
@@ -463,9 +670,15 @@ func _from_host(got: Array) -> void:
 		"pad":
 			_play_pad(got[2], got[3])
 		"away":
-			if _away != got[2] and _age > 12.0:
+			if _away != got[2] and _shown:
 				get_window().always_on_top = not got[2]
 			_away = got[2]
+		"load":
+			_mate_loads = got[2]
+			_mate_done = got[3]
+			_show = got[4]
+		"park":
+			_go_away()
 		"lost":
 			_play_pad(0, PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
 			Input.joy_connection_changed.emit(PAD, false)

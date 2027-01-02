@@ -23,6 +23,8 @@ const INK := Color("2b1a10")
 const SOFT := Color("7a6552")
 const WIDE: float = 1000.0
 const FADE: float = 0.3
+const MATE_TIME: int = 60000             ## najdłużej tyle czekamy na drugiego gracza przy tym samym ekranie [ms]
+const MATE_START: int = 8000             ## a tyle, gdy on w ogóle nic nie wczytuje
 
 static var _current: LoadingScreen
 
@@ -32,10 +34,15 @@ var _step: Label
 var _road: Road
 var _target: float = 0.0
 var _closing: bool = false
+var _done: bool = false               ## u nas gotowe, czekamy na drugą połowę ekranu (Couch)
 
 
 static func open(title: String) -> LoadingScreen:
+	if busy() and Couch.split() and _current._title == title:
+		_current._done = false
+		return _current              # drugi gracz już dołączył, a ekran stoi od startu: zostaje ten sam
 	dismiss()
+	Couch.loads += 1
 	_current = LoadingScreen.new()
 	_current._title = title
 	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_current)
@@ -45,6 +52,11 @@ static func open(title: String) -> LoadingScreen:
 ## Czy ekran wczytywania teraz zasłania grę.
 static func busy() -> bool:
 	return is_instance_valid(_current) and not _current._closing
+
+
+## Nic się już u nas nie wczytuje.
+static func done() -> bool:
+	return not busy() or _current._done
 
 
 ## Zamyka od razu (np. zerwane połączenie w trakcie wczytywania).
@@ -128,8 +140,26 @@ func drawn() -> void:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
+## Na podzielonym ekranie jest jeden ekran wczytywania dla obu: znika dopiero, gdy drugi gracz też ma gotową mapę, i od razu staje podział.
 func close() -> void:
-	if _closing:
+	if _closing or _done:
+		return
+	if Couch.split():
+		_done = true
+		set_progress(1.0)
+		set_step("Waiting for the rest of the crew")
+		var from: int = Time.get_ticks_msec()
+		while _done and Couch.split() and not Couch.mate_loaded():
+			var long: int = Time.get_ticks_msec() - from
+			if long > MATE_TIME or long > MATE_START and not Couch.mate_started():
+				break
+			await get_tree().process_frame
+		if not _done:
+			return                      # w międzyczasie zaczęło się następne wczytywanie
+		_closing = true
+		if _current == self:
+			_current = null
+		queue_free()
 		return
 	_closing = true
 	_target = 1.0
