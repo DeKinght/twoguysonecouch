@@ -66,12 +66,12 @@ func interact_text() -> String:
 		return store.interact_text()
 	if drill >= 0.0:
 		return "Kick the drill!" if jammed else "Drilling... %d%%" % roundi(drill / DRILL_TIME * 100.0)
-	var me := Net.get_player(multiplayer.get_unique_id())
+	var me := Net.me(self)
 	return "Attach the drill" if me != null and me.gear.has("safe_drill") else "Listen for the tumblers"
 
 
 func interact() -> void:
-	var me := Net.get_player(multiplayer.get_unique_id())
+	var me := Net.me(self)
 	if me == null:
 		return
 	if not locked:

@@ -75,7 +75,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_run = fposmod(_run + speed * delta * 6.25, 9.0)

@@ -153,7 +153,7 @@ func _physics_process(_delta: float) -> void:
 			return
 		if _gloves_fumble(player, _delta):
 			return
-		if Input.is_action_just_pressed("grab"):
+		if Keys.is_action_just_pressed("grab"):
 			if looked_at != null:
 				_begin_grab(looked_at, _look_hit_position)
 			elif looked_player != null:
@@ -193,12 +193,12 @@ var _fumble: float = -1.0
 func _gloves_fumble(player: Player, delta: float) -> bool:
 	if player == null or not player.gear.wears("rekawice"):
 		return false
-	if Input.is_action_just_pressed("grab") and looked_at != null and looked_at.mass < GearHands.GLOVE_SMALL:
+	if Keys.is_action_just_pressed("grab") and looked_at != null and looked_at.mass < GearHands.GLOVE_SMALL:
 		_fumble = GearHands.GLOVE_DELAY
 	if _fumble < 0.0:
 		return false
 	_fumble -= delta
-	if not Input.is_action_pressed("grab") or looked_at == null:
+	if not Keys.is_action_pressed("grab") or looked_at == null:
 		_fumble = -1.0
 	elif _fumble < 0.0:
 		_begin_grab(looked_at, _look_hit_position)
@@ -208,7 +208,7 @@ func _gloves_fumble(player: Player, delta: float) -> bool:
 ## Złapana stojąca rzecz z ogrodu: czekamy, aż host zamieni ją w przedmiot, i wtedy chwyt.
 func _wait_take(delta: float) -> void:
 	_take_wait -= delta
-	if not Input.is_action_pressed("grab") or _take_wait <= 0.0 or not is_instance_valid(_take_props):
+	if not Keys.is_action_pressed("grab") or _take_wait <= 0.0 or not is_instance_valid(_take_props):
 		_take_prop = -1
 		return
 	var item: Grabbable = _take_props.item_of(_take_prop)
@@ -220,7 +220,7 @@ func _wait_take(delta: float) -> void:
 ## Puszczenie chwytu w zamachu: jeśli zaraz puści się też rzut, to rzut (ręce puszczają oba naraz), a jeśli nie,
 ## zamach jest odwołany i rzecz zostaje w rękach, o ile chwyt szybko wróci.
 func _still_gripping(delta: float) -> bool:
-	if Input.is_action_pressed("grab"):
+	if Keys.is_action_pressed("grab"):
 		_loose_t = -1.0
 		return true
 	if charge >= 0.0 and _loose_t < 0.0:
@@ -228,7 +228,7 @@ func _still_gripping(delta: float) -> bool:
 	if _loose_t < 0.0:
 		return false
 	_loose_t += delta
-	if charge >= 0.0 and _loose_t > BOTH_WINDOW and Input.is_action_pressed("throw"):
+	if charge >= 0.0 and _loose_t > BOTH_WINDOW and Keys.is_action_pressed("throw"):
 		charge = -1.0
 		held.request_windup(false)
 	return _loose_t < REGRIP_WINDOW
@@ -236,10 +236,10 @@ func _still_gripping(delta: float) -> bool:
 
 ## Przytrzymany klawisz rzutu = zamach, puszczony = rzut. Zwraca, czy rzecz właśnie poleciała.
 func _update_throw(delta: float) -> bool:
-	if Input.is_action_pressed("throw"):
-		if Input.is_action_just_pressed("throw"):
+	if Keys.is_action_pressed("throw"):
+		if Keys.is_action_just_pressed("throw"):
 			held.request_windup(true)
-		if charge >= 0.0 or Input.is_action_just_pressed("throw"):
+		if charge >= 0.0 or Keys.is_action_just_pressed("throw"):
 			charge = minf(maxf(charge, 0.0) + delta / throw_charge, 1.0)
 		return false
 	if charge < 0.0:
@@ -291,7 +291,7 @@ func partner_winding() -> bool:
 # --- Obracanie trzymanej rzeczy (PPM + mysz) ----------------------------------------------------
 
 func is_turning() -> bool:
-	return held != null and is_instance_valid(held) and charge < 0.0 and Input.is_action_pressed("rotate")
+	return held != null and is_instance_valid(held) and charge < 0.0 and Keys.is_action_pressed("rotate")
 
 
 ## Ruch myszy obraca rzecz, jakby się pchało jej przednią ścianę. Zwraca, czy mysz została zużyta.
@@ -439,7 +439,7 @@ func _too_tired(share: float) -> bool:
 
 func _begin_grab(item: Grabbable, hit_position: Vector3) -> void:
 	if item.gear != null and item.gear.drying():
-		get_tree().call_group("hud", "show_alert", "The glue's drying, %d s to go" % ceili(item.gear.dry_until - GearState.now()), "CartoonYellow")
+		get_tree().call_group("hud", "tell", "The glue's drying, %d s to go" % ceili(item.gear.dry_until - GearState.now()), "CartoonYellow")
 		return
 	if _too_tired(item.carry_mass() / float(item.holder_count + 1)):
 		return
@@ -538,7 +538,7 @@ func _begin_drag_ped(ped: Pedestrian, part: String, hit_position: Vector3) -> vo
 func _update_drag() -> void:
 	var part_body: RigidBody3D = _drag_body()
 	var down: bool = part_body != null and (dragged_ped.is_down() if dragged_ped != null else dragged.is_down())
-	if not Input.is_action_pressed("grab") or part_body == null or not down:
+	if not Keys.is_action_pressed("grab") or part_body == null or not down:
 		release()
 		return
 	var target: Vector3 = _hold_target()

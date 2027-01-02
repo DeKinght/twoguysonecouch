@@ -221,7 +221,7 @@ static func shape(family: String, mass: float, dv: float) -> Vector2:
 static func hit(it: Grabbable, dv: float) -> void:
 	if DisplayServer.get_name() == "headless" and not it.has_meta("sound_test"):
 		return
-	var cam: Camera3D = it.get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(it.global_position)
 	if cam != null and cam.global_position.distance_squared_to(it.global_position) > FAR * FAR:
 		return
 	var scene: Node = it.get_tree().current_scene

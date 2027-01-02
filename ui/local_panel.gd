@@ -5,6 +5,9 @@ extends VBoxContainer
 
 signal go                                  ## wybrane, pora na firmę
 
+const OPEN: String = "--split-screen"      ## gra uruchomiona z tym otwiera od razu tę stronę
+const ABOUT: String = "Half a screen each. You need at least one gamepad."
+const LOST: String = "No gamepad yet. Plug one in. If it's plugged in, replug it or restart the game."
 const ICON: String = "ubior_kask"
 
 var split: bool = false
@@ -15,6 +18,8 @@ var _split_page: Control
 var _modes: Array[Button] = []
 var _screen: Picture
 var _start: Button
+var _about: Label
+var _again: Button                         ## gdy gra nie widzi pada
 
 
 func _ready() -> void:
@@ -30,7 +35,8 @@ func _ready() -> void:
 	_split_page = VBoxContainer.new()
 	_split_page.add_theme_constant_override("separation", 14)
 	add_child(_split_page)
-	_split_page.add_child(_note("Half a screen each. You need at least one gamepad."))
+	_about = _note(ABOUT)
+	_split_page.add_child(_about)
 	var how := _row(_split_page)
 	_modes = [_tab(how, "Keyboard + Gamepad", func() -> void: _mode(false)), _tab(how, "Two Gamepads", func() -> void: _mode(true))]
 	_screen = Picture.new()
@@ -43,7 +49,16 @@ func _ready() -> void:
 	swap.pressed.connect(func() -> void:
 		Couch.swapped = not Couch.swapped
 		_screen.queue_redraw())
-	_split_page.add_child(swap)
+	var under := _row(_split_page)                 # jeden rząd: strona ledwo mieści się w pionie
+	under.alignment = BoxContainer.ALIGNMENT_CENTER
+	under.add_child(swap)
+
+	_again = Button.new()
+	_again.text = "Restart the Game"
+	_again.theme_type_variation = "SmallButton"
+	_again.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_again.pressed.connect(restart)
+	under.add_child(_again)
 
 	_start = Button.new()
 	_start.text = "Pick a Company"
@@ -82,6 +97,14 @@ func _pick(on: bool) -> void:
 	_refresh()
 
 
+## System czasem nie oddaje pada programowi, który już działa (trzyma go np. Steam). Nowo uruchomiona gra dostaje go od razu.
+static func restart() -> void:
+	var args: PackedStringArray = ["--path", ProjectSettings.globalize_path("res://")] if OS.has_feature("editor") else []
+	args.append_array(["--", OPEN])
+	OS.set_restart_on_exit(true, args)
+	(Engine.get_main_loop() as SceneTree).quit()
+
+
 func _mode(two: bool) -> void:
 	Couch.set_two_pads(two)
 
@@ -96,6 +119,8 @@ func _refresh() -> void:
 	_modes[0].set_pressed_no_signal(not Couch.two_pads)
 	_modes[1].set_pressed_no_signal(Couch.two_pads)
 	_start.disabled = split and not Couch.ready_to_play()
+	_again.visible = split and not Couch.ready_to_play() and Input.get_connected_joypads().size() < (2 if Couch.two_pads else 1)
+	_about.text = LOST if _again.visible else ABOUT
 	_screen.queue_redraw()
 	var page: Control = self
 	while page != null and not page is Clipboard:

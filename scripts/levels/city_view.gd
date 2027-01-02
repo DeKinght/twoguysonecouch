@@ -17,13 +17,11 @@ func _init() -> void:
 
 
 func _process(_delta: float) -> void:
-	var c: Camera3D = get_viewport().get_camera_3d()
-	if c == null:
-		return
-	if c.far > far() and not _old.has(c):
-		_old[c] = c.far
-	if _old.has(c):
-		c.far = minf(_old[c], far())
+	for c: Camera3D in Couch.eyes():
+		if c.far > far() and not _old.has(c):
+			_old[c] = c.far
+		if _old.has(c):
+			c.far = minf(_old[c], far())
 
 
 func _exit_tree() -> void:

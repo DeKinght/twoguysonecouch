@@ -17,7 +17,9 @@ var left_t: float = -1.0               ## odliczanie do startu (-1 = nie leci)
 var outcome: Variant = null
 var wins: Dictionary = {}              ## peer -> wygrana ostatniej rundy
 var phase_t: float = 0.0
-var _last: Array = []                  ## moje żetony z poprzedniej rundy [[pole, poziom]]
+var _last: Array:   ## moje żetony z poprzedniej rundy [[pole, poziom]]
+	set(v): own_set(&"_last", v)
+	get: return own_get(&"_last", [])
 var _stacks: Array[Node3D] = []
 
 
@@ -207,11 +209,12 @@ func on_push(what: StringName, args: Array) -> void:
 			phase = PLAY
 			phase_t = 0.0
 			left_t = -1.0
-			var mine: Array = bets.get(multiplayer.get_unique_id(), [])
-			if not mine.is_empty():
-				_last = mine.filter(func(c: Array) -> bool: return c[2] >= 0 and c[2] < CasinoCatalog.ALL_IN).map(func(c: Array) -> Array: return [c[0], c[2]])
-			if level >= CasinoCatalog.ALL_IN:
-				level = 1
+			Couch.each(func() -> void:
+				var mine: Array = bets.get(multiplayer.get_unique_id(), [])
+				if not mine.is_empty():
+					_last = mine.filter(func(c: Array) -> bool: return c[2] >= 0 and c[2] < CasinoCatalog.ALL_IN).map(func(c: Array) -> Array: return [c[0], c[2]])
+				if level >= CasinoCatalog.ALL_IN:
+					level = 1)
 			on_play()
 		&"show":
 			wins = args[0]

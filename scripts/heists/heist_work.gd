@@ -11,6 +11,7 @@ const PINS: Dictionary = {"pick": [3, 1.7, 0.17], "safe": [5, 1.55, 0.13], "code
 const TITLES: Dictionary = {"pick": "Lockpick", "safe": "Safe by Ear", "code": "Alarm panel", "pry": "Crowbar", "snip": "Bolt Cutters", "cut": "Bolt Cutters", "free": "Handcuffs", "car": "Car Lockpick"}
 
 var session: HeistSession
+var seat: int = 0                     ## który gracz przy tym ekranie (0: węzeł siedzi w postaci, więc wiadomo)
 var kind: String = ""
 var target: Node3D
 var peer: int = 0                     ## kogo uwalniamy
@@ -28,10 +29,10 @@ func active() -> bool:
 
 
 func start(what: String, node: Node3D, who: int = 0) -> void:
-	var me := Net.get_player(multiplayer.get_unique_id())
+	var me := Net.me()
 	if me == null or active() or me.cuffed or me.grabber.is_holding():
 		if me != null and me.grabber.is_holding():
-			get_tree().call_group("hud", "show_alert", "Put down what you're carrying first", "CartoonYellow")
+			get_tree().call_group("hud", "tell", "Put down what you're carrying first", "CartoonYellow")
 		return
 	kind = what
 	target = node
@@ -62,16 +63,23 @@ func hint() -> String:
 
 
 func _physics_process(delta: float) -> void:
+	if seat > 0:
+		Couch.as_peer(seat, _work.bind(delta))
+	else:
+		_work(delta)
+
+
+func _work(delta: float) -> void:
 	shake = maxf(0.0, shake - delta * 4.0)
 	if not active():
 		return
-	var me := Net.get_player(multiplayer.get_unique_id())
+	var me := Net.me()
 	if me == null or not is_instance_valid(target) or me.is_down() or me.cuffed or Settings.input_blocked() or me.global_position.distance_to(_from) > 0.6 \
 			or me.grabber.is_holding():
 		cancel()
 		return
 	if need == 0:
-		if not Input.is_action_pressed("interact"):
+		if not Keys.is_action_pressed("interact"):
 			cancel()
 			return
 		progress += delta / float(HOLD[kind])
@@ -80,9 +88,9 @@ func _physics_process(delta: float) -> void:
 		return
 	progress = fmod(progress + delta / float(PINS[kind][1]) * (1.0 + 0.10 * pins), 1.0)
 	if _fresh:
-		_fresh = Input.is_action_pressed("interact")
+		_fresh = Keys.is_action_pressed("interact")
 		return
-	if Input.is_action_just_pressed("interact"):
+	if Keys.is_action_just_pressed("interact"):
 		tap()
 
 
@@ -108,8 +116,10 @@ func _missed() -> void:
 
 ## To, co własny gracz właśnie dłubie (włamanie albo auto), albo null - do HUD-u i blokady klawisza E.
 static func busy(player: Player) -> HeistWork:
-	if HeistSession.live != null and HeistSession.live.work != null and HeistSession.live.work.active():
-		return HeistSession.live.work
+	if HeistSession.live != null:
+		for one: HeistWork in HeistSession.live._works:
+			if one.active() and (not Couch.split() or player != null and player.get_multiplayer_authority() == one.seat):
+				return one
 	return player.car_pick if player != null and player.car_pick != null and player.car_pick.active() else null
 
 

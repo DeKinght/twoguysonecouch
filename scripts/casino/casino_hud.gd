@@ -36,7 +36,7 @@ func _on_item(it: Dictionary, kept: bool) -> void:
 
 
 func _on_moved(peer: int, amount: int, _where: String) -> void:
-	var name: String = "" if peer == multiplayer.get_unique_id() else Net.get_player_name(peer).left(10) + "  "
+	var name: String = "" if peer == (2 if Couch.whose(self) == Couch.TWO else multiplayer.get_unique_id()) else Net.get_player_name(peer).left(10) + "  "
 	_floats.append(["%s%s%s" % [name, "+" if amount > 0 else "", CasinoCatalog.money(amount)], UITheme.HUD_GREEN if amount > 0 else UITheme.HUD_RED, 0.0])
 	if _floats.size() > 5:
 		_floats.pop_front()
@@ -51,8 +51,8 @@ func button_at(p: Vector2) -> Variant:
 
 ## Klawisz pod żetonem albo przyciskiem.
 func keycap(text: String, center: Vector2) -> void:
-	if Pad.active:
-		var button: String = Pad.game_cap(text)
+	if Couch.pad(self).active:
+		var button: String = Couch.pad(self).game_cap(text)
 		if button != "":
 			PadCap.paint(self, button, center, 0.95)
 		return
@@ -150,7 +150,7 @@ func _bottom(b: CasinoBank) -> void:
 		var off: bool = q.get("off", false)
 		var hot: bool = str(_g.hover) == q["id"] and not off
 		var face: Color = (q.get("color", PAPER) as Color).lerp(PAPER, 0.15) if not off else Color("cfc3ac")
-		var down: float = 4.0 if hot and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 0.0
+		var down: float = 4.0 if hot and Keys.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else 0.0
 		box("etykieta", r.grow(2.0 if hot and down == 0.0 else 0.0), face.lightened(0.22) if hot else face, down)
 		write(q["text"], r.get_center() + Vector2(0, down - 2), 27, Color(UITheme.MENU_INK, 0.45 if off else 1.0), 0)
 		if q.get("key", "") != "":
@@ -179,5 +179,5 @@ func _cursor() -> void:
 		var p := (_g.cursor + Vector2(26, -60)).clamp(Vector2(8, 8), Vector2(size.x - w - 8, size.y))
 		box("etykieta", Rect2(p, Vector2(w, 42)))
 		write(text, p + Vector2(w * 0.5, 19), 24, UITheme.MENU_INK, 0)
-	var t: Texture2D = HAND_DOWN if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else HAND
+	var t: Texture2D = HAND_DOWN if Keys.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) else HAND
 	draw_texture_rect(t, Rect2(_g.cursor - Vector2(18, 5), Vector2(48, 48)), false)

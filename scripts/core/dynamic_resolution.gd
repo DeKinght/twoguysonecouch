@@ -43,11 +43,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--gpu-budget="):
 			_budget = float(a.trim_prefix("--gpu-budget="))
-	if Couch.split():
-		_budget *= 0.5              # dwa okna na jednej karcie
 	_viewport = get_viewport()
 	scale = STEPS[_step]
 	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), true)
+	if Couch.split():
+		RenderingServer.viewport_set_measure_render_time(Couch.view.get_viewport_rid(), true)
 	_apply()
 
 
@@ -68,7 +68,8 @@ func _process(delta: float) -> void:
 		renew()
 	if _renewing:
 		return
-	_sum += RenderingServer.viewport_get_measured_render_time_gpu(_viewport.get_viewport_rid())
+	for v: Viewport in Couch.views():        # na podzielonym ekranie karta rysuje dwa obrazy, a skalę drugiego kopiuje Couch
+		_sum += RenderingServer.viewport_get_measured_render_time_gpu(v.get_viewport_rid())
 	_frames += 1
 	_timer += delta
 	if _timer < CHECK_EVERY:

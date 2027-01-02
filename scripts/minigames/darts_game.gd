@@ -28,15 +28,25 @@ enum { PLAY, REST, WON }
 var _wait: float = 0.0                        ## host: do następnej kolejki
 var _stuck: Array[Node3D] = []
 var _flying: Array[Dictionary] = []           ## {node, from, to, t, data}
-var _aim := Vector2.ZERO                      ## dokąd celuję [m od środka tarczy]
-var _hold: float = -1.0                       ## od ilu sekund trzymam LPM
+var _aim: Vector2:   ## dokąd celuję [m od środka tarczy]
+	set(v): own_set(&"_aim", v)
+	get: return own_get(&"_aim", Vector2.ZERO)
+var _hold: float:   ## od ilu sekund trzymam LPM
+	set(v): own_set(&"_hold", v)
+	get: return own_get(&"_hold", -1.0)
 var _t: float = 0.0
-var _turn_t: float = 0.0                      ## od kiedy trwa moja kolejka
+var _turn_t: float:   ## od kiedy trwa moja kolejka
+	set(v): own_set(&"_turn_t", v)
+	get: return own_get(&"_turn_t", 0.0)
 var _sent: float = 0.0
 var _swing: Array[float] = [9.0, 9.0, 9.0]    ## od rzutu (ruch ręki)
-var _mine: Node3D                             ## lotka w mojej ręce, przed okiem
+var _mine: Node3D:   ## lotka w mojej ręce, przed okiem
+	set(v): own_set(&"_mine", v)
+	get: return own_get(&"_mine", null)
 var _inked: Label3D
-var _hud: MiniHud
+var _hud: MiniHud:
+	set(v): own_set(&"_hud", v)
+	get: return own_get(&"_hud", null)
 
 
 func _init() -> void:
@@ -204,8 +214,8 @@ func _rpc_turn(s: Array, clear: bool) -> void:
 func _rpc_dart(seat: int, at: Vector2, points: int, event: String, s: Array) -> void:
 	var d: Node3D = model(COLORS[seat])
 	var from: Vector3 = BULL + Vector3(-0.5, 0.0, 1.9)
-	if seat == me:
-		from = to_local(Net.get_player(multiplayer.get_unique_id()).camera.to_global(Vector3(0.05, -0.05, -0.45)))
+	if local(seat):
+		from = to_local(Net.get_player(seats[seat]).camera.to_global(Vector3(0.05, -0.05, -0.45)))
 	elif hands[seat] != null:
 		from = to_local(_hand_at(seat))
 	d.position = from
@@ -236,7 +246,7 @@ func _land(f: Dictionary) -> void:
 		"bust":
 			_hud.pop("BULLSEYE!", UITheme.HUD_RED)
 			sound("wtopa", to, -6.0)
-			say("%s went over. Back to %d." % [name, base] if f["seat"] != me else "Too many! Back to %d." % base, "CartoonRed")
+			say("%s went over. Back to %d." % [name, base] if not local(f["seat"]) else "Too many! Back to %d." % base, "CartoonRed")
 		"win", "record":
 			_hud.pop("ZERO! YOU WIN!")
 			sound("brawa", to, -2.0)
@@ -279,11 +289,16 @@ func joined(seat: int, _p: Player) -> void:
 
 
 func left(seat: int) -> void:
-	if me < 0 and _mine != null:
-		_mine.queue_free()
-		_mine = null
+	Couch.each(func() -> void:
+		if me < 0 and _mine != null:
+			_mine.queue_free()
+			_mine = null)
 	left_pts[seat] = START
 	_chalk()
+
+
+func my_frame(delta: float) -> void:
+	_my_eyes(delta)
 
 
 func frame(delta: float) -> void:
@@ -313,8 +328,6 @@ func frame(delta: float) -> void:
 		held.visible = i == turn and phase == PLAY and _swing[i] > 0.6
 		if held.visible:
 			held.global_transform = Transform3D(global_basis.rotated(global_basis.x.normalized(), 0.2), _hand_at(i))
-	if me >= 0:
-		_my_eyes(delta)
 
 
 ## Miejsce między palcami prawej dłoni [świat].
@@ -335,7 +348,7 @@ func shake() -> float:
 	var amp: float = 0.052
 	if _hold >= 0.0:
 		amp = lerpf(0.052, 0.0095, smoothstep(0.0, 0.85, _hold)) + 0.07 * smoothstep(1.9, 4.6, _hold)
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	return amp * (1.9 if p != null and p.gear.drunk() else 1.0)
 
 
@@ -344,7 +357,7 @@ func _sway() -> Vector2:
 
 
 func _my_eyes(delta: float) -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	_turn_t += delta
 	var zoom: bool = me == turn and phase != WON and _in_t > 0.2
 	var fov: float = lerpf(p.camera.fov, ZOOM if zoom else 62.0, 1.0 - exp(-7.0 * delta))
@@ -383,7 +396,7 @@ func mouse(relative: Vector2, sens: float) -> void:
 	if me == turn:
 		_aim = (_aim + Vector2(relative.x, -relative.y) * sens * 0.95).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.45))
 		return
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	p.rotate_y(-relative.x * sens)
 	p.look_at_game(p.head.rotation.x - relative.y * sens, p.camera.fov)
 

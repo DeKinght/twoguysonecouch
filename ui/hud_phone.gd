@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 	_phone.visible = _slide > 0.001
 	if not _phone.visible:
 		return
-	if ringing and Input.is_action_just_pressed("phone") and not Settings.input_blocked():
+	if ringing and Keys.is_action_just_pressed("phone") and not Settings.input_blocked():
 		_calls.request_answer()
 	if live and _calls.state != JobCalls.State.IDLE:
 		_tick_clock(ringing)

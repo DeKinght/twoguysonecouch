@@ -200,7 +200,7 @@ func _on_deed(id: String) -> void:
 
 ## Gracz ma coś otwartego albo gra w minigierkę - kartka od szefa poczeka.
 func _busy() -> bool:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	return Settings.menu_open or (me != null and me.minigame != null) \
 			or ["summary", "loan_screen", "rank_screen"].any(func(g: String) -> bool: return get_tree().get_first_node_in_group(g) != null)
 
@@ -602,7 +602,7 @@ func _flicker_random() -> void:
 	var index: int = randi() % _lamps.size()
 	_rpc_flicker(index)
 	for id in Net.ready_peers:
-		if id != multiplayer.get_unique_id():
+		if not Net.mine(id):
 			_rpc_flicker.rpc_id(id, index)
 	_schedule_flicker()
 

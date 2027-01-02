@@ -142,6 +142,6 @@ func _sound(id: String, db: float) -> void:
 
 ## Tylko tym, którzy są w pobliżu.
 func _say(text: String, style: String) -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p != null and p.global_position.distance_to(global_position) < 14.0:
-		get_tree().call_group("hud", "show_alert", text, style)
+		get_tree().call_group("hud", "tell", text, style)

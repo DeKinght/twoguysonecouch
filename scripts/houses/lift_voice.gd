@@ -30,15 +30,15 @@ func _process(_delta: float) -> void:
 	var now: int = _lift.phase
 	if now == _phase or _lift.car == null:
 		return
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	var riding: bool = me != null and _inside(me)
 	_roll += 1
 	if riding and now == Lift.Phase.OPENING and _phase == Lift.Phase.RIDE:
 		GearFx.sound(get_tree(), "res://assets/audio/domy/dzwonek.wav", _lift.car.global_position + Vector3.UP * 2.0, -4.0, 1.3, 10.0)
 		var lines: Array = FLOORS[mini(_lift.at, FLOORS.size() - 1)]
-		get_tree().call_group("hud", "show_alert", lines[_roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[_roll % lines.size()], "CartoonPanel")
 	elif riding and now == Lift.Phase.STUCK:
-		get_tree().call_group("hud", "show_alert", HEAVY[_roll % HEAVY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", HEAVY[_roll % HEAVY.size()], "CartoonPanel")
 	elif riding and now == Lift.Phase.RIDE:
 		GearFx.sound(get_tree(), "res://assets/audio/domy/lody.wav", _lift.car.global_position + Vector3.UP * 2.0, -12.0, 0.72, 8.0)
 	_phase = now

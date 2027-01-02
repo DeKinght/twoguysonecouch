@@ -235,9 +235,9 @@ func _send(method: StringName, args: Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_say(line: String) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 9.0:
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

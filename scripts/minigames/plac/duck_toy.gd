@@ -117,10 +117,11 @@ func landed(_at: Vector3, stood: bool) -> void:
 
 
 func left(seat: int) -> void:
-	var walked: bool = riders[seat].peer == multiplayer.get_unique_id() and not riders[seat].fly
+	var peer: int = riders[seat].peer
+	var walked: bool = peer != 0 and Net.mine(peer) and not riders[seat].fly
 	super(seat)
 	if walked and time > 1.0:
-		_score(false)
+		Couch.as_peer(peer, _score.bind(false))
 
 
 func _score(stood: bool) -> void:
@@ -185,7 +186,7 @@ func view_fov(_seat: int) -> float:
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
 		return "[SPACE]: land on your feet, right before the ground!"
-	if Pad.active:
+	if Couch.pad().active:
 		return "[Ⓛ]: keep your balance   [E]: get off"
 	return "[W] [S] [A] [D]: keep your balance   [E]: get off"
 

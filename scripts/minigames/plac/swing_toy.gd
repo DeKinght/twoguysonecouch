@@ -25,7 +25,9 @@ class Seat:
 
 var chairs: Array[Seat] = []
 var _side: float = 0.0
-var _hud: MiniHud
+var _hud: MiniHud:
+	set(v): own_set(&"_hud", v)
+	get: return own_get(&"_hud", null)
 
 
 func _init() -> void:
@@ -110,18 +112,20 @@ func press(code: int) -> void:
 func coast(delta: float) -> void:
 	for i in 2:
 		var c: Seat = chairs[i]
-		var mine: bool = i == me and not riders[i].fly
+		var mine: bool = local(i) and not riders[i].fly
 		var before: float = c.w
 		var acc: float = -PULL / c.long * sin(c.a) - DRAG * c.w * (1.0 if seats[i] != 0 and not riders[i].fly else 9.0)
-		if mine and _in_t > ENTER_TIME:
-			acc += held().y * PUMP
+		if mine:
+			var push: Array[float] = [0.0]
+			Couch.as_peer(seats[i], func() -> void: push[0] = held().y * PUMP if _in_t > ENTER_TIME else 0.0)
+			acc += push[0]
 		c.w = clampf(c.w + acc * delta, -9.0, 9.0)
 		c.a += c.w * delta
 		c.long = move_toward(c.long, LONG - 0.24 * c.turns, delta * 1.2)
 		if absf(c.a) > PI:
 			c.a = wrapf(c.a, -PI, PI)
 			if mine:
-				_over(c)
+				Couch.as_peer(seats[i], _over.bind(c))
 		if seats[i] != 0 and signf(before) != signf(c.w) and absf(c.a) > 0.15:
 			sound("skrzyp_1" if c.a > 0.0 else "skrzyp_2", Vector3(SEAT_X[i], BAR, 0), -14.0 + minf(absf(c.a) * 7.0, 9.0), randf_range(0.94, 1.06))
 		c.node.transform = Transform3D(Basis(Vector3.RIGHT, c.a) * Basis.from_scale(Vector3(1.0, c.long / LONG, 1.0)), Vector3(SEAT_X[i], BAR, 0))

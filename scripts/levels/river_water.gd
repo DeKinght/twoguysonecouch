@@ -74,11 +74,19 @@ func _loop(stream: AudioStreamWAV, size: float, far: float, db: float) -> AudioS
 
 func _process(delta: float) -> void:
 	_near -= delta
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null or _near > 0.0:
+	if _near > 0.0:
 		return
 	_near = 0.12
-	var c := Vector2(cam.global_position.x, cam.global_position.z)
+	var best_c: float = INF
+	for cam: Camera3D in Couch.eyes():           # na podzielonym ekranie szumi temu, kto jest bliżej rzeki
+		var c := Vector2(cam.global_position.x, cam.global_position.z)
+		var p: Vector2 = _closest(c)
+		if p.distance_to(c) < best_c:
+			best_c = p.distance_to(c)
+			_flow.global_position = Vector3(p.x, CityRiver.WATER, p.y)
+
+
+func _closest(c: Vector2) -> Vector2:
 	var s: float = river.local(c).y
 	var best: Vector2 = Vector2.INF
 	for k in range(-6, 7):   # najbliższy punkt nurtu; bliżej brzegu słychać go bardziej z boku niż ze środka
@@ -87,7 +95,7 @@ func _process(delta: float) -> void:
 		var p: Vector2 = river._p2(u, at)
 		if p.distance_squared_to(c) < best.distance_squared_to(c):
 			best = p
-	_flow.global_position = Vector3(best.x, CityRiver.WATER, best.y)
+	return best
 
 
 func _physics_process(delta: float) -> void:

@@ -16,7 +16,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if player.is_local and Input.is_action_just_pressed("torch") and not Settings.input_blocked() and player.vehicle == null:
+	if player.is_local and Keys.is_action_just_pressed("torch") and not Settings.input_blocked() and player.vehicle == null:
 		request(not on)
 	_light.visible = on and not player.is_down() and player.gear.couch == null and player.vehicle == null   # w aucie są reflektory
 	if not on:

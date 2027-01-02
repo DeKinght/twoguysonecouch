@@ -61,6 +61,7 @@ var _warned: bool = false
 
 func _ready() -> void:
 	add_to_group("vehicles")
+	add_to_group("horns")
 	process_physics_priority = -1
 	collision_layer = 1
 	collision_mask = 1 | 4
@@ -371,6 +372,11 @@ func _process(delta: float) -> void:
 		_squeal.play()
 	elif skid <= 0.05 and _squeal.playing:
 		_squeal.stop()
+
+
+## Drugi gracz na podzielonym ekranie (Couch.play).
+func honk_key(event: InputEvent) -> void:
+	_unhandled_input(event)
 
 
 func _unhandled_input(event: InputEvent) -> void:

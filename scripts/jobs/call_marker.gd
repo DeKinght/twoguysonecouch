@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	_ring.scale = Vector3(1.0 + beat * 0.05, 0.25, 1.0 + beat * 0.05)
 	_icon.position = Vector3(0, (3.4 if on_ground else 1.1) + beat * 0.15, 0)
 	_meters.position = _icon.position
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	var far: float = cam.global_position.distance_to(global_position) if cam != null else 0.0
 	if far > NEAR_CAM:                    # za mgłą kamera nic nie rysuje (CityView), a ikona ma stałą wielkość: przysuwamy ją wzdłuż spojrzenia
 		_icon.global_position = cam.global_position + cam.global_position.direction_to(_icon.global_position) * NEAR_CAM

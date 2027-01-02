@@ -58,11 +58,11 @@ func _rpc_turn(on: bool, roll: int) -> void:
 	_sound("items/wieko_skrzyp", 3.0)
 	HeistSession.noise(global_position, 0.2, "bookcase")
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 7.0:
 		await get_tree().create_timer(TIME).timeout
 		var lines: Array = OPEN_SAY if on else SHUT_SAY
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:

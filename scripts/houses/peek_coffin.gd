@@ -60,15 +60,15 @@ func _rpc_open(roll: int) -> void:
 	_show = SHOW
 	_sound("items/wieko_skrzyp", 2.0)
 	HeistSession.noise(global_position, 0.12, "coffin lid")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < NEAR:
 		await get_tree().create_timer(0.7).timeout
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:
 	_show = maxf(_show - delta, 0.0)         # także z daleka: host liczy hałas każdego otwarcia
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > 24.0:
 		return
 	var target: float = 0.0

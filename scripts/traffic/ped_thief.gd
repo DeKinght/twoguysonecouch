@@ -748,7 +748,7 @@ func _rpc_escaped(_ped_id: int, item_name: String, loss: int) -> void:
 
 
 func _alert(text: String, style: String) -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 
 
 ## Czerwony "!" nad głową złodzieja (u każdego gracza).

@@ -294,7 +294,7 @@ func _refresh() -> void:
 		_hat.top_level = true
 		if player.is_local:
 			for mi: MeshInstance3D in _hat.find_children("*", "MeshInstance3D", true, false):
-				mi.layers = Player.OWN_BODY_LAYER
+				mi.layers = player.own_layer()
 		LampGate.split(_hat, LampGate.LAYER)
 	elif not helmet and _hat != null:
 		_hat.queue_free()
@@ -327,7 +327,7 @@ func _refresh_worn() -> void:
 		n.top_level = true
 		if player.is_local:
 			for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-				mi.layers = Player.OWN_BODY_LAYER
+				mi.layers = player.own_layer()
 		LampGate.split(n, LampGate.LAYER)
 		_worn[id] = n
 
@@ -522,8 +522,8 @@ func couch_process(delta: float) -> void:
 	_hop_cd -= delta
 	if Settings.input_blocked() or _hop_cd > 0.0:
 		return
-	var move: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if Input.is_action_just_pressed("jump") or move != Vector2.ZERO:
+	var move: Vector2 = Keys.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if Keys.is_action_just_pressed("jump") or move != Vector2.ZERO:
 		_hop_cd = HOP_GAP
 		world().request("hop", [player.global_basis * Vector3(move.x, 0.0, move.y)])
 
@@ -603,12 +603,12 @@ func _physics_process(delta: float) -> void:
 		_stop_held()
 		return
 	for i in 2:
-		if Input.is_action_just_pressed("pocket_%d" % (i + 1)):
+		if Keys.is_action_just_pressed("pocket_%d" % (i + 1)):
 			_key(i)
 	if couch != null or (player.builder != null and player.builder.active()):   # LPM stawia mebel (Builder)
 		_stop_held()
 		return
-	if Input.is_action_just_pressed("drop_gear") and _drop():
+	if Keys.is_action_just_pressed("drop_gear") and _drop():
 		return
 	if active >= 0:
 		_aimed = _aim()
@@ -663,7 +663,7 @@ func _key(i: int) -> void:
 			take(it, i)
 		return
 	if player.grabber.is_holding():
-		get_tree().call_group("hud", "show_alert", "Your hands are full", "CartoonYellow")
+		get_tree().call_group("hud", "tell", "Your hands are full", "CartoonYellow")
 		return
 	world().request("hand", [i])
 
@@ -742,45 +742,45 @@ func blocker() -> String:
 func _tool(delta: float) -> void:
 	var id: String = active_id()
 	var info: Dictionary = GearCatalog.info(id)
-	if Input.is_action_just_pressed("throw"):
+	if Keys.is_action_just_pressed("throw"):
 		if id == "hak" and world().is_hooked(_peer()):
 			world().request("unhook")
 		else:
 			var dir: Vector3 = _aimed["dir"]
-			var gentle: bool = Input.is_action_pressed("crouch")
+			var gentle: bool = Keys.is_action_pressed("crouch")
 			world().request("toss", [_aimed["from"] + dir * 0.55 + Vector3.DOWN * 0.15, dir * (1.0 if gentle else 5.5) + Vector3.UP * (0.0 if gentle else 1.6) + player.velocity * 0.6])
 		return
-	if Input.is_action_just_pressed("rotate") and (info.has("alt")):
+	if Keys.is_action_just_pressed("rotate") and (info.has("alt")):
 		world().request("alt", [_packed(1.0)])
 		return
 	if id == "hak" and world().is_hooked(_peer()):
-		var way: float = 1.0 if Input.is_action_pressed("grab") and not _spent else (-1.0 if Input.is_action_pressed("rotate") else 0.0)
-		if not Input.is_action_pressed("grab"):
+		var way: float = 1.0 if Keys.is_action_pressed("grab") and not _spent else (-1.0 if Keys.is_action_pressed("rotate") else 0.0)
+		if not Keys.is_action_pressed("grab"):
 			_spent = false
 		if way != _reel:
 			_reel = way
 			world().request("reel", [way])
 		return
 	if _spent:  # po wyjęciu i po użyciu trzeba puścić klawisz
-		if not Input.is_action_pressed("grab"):
+		if not Keys.is_action_pressed("grab"):
 			_spent = false
 		return
 	var need: float = float(info.get("hold", 0.0))
 	if id == "golf":
-		if Input.is_action_pressed("grab"):
+		if Keys.is_action_pressed("grab"):
 			_hold = minf(_hold + delta, need)
 			progress = _hold / need
 		elif _hold > 0.0:
 			world().request("use", [_packed(_hold / need)])
 			_hold = 0.0
 		return
-	if not Input.is_action_pressed("grab"):
+	if not Keys.is_action_pressed("grab"):
 		_hold = 0.0
 		return
 	if blocker() != "":
 		_hold = 0.0
-		if Input.is_action_just_pressed("grab"):
-			get_tree().call_group("hud", "show_alert", _upper(blocker()), "CartoonYellow")
+		if Keys.is_action_just_pressed("grab"):
+			get_tree().call_group("hud", "tell", _upper(blocker()), "CartoonYellow")
 		return
 	var target: Object = _aimed.get("item")
 	var key: String = "%s/%d" % [id, target.get_instance_id() if target != null and need > 0.0 else 0]
@@ -822,7 +822,7 @@ func _big(delta: float) -> void:
 		_stop_big()
 		_loose_t = 0.0
 		return
-	var down: bool = Input.is_action_pressed("interact")
+	var down: bool = Keys.is_action_pressed("interact")
 	if it.id() == "dmuchawa":
 		if down != _blowing:
 			_blowing = down
@@ -837,8 +837,8 @@ func _big(delta: float) -> void:
 	var spot: Dictionary = deploy_spot(it)
 	if spot["why"] != "":
 		_loose_t = 0.0
-		if Input.is_action_just_pressed("interact"):
-			get_tree().call_group("hud", "show_alert", _upper(spot["why"]), "CartoonYellow")
+		if Keys.is_action_just_pressed("interact"):
+			get_tree().call_group("hud", "tell", _upper(spot["why"]), "CartoonYellow")
 		return
 	_loose_t += delta
 	var need: float = float(GearCatalog.info(it.id()).get("time", 0.25))
@@ -881,8 +881,8 @@ func _crank() -> void:
 	if p == null:
 		_set_crank(null, 0.0)
 		return
-	var way: float = 1.0 if Input.is_action_pressed("interact") else (-1.0 if Input.is_action_pressed("rotate") else 0.0)
-	if way < 0.0 and p.height <= GearProp.HOIST_LOW + 0.001 and not Input.is_action_just_pressed("rotate"):
+	var way: float = 1.0 if Keys.is_action_pressed("interact") else (-1.0 if Keys.is_action_pressed("rotate") else 0.0)
+	if way < 0.0 and p.height <= GearProp.HOIST_LOW + 0.001 and not Keys.is_action_just_pressed("rotate"):
 		way = 0.0  # zwijanie windy to osobne wciśnięcie
 	_set_crank(p, way)
 

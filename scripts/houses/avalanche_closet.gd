@@ -63,7 +63,7 @@ func _rpc_open(roll: int) -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/domy/kolowrotek.wav", to_global(Vector3(0, 0.6, depth)), 4.0, 0.7)
 	HeistSession.noise(global_position, 0.6, "szafa")
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.is_local:
 		var at: Vector3 = to_local(me.global_position)
 		if absf(at.x) < 0.8 and at.z > 0.0 and at.z < depth + 1.7 and absf(at.y) < 1.0:
@@ -71,7 +71,7 @@ func _rpc_open(roll: int) -> void:
 			me.knock_down(global_basis.z * 3.6 + Vector3.UP * 0.8, 2.0, 1.1)
 	if me == null or me.global_position.distance_to(global_position) < 9.0:
 		await get_tree().create_timer(0.7).timeout
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:

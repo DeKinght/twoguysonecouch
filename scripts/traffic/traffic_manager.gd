@@ -431,10 +431,11 @@ func _update_obstacles(dt: float) -> void:
 		if node is CollisionObject3D:
 			_ray_exclude.append((node as CollisionObject3D).get_rid())
 	# Kamera hosta (dokładne pole widzenia, także z vana i z kamery zza pleców).
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if cam != null and (me == null or me.gear.couch == null):  # kanapa niczego nie widzi
-		var vp: Vector2 = get_viewport().get_visible_rect().size
+	for cam: Camera3D in Couch.eyes():
+		var me: Player = Net.get_player(Couch.whose(cam))
+		if me != null and me.gear.couch != null:  # kanapa niczego nie widzi
+			continue
+		var vp: Vector2 = cam.get_viewport().get_visible_rect().size
 		var aspect: float = vp.x / maxf(vp.y, 1.0)
 		var half_h: float = atan(tan(deg_to_rad(cam.fov * 0.5)) * maxf(aspect, 1.0))
 		_views.append([cam.global_position, -cam.global_basis.z, cos(minf(half_h + CAM_MARGIN, PI * 0.5))])
@@ -1171,11 +1172,10 @@ func _rpc_honk(id: int) -> void:
 
 ## Silnik słychać tylko z aut blisko kamery (mało odtwarzaczy naraz).
 func _update_audio() -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
+	if Couch.eyes().is_empty():
 		return
 	for car: TrafficCar in cars.values():
-		car.set_engine_audible(car.global_position.distance_to(cam.global_position) < EngineSound.MAX_DISTANCE)
+		car.set_engine_audible(car.global_position.distance_to(Couch.eye(car.global_position).global_position) < EngineSound.MAX_DISTANCE)
 
 
 ## Klakson: dwa tony (jak w małym aucie), generowany raz w pamięci.

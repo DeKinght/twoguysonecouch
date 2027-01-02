@@ -116,6 +116,6 @@ func interact_text() -> String:
 
 
 func interact() -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null:
 		me.gear.take(self)

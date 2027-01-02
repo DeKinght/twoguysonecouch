@@ -27,9 +27,15 @@ var _home := Transform3D.IDENTITY
 var _grip := Transform3D.IDENTITY     ## ławka względem przedmiotu
 var _was := Vector3.INF
 var _still: float = 0.0               ## [s] ile już stoi odstawiona
-var _yaw: float = 0.0
-var _pitch: float = 0.0
-var _dist: float = 0.0
+var _yaw: float:
+	set(v): own_set(&"_yaw", v)
+	get: return own_get(&"_yaw", 0.0)
+var _pitch: float:
+	set(v): own_set(&"_pitch", v)
+	get: return own_get(&"_pitch", 0.0)
+var _dist: float:
+	set(v): own_set(&"_dist", v)
+	get: return own_get(&"_dist", 0.0)
 
 
 static func of(model: String) -> ParkBench:
@@ -88,7 +94,7 @@ func ped_on(seat: int) -> Pedestrian:
 
 ## Miejsce, na które patrzy moja postać: wolne albo -1. Na zajęte przez przechodnia patrzy się, żeby go zagadać, a nie usiąść obok.
 func aim() -> int:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p == null:
 		return -1
 	var from: Vector3 = to_local(p.camera.global_position)

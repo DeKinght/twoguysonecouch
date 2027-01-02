@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 	if _poll <= 0.0:
 		_poll = 0.35
 		_look()
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_hot = maxf(_hot - delta, 0.0)
@@ -112,9 +112,9 @@ func _look() -> void:
 
 func _cheer(goal: int) -> void:
 	GearFx.confetti(get_tree(), global_position + Vector3.UP * size.y * 0.8 + global_basis.z * 0.3, (global_basis.z + Vector3.UP).normalized())
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.global_position.distance_to(global_position) < 14.0:
-		get_tree().call_group("hud", "show_alert", "%s watching live! Sponsor: corn ointment." % _short(goal), "CartoonPanel")
+		get_tree().call_group("hud", "tell", "%s watching live! Sponsor: corn ointment." % _short(goal), "CartoonPanel")
 
 
 func _say(pool: Array) -> void:

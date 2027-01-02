@@ -179,7 +179,7 @@ func interact() -> void:
 		return
 	if not is_open and locked_reason != "":
 		return
-	var camera: Camera3D = get_viewport().get_camera_3d()      # oczy gracza, który wcisnął E
+	var camera: Camera3D = Couch.eye(global_position)      # oczy gracza, który wcisnął E
 	var from: Vector3 = camera.global_position if camera != null else Vector3.INF
 	if multiplayer.is_server():
 		_server_toggle(from)

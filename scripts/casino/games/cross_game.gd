@@ -204,8 +204,8 @@ func frame(delta: float) -> void:
 		play("przejazd", Vector3(randf_range(-1, 1), 0.3, -LANE * randf_range(0.5, 9.5)), -16.0, randf_range(0.9, 1.3))
 	if me >= 0 and phase == RUN and _hit():
 		var away: float = float(_rules[lane - 1][3])
-		var p: Player = Net.get_player(multiplayer.get_unique_id())
-		ask(&"hit")
+		var p: Player = Net.get_player(seats[me])
+		Couch.as_owner(p, ask.bind(&"hit"))
 		phase = OVER
 		p.knock_down(Vector3(away * 4.5, 3.2, 1.6), 2.6)
 

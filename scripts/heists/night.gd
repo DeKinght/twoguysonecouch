@@ -279,13 +279,14 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	_t = 0.3
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
+	var eyes: Array = Couch.eyes().map(func(cam: Camera3D) -> Vector3: return cam.global_position - cam.global_basis.z * 8.0)
+	if eyes.is_empty():
 		return
-	var eye: Vector3 = cam.global_position - cam.global_basis.z * 8.0
 	var near: Array = []
 	for i in _heads.size():
-		var d: float = eye.distance_squared_to(_heads[i])
+		var d: float = INF
+		for eye: Vector3 in eyes:
+			d = minf(d, eye.distance_squared_to(_heads[i]))
 		if d < 3600.0 and not gen.lamps.is_broken(i):
 			near.append([d, i])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

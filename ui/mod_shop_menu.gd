@@ -91,12 +91,12 @@ func _ready() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 58.0
 	_camera.cull_mask = player.camera.cull_mask
-	bench.get_parent().add_child(_camera)
+	add_child(_camera)
 	_camera.global_transform = player.camera.global_transform
 	_camera.make_current()
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_camera, "global_transform", _orbit_transform(), ZOOM_TIME)
-	tween.tween_callback(_show_menu)
+	tween.tween_callback(Couch.owned(self, _show_menu))
 
 	_build_ui()
 	_panel.modulate.a = 0.0
@@ -108,7 +108,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Settings.menu_open = false
+	Couch.as_owner(self, func() -> void: Settings.menu_open = false)
 	ComputerScreen.set_cursor(false)
 	_set_hud(true)
 	for node: Node3D in _hung:
@@ -135,9 +135,9 @@ func close() -> void:
 	tween.tween_property(_panel, "position:x", PANEL_HIDE, 0.22)
 	if is_instance_valid(player):
 		tween.tween_property(_camera, "global_transform", player.camera.global_transform, ZOOM_TIME * 0.8)
-	tween.tween_callback(func() -> void:
+	tween.tween_callback(Couch.owned(self, func() -> void:
 		closed.emit()
-		queue_free())
+		queue_free()))
 
 
 func _show_menu() -> void:

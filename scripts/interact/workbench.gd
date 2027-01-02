@@ -155,18 +155,17 @@ func _broadcast(user: int) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_set_user(user: int) -> void:
-	var was_me: bool = user_id == multiplayer.get_unique_id()
+	var was: int = user_id
 	user_id = user
-	var is_me: bool = user_id != 0 and user_id == multiplayer.get_unique_id()
-	if is_me and not was_me:
-		_open_screen()
+	if user_id != 0 and user_id != was and Net.mine(user_id):
+		Couch.as_peer(user_id, _open_screen)
 	state_changed.emit()
 
 
 # --- Ekran ------------------------------------------------------------------------------
 
 func _open_screen() -> void:
-	var player: Player = Net.get_player(multiplayer.get_unique_id())
+	var player: Player = Net.me(self)
 	if player == null or _screen_ui != null:
 		request_leave()
 		return
@@ -176,4 +175,4 @@ func _open_screen() -> void:
 	_screen_ui.closed.connect(func() -> void:
 		_screen_ui = null
 		request_leave())
-	get_parent().add_child(_screen_ui)  # do poziomu - znika razem z nim przy zmianie sceny
+	Couch.stage().add_child(_screen_ui)  # do poziomu - znika razem z nim przy zmianie sceny

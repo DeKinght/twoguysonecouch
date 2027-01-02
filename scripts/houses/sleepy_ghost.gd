@@ -94,14 +94,14 @@ func _rpc_wake(roll: int) -> void:
 	get_tree().call_group("live", "react", "toy")
 	if multiplayer.is_server():
 		get_tree().call_group("haunting", "anger")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 9.0:
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:
 	awake = maxf(awake - delta, 0.0)         # także z daleka: host daje znać Hieronimowi za każdą pobudkę
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_t += delta

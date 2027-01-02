@@ -72,10 +72,10 @@ func _rpc_coffee(roll: int) -> void:
 	add_child(a)
 	a.play()
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 9.0:
 		await get_tree().create_timer(0.5).timeout
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 ## Punkt i kierunek na trasie (w obie strony: na końcu zawracają).
@@ -91,7 +91,7 @@ func _spot(d: float) -> Array:
 
 func _process(delta: float) -> void:
 	turbo = maxf(turbo - delta, 0.0)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or _long <= 0.0 or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_pace = lerpf(_pace, 3.4 if turbo > 0.0 else 1.0, clampf(delta * 3.0, 0.0, 1.0))

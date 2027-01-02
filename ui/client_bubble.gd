@@ -35,6 +35,8 @@ var _left: float = 0.0
 var _shake: float = 0.0
 var _occluded_t: float = 0.0
 var _ray_t: float = 0.0
+var _twin: ClientBubble = null      ## ten sam dymek w widoku drugiego gracza (podzielony ekran)
+var _first: ClientBubble = null     ## bliźniak: kogo naśladuje
 
 
 func _ready() -> void:
@@ -72,10 +74,38 @@ func _ready() -> void:
 	add_child(_tail)
 	_panel.visible = false
 	_tail.visible = false
+	if Couch.split() and Couch.whose(self) == Couch.ONE:
+		var layer := CanvasLayer.new()
+		layer.layer = (get_parent() as CanvasLayer).layer if get_parent() is CanvasLayer else 3
+		_twin = ClientBubble.new()
+		_twin._first = self
+		layer.add_child(_twin)
+		Couch.view.add_child(layer)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_twin):
+		_twin.get_parent().queue_free()
+		_twin = null
+
+
+## Bliźniak pokazuje to samo, tylko oczami drugiego gracza.
+func _copy() -> void:
+	ped = _first.ped
+	far = _first.far
+	show_face = _first.show_face
+	tint = _first.tint
+	mood = _first.mood
 
 
 ## Nowa kwestia: dymek wyskakuje (sprężyście), zły klient dodatkowo się trzęsie.
 func say(text: String, tone: String = "normal") -> void:
+	if _first != null:
+		_copy()
+		who = _first.who
+	if Couch.split() and ped is Player:          # "ja" to na każdej połowie ktoś inny
+		own = Couch.whose(ped) == Couch.whose(self)
+		who = "You" if own else Net.get_player_name(ped.get_multiplayer_authority())
 	_text.text = text
 	_face.visible = show_face
 	_name.text = who
@@ -88,6 +118,8 @@ func say(text: String, tone: String = "normal") -> void:
 		(ped as Pedestrian).face.say(tone, _left)
 	elif ped is HouseGuest and (ped as HouseGuest).face != null:
 		(ped as HouseGuest).face.say(tone, _left)
+	if _twin != null:
+		_twin.say(text, tone)
 	# Szerokość: krótkie kwestie wąskie, długie zawijane na TEXT_WIDTH.
 	var font: Font = _text.get_theme_font("font")
 	var w: float = font.get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
@@ -116,6 +148,8 @@ func _head_up() -> float:
 
 
 func _process(delta: float) -> void:
+	if _first != null:
+		_copy()
 	_face.mood = mood
 	_left -= delta
 	if own:

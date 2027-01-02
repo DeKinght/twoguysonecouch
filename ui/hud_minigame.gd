@@ -46,5 +46,5 @@ func _process(_delta: float) -> void:
 				_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = g != null and not Settings.menu_open
 	if g != null:
-		_hint.text = g.hint() if Pad.active else g.hint().replace("[E]", "[%s]" % Settings.event_text("interact"))      # przy padzie klawisze zamienia KeyCap
+		_hint.text = g.hint() if Couch.pad().active else g.hint().replace("[E]", "[%s]" % Settings.event_text("interact"))      # przy padzie klawisze zamienia KeyCap
 		_bar.visible = _hint.text != ""

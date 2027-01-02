@@ -97,7 +97,7 @@ func _mine(p: Player, q: Vector3, on: bool, delta: float) -> void:
 		if (p.is_on_floor() and _time > 0.3) or _time > 6.0:
 			diving = false
 			if not on:                                     # z powrotem na desce = po prostu się buja
-				get_tree().call_group("hud", "show_alert", "The pool was over there. The judges looked away.", "CartoonPanel")
+				get_tree().call_group("hud", "tell", "The pool was over there. The judges looked away.", "CartoonPanel")
 		return
 	var grounded: bool = p.is_on_floor()
 	if on and grounded:
@@ -127,7 +127,7 @@ func _land() -> void:
 		_rpc_marks(marks, _flop)
 	else:
 		_rpc_marks.rpc(marks, _flop)
-	get_tree().call_group("hud", "show_alert", _verdict((marks[0] + marks[1] + marks[2]) / 3.0), "CartoonPanel")
+	get_tree().call_group("hud", "tell", _verdict((marks[0] + marks[1] + marks[2]) / 3.0), "CartoonPanel")
 
 
 static func _mark(x: float) -> float:

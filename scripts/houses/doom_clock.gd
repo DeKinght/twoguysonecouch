@@ -86,13 +86,13 @@ func come_back() -> void:
 	GearFx.word(get_tree(), "I'M BACK!", at + Vector3.UP * 2.0, Color(1.0, 0.30, 0.22))
 	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", at, 6.0, 0.7, 40.0)
 	GearFx.sound(get_tree(), "res://assets/audio/items/gong.wav", global_position, 4.0, 0.8, 40.0)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.is_local and me.global_position.distance_to(at) < REACH:
 		me.knock_down((me.global_position - at).normalized() * 2.4 + Vector3.UP * 0.6, 1.6, 0.8)
 	var caught: bool = false
 	for node: Node in get_tree().get_nodes_in_group("players"):
 		caught = caught or inside.has_point(house.to_local((node as Node3D).global_position))
-	get_tree().call_group("hud", "show_alert", "Six o'clock. \"And who are these people?! And WHERE'S THE COUCH?!\"" if caught else "Six o'clock. The mother-in-law's back. The house is empty. Act like you were never here.", "CartoonPanel")
+	get_tree().call_group("hud", "tell", "Six o'clock. \"And who are these people?! And WHERE'S THE COUCH?!\"" if caught else "Six o'clock. The mother-in-law's back. The house is empty. Act like you were never here.", "CartoonPanel")
 	var s := get_tree().get_first_node_in_group("job") as JobSession
 	if caught and multiplayer.is_server() and s != null and s.client() != null:
 		s.client().gear_mood(MOOD, "She wasn't supposed to notice! SHE NOTICED!")

@@ -54,7 +54,7 @@ func interact_text() -> String:
 		return ""
 	match kind:
 		"telefon":
-			var me := Net.get_player(multiplayer.get_unique_id())
+			var me := Net.me(self)
 			return "Cut the phone line (hold)" if me != null and me.gear.has("bolt_cutter") else "Phone box (you need bolt cutters)"
 		"alarm":
 			if left > 0.0:
@@ -64,7 +64,7 @@ func interact_text() -> String:
 
 
 func interact() -> void:
-	var me := Net.get_player(multiplayer.get_unique_id())
+	var me := Net.me(self)
 	if used or me == null:
 		return
 	match kind:
@@ -72,7 +72,7 @@ func interact() -> void:
 			if me.gear.has("bolt_cutter"):
 				session.work.start("cut", self)
 			else:
-				get_tree().call_group("hud", "show_alert", "That's a thick cable. Bolt cutters would help.", "CartoonYellow")
+				get_tree().call_group("hud", "tell", "That's a thick cable. Bolt cutters would help.", "CartoonYellow")
 		"alarm":
 			if left < 0.0:            # rozbrojony albo już wyje
 				return
@@ -142,7 +142,7 @@ func _rpc_alarm(value: float) -> void:
 		_howl = HOWL_TIME
 		GearFx.sound(get_tree(), "res://assets/audio/domy/alarm.wav", global_position, 6.0, 1.0, 90.0)
 	elif value > 0.0 and before == 0.0:
-		get_tree().call_group("hud", "show_alert", "THE ALARM'S COUNTING DOWN! Find the panel by the door.", "CartoonRed")
+		get_tree().call_group("hud", "tell", "THE ALARM'S COUNTING DOWN! Find the panel by the door.", "CartoonRed")
 
 
 func _process(delta: float) -> void:

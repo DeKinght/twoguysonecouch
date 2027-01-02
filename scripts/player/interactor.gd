@@ -19,7 +19,7 @@ func _physics_process(_delta: float) -> void:
 	# E, które kończy grę na gitarze, nie może w tej samej klatce położyć nas do łóżka stojącego obok.
 	if player != null and player.minigame != null:
 		_spent = true
-	elif not Input.is_action_pressed("interact"):
+	elif not Keys.is_action_pressed("interact"):
 		_spent = false
 	# W aucie E znaczy "wysiądź" (obsługuje to Player), więc niczego innego nie celujemy.
 	if Settings.input_blocked() or (player != null and (player.is_down() or player.vehicle != null)):
@@ -46,7 +46,7 @@ func _physics_process(_delta: float) -> void:
 		looked_at = null
 	if player != null and (player.cuffed or player.minigame != null or HeistWork.busy(player) != null):
 		looked_at = null
-	if looked_at != null and not _spent and Input.is_action_just_pressed("interact"):
+	if looked_at != null and not _spent and Keys.is_action_just_pressed("interact"):
 		looked_at.interact()
 		if player != null:
 			player.show_act("use")

@@ -62,10 +62,13 @@ static func pace_of(who: Node3D) -> float:
 		return 0.0
 	if not who.is_visible_in_tree():
 		return HIDDEN
-	var cam: Camera3D = who.get_viewport().get_camera_3d()
-	if cam == null:
-		return 0.0
-	var at: Vector3 = who.global_position
+	var best: float = INF
+	for cam: Camera3D in Couch.eyes():           # na podzielonym ekranie patrzą dwie osoby
+		best = minf(best, _pace_for(cam, who.global_position))
+	return 0.0 if best == INF else best
+
+
+static func _pace_for(cam: Camera3D, at: Vector3) -> float:
 	var far: float = cam.global_position.distance_to(at)
 	if far < BESIDE:
 		return 0.0

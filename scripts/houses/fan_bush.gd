@@ -47,14 +47,14 @@ func interact() -> void:
 	_busy = 2.5
 	_wait = minf(_wait, 1.0)
 	_sound(2.0)
-	get_tree().call_group("hud", "show_alert", SAY[randi() % SAY.size()], "CartoonPanel")
+	get_tree().call_group("hud", "tell", SAY[randi() % SAY.size()], "CartoonPanel")
 	get_tree().call_group("live", "react", "toy")
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	_busy = maxf(_busy - delta, 0.0)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_body.rotation.z = sin(_t * 1.3) * 0.015 + (sin(_t * 31.0) * 0.05 if _busy > 1.6 else 0.0)

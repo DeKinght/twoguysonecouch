@@ -63,7 +63,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	ComputerScreen.set_cursor(false)
-	Settings.menu_open = false
+	Couch.as_owner(self, func() -> void: Settings.menu_open = false)
 
 
 func _step_button(parent: Control, sign_: String, way: int) -> Button:

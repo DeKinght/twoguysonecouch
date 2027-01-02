@@ -58,8 +58,18 @@ func _spawn_all_players() -> void:
 	skins.shuffle()
 	if CharacterModel.MAIN_ONLY:
 		skins = [CharacterModel.MAIN_VARIANT]
+	if Couch.split():
+		spawner.spawn_path = NodePath()       # postacie stawia Couch, nie ma do kogo ich wysyłać
 	for i in ids.size():
-		spawner.spawn({"id": ids[i], "pos": _spawn_pos(i), "skin": skins[i % skins.size()]})
+		var who: Dictionary = {"id": ids[i], "pos": _spawn_pos(i), "skin": skins[i % skins.size()]}
+		if Couch.split():
+			Couch.seat_player(_spawn_player(who) as Player, players_root)
+		else:
+			spawner.spawn(who)
+
+
+func _exit_tree() -> void:
+	Couch.clear_view()
 
 
 func _spawn_pos(index: int) -> Vector3:

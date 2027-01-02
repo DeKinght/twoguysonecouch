@@ -76,10 +76,10 @@ func _rpc_shake(loose: int, roll: int) -> void:
 	a.finished.connect(a.queue_free)
 	add_child(a)
 	a.play()
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 9.0:
 		var lines: Array = SAY_COME if loose > 0 else SAY_NONE
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:

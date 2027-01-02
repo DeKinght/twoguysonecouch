@@ -15,13 +15,21 @@ const LINES: Array[String] = ["Retirees spin faster.", "Your lunch is still down
 var angle: float = 0.0
 var speed: float = 0.0
 var grip: Array[float] = [1.0, 1.0, 1.0]
-var _foot: int = 0                    ## ostatnio odepchnął: -1 = A, 1 = D
-var _top: float = 0.0                 ## najszybciej w tej jeździe
-var _spun: float = 0.0
+var _foot: int:   ## ostatnio odepchnął: -1 = A, 1 = D
+	set(v): own_set(&"_foot", v)
+	get: return own_get(&"_foot", 0)
+var _top: float:   ## najszybciej w tej jeździe
+	set(v): own_set(&"_top", v)
+	get: return own_get(&"_top", 0.0)
+var _spun: float:
+	set(v): own_set(&"_spun", v)
+	get: return own_get(&"_spun", 0.0)
 var _kick: Array[float] = [0.0, 0.0, 0.0]
 var _beat: float = 0.0
 var _sync: float = 0.0
-var _hud: MiniHud
+var _hud: MiniHud:
+	set(v): own_set(&"_hud", v)
+	get: return own_get(&"_hud", null)
 
 
 func _init() -> void:
@@ -142,11 +150,16 @@ func unpack(seat: int, data: Array) -> void:
 
 
 func left(seat: int) -> void:
-	var mine: bool = riders[seat].peer == multiplayer.get_unique_id()
+	var peer: int = riders[seat].peer
 	super(seat)
-	if not mine or _top < 2.0:
+	if peer != 0 and Net.mine(peer):
+		Couch.as_peer(peer, _got_off)
+
+
+func _got_off() -> void:
+	if _top < 2.0:
 		return
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p != null:
 		p.woozy = clampf(_spun / TAU * 0.35, 0.0, 9.0)
 	var rpm: int = roundi(_top * 60.0 / TAU)

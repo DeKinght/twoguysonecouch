@@ -310,6 +310,10 @@ func crew() -> Array[int]:
 ## Host: RPC węzła z miasta u siebie (`here`) i u gości, którzy to miasto już mają. Reszta jeszcze je buduje: pakiet przepadłby u nich
 ## z błędem, więc to, co ważne, dostają potem (Net.world_built).
 static func tell_crew(node: Node, method: StringName, args: Array, here: bool = true) -> void:
+	if Couch.split():                # obaj są u siebie: raz, w imieniu świata
+		if here:
+			CouchApi.at_home(node, method, args)
+		return
 	var world: WorldGenerator = of(node)
 	if not node.multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		var peers: Array = world.crew() if world != null else Net.ready_peers.filter(func(id: int) -> bool: return id != 1)   # Siedzibę mają wszyscy

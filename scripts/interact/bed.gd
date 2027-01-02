@@ -37,7 +37,7 @@ func interact() -> void:
 		return
 	if Company.rate_short() > 0 and Time.get_ticks_msec() - _warned_at > CONFIRM_MS:
 		_warned_at = Time.get_ticks_msec()
-		get_tree().call_group("hud", "show_alert", warning(), "CartoonRed")
+		get_tree().call_group("hud", "tell", warning(), "CartoonRed")
 		return
 	Company.request_sleep()
 

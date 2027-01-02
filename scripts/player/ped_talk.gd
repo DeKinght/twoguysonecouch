@@ -146,7 +146,7 @@ func local_update(delta: float, steady: bool) -> void:
 		_cancel()
 		return
 	_held += delta
-	if Input.is_action_pressed("interact") and not (wheel_open() and Input.is_action_just_pressed("grab")):
+	if Keys.is_action_pressed("interact") and not (wheel_open() and Keys.is_action_just_pressed("grab")):
 		if _held >= HOLD and not wheel_open() and not _is_client(_press) and _wheel != null:
 			_wheel.open()
 		return

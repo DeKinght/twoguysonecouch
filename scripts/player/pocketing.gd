@@ -69,9 +69,9 @@ func local_update(delta: float, steady: bool) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	if _busy and not is_instance_valid(_target):
 		_end(true)      # inaczej kamera zostałaby za plecami
-	var holding: bool = Input.is_action_pressed("interact") and not Settings.input_blocked()
+	var holding: bool = Keys.is_action_pressed("interact") and not Settings.input_blocked()
 	if _target == null:
-		if not holding or _cooldown > 0.0 or not steady or not Input.is_action_just_pressed("interact"):
+		if not holding or _cooldown > 0.0 or not steady or not Keys.is_action_just_pressed("interact"):
 			return
 		var looked: Grabbable = player.grabber.looked_at
 		if not can_start_on(looked) or not in_reach(looked) or not has_room() or player.grabber.is_holding() \
@@ -176,9 +176,11 @@ func _end(cancelled: bool) -> void:
 
 
 func _on_done(ok: bool, text: String) -> void:
+	if Couch.split() and Couch.who != Couch.whose(self):
+		return
 	if not ok:
 		cancel()
-	get_tree().call_group("hud", "show_alert", text, "CartoonGreen" if ok else "CartoonRed")
+	get_tree().call_group("hud", "tell", text, "CartoonGreen" if ok else "CartoonRed")
 
 
 # --- U wszystkich: animacja ------------------------------------------------------------------------

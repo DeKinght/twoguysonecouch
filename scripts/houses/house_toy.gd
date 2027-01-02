@@ -318,9 +318,9 @@ func _tell(peer: int, line: String, wait: float) -> void:
 	if not is_inside_tree():
 		return
 	GuestFace.speak(self, line)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if peer == multiplayer.get_unique_id() or (me != null and me.global_position.distance_to(global_position) < NEAR):
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+	var me: Player = Net.me(self)
+	if Net.mine(peer) or (me != null and me.global_position.distance_to(global_position) < NEAR):
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 func _switch_lamps() -> void:

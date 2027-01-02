@@ -431,8 +431,10 @@ func hides(at: Vector3) -> bool:
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	_cargo_shut = _door_angle <= 0.0 and _rattle_t <= 0.0 and cam != null and not is_in_cargo(cam.global_position)
+	_cargo_shut = _door_angle <= 0.0 and _rattle_t <= 0.0
+	if _cargo_shut:
+		for cam: Camera3D in Couch.eyes():
+			_cargo_shut = _cargo_shut and not is_in_cargo(cam.global_position)
 	if not sleeping and not _held:
 		_settle_wheels(delta)
 

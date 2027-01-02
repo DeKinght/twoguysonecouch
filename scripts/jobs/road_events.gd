@@ -296,7 +296,7 @@ func _send(method: StringName, args: Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_alert(text: String, style: String) -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 
 
 func _car(id: int) -> TrafficCar:

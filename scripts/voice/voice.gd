@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 	mic.sense = Settings.voice_sense
 	mic.by_key = Settings.voice_mode == KEY
 	mic.muted = muted and Settings.voice_mode == OPEN
-	mic.key_down = mic.key_down and Input.is_action_pressed("voice")
+	mic.key_down = mic.key_down and Keys.is_action_pressed("voice")
 	mic.learning = HeistSession.live == null
 	_tell_effort(delta)
 	for packet: PackedByteArray in mic.take():
@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 
 func _update_mic(company: bool) -> void:
 	company = company and not Couch.split()      # obaj siedzą w jednym pokoju
-	var wanted: bool = Couch.role != Couch.GUEST and Settings.voice_mode != OFF and (company or preview or echo or _has_megaphone())
+	var wanted: bool = Settings.voice_mode != OFF and (company or preview or echo or _has_megaphone())
 	if not wanted:
 		broken = false
 		if mic.is_open():
@@ -127,13 +127,13 @@ func mates_online() -> PackedInt32Array:
 
 ## Słychać się bez względu na odległość: w lobby, na wczytywaniu, na podsumowaniu.
 func gathered(peer: int) -> bool:
-	return Net.input_locked or Net.get_player(peer) == null or Net.get_player(multiplayer.get_unique_id()) == null
+	return Net.input_locked or Net.get_player(peer) == null or Net.me() == null
 
 
 func _reaches(peer: int) -> bool:
 	if gathered(peer):
 		return true
-	var from: Vector3 = VoiceSpeaker.mouth(Net.get_player(multiplayer.get_unique_id()))
+	var from: Vector3 = VoiceSpeaker.mouth(Net.me())
 	return from.distance_to(VoiceSpeaker.mouth(Net.get_player(peer))) < VoiceSpeaker.reach(megaphone(_me())) + MARGIN
 
 
@@ -203,7 +203,7 @@ func is_live() -> bool:
 
 
 func _me() -> Player:
-	return Net.get_player(multiplayer.get_unique_id())
+	return Net.me()
 
 
 func _has_megaphone() -> bool:

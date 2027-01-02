@@ -39,10 +39,11 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = CHECK_EVERY
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
+	var far: float = INF
+	for cam: Camera3D in Couch.eyes():
+		far = minf(far, _distance(cam.global_position))
+	if far == INF:
 		return
-	var far: float = _distance(cam.global_position)
 	if here and far > FAR:
 		let_go()
 	elif not here and far < NEAR:

@@ -126,6 +126,8 @@ func _process(delta: float) -> void:
 
 
 func _inside() -> bool:
+	if Couch.split():
+		return van.seat_of(1) >= 0 or van.seat_of(2) >= 0
 	return van.seat_of(multiplayer.get_unique_id()) >= 0
 
 

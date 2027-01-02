@@ -130,9 +130,9 @@ func _rpc_shovel(now: float, roll: int) -> void:
 	if pressure > 1.0:
 		_blow()
 		line = BANG[roll % BANG.size()]
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(at) < 9.0:
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 func _blow() -> void:
@@ -145,7 +145,7 @@ func _blow() -> void:
 	GearFx.puff(get_tree(), top, Color(0.96, 0.97, 1.0), 46, 3.4, 0.24, 1.8, 0.8)
 	GearFx.puff(get_tree(), to_global(door_at), Color(0.08, 0.07, 0.07), 40, 2.6, 0.20, 1.6, 0.4)
 	HeistSession.noise(top, 0.9, "gwizdek")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.is_local and me.global_position.distance_to(to_global(door_at)) < 1.9:
 		me.take_hit((me.global_position - to_global(door_at)).normalized() * 3.0 + Vector3.UP, 1.2)
 
@@ -216,7 +216,7 @@ func _stamp() -> void:
 
 ## Kto wsadzi się pod bijak, ten wychodzi płaski (na chwilę).
 func _squash() -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or not me.is_local or me.is_down() or not running():
 		return
 	var p: Vector3 = to_local(me.global_position) - ram_at
@@ -224,7 +224,7 @@ func _squash() -> void:
 		squashed += 1
 		me.knock_down(Vector3(0.6, 0.5, -3.4), 2.2)
 		GearFx.word(get_tree(), "STAMPED!", me.global_position + Vector3.UP * 0.9, Color(1.0, 0.82, 0.25))
-		get_tree().call_group("hud", "show_alert", "Quality control says, \"One cog, wearing shoes. Reject.\"", "CartoonPanel")
+		me.tell("Quality control says, \"One cog, wearing shoes. Reject.\"", "CartoonPanel")
 
 
 class Mouth extends Area3D:

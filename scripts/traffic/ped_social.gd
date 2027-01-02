@@ -1340,9 +1340,9 @@ func _rpc_gesture(id: int, g: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_coins(who: String, amount: int, fine: bool = false) -> void:
 	if fine:
-		get_tree().call_group("hud", "show_alert", "%s: a fine of $%d!" % [who, absi(amount)], "CartoonRed")
+		get_tree().call_group("hud", "tell", "%s: a fine of $%d!" % [who, absi(amount)], "CartoonRed")
 		return
-	get_tree().call_group("hud", "show_alert", ("%s gives +$%d" if amount > 0 else "%s gets $%d") % [who, absi(amount)], "CartoonGreen" if amount > 0 else "CartoonYellow")
+	get_tree().call_group("hud", "tell", ("%s gives +$%d" if amount > 0 else "%s gets $%d") % [who, absi(amount)], "CartoonGreen" if amount > 0 else "CartoonYellow")
 
 
 @rpc("authority", "call_remote", "unreliable")

@@ -25,9 +25,9 @@ func interact_text() -> String:
 
 
 func interact() -> void:
-	var player: Player = Net.get_player(multiplayer.get_unique_id())
+	var player: Player = Net.me(self)
 	if player == null or is_instance_valid(_screen):
 		return
 	_screen = OutfitScreen.new()
 	_screen.player = player
-	add_child(_screen)
+	Couch.stage().add_child(_screen)

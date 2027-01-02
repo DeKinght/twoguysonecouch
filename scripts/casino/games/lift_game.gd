@@ -254,9 +254,10 @@ func on_push(what: StringName, args: Array) -> void:
 				play("lup", Vector3(0, 0.3, -0.5), 2.0)
 				for k in 3:
 					GearFx.puff(get_tree(), to_global(Vector3((k - 1) * 0.7, 0.2, 0.15)), Color(0.75, 0.7, 0.66), 14, 1.4, 0.09, 1.1, 0.4, global_basis.z, 70.0)
-				if me >= 0 and bets.has(seats[me]) and not outs.has(seats[me]):
-					hud.pop("GROUND FLOOR!", UITheme.HUD_RED)
-					play("przegrana", Vector3(0, 1.2, 0), -8.0)
+				each_me(func() -> void:
+					if bets.has(seats[me]) and not outs.has(seats[me]):
+						hud.pop("GROUND FLOOR!", UITheme.HUD_RED)
+						play("przegrana", Vector3(0, 1.2, 0), -8.0))
 				if me >= 0 and randf() < 0.5:
 					say(DEATH.pick_random(), "CartoonPanel"))
 

@@ -63,8 +63,10 @@ func reset() -> void:
 
 ## U właściciela postaci: dopisuje do własnych statystyk (wysyłane hostowi na koniec).
 func local_add(stat: String, amount: float = 1.0) -> void:
-	if active:
-		local[stat] = float(local.get(stat, 0.0)) + amount
+	if not active:
+		return
+	var mine: Dictionary = _stats_of(2) if Couch.who == Couch.TWO else local      # drugi gracz przy tym samym ekranie
+	mine[stat] = float(mine.get(stat, 0.0)) + amount
 
 
 ## U dowolnego gracza: zdarzenie dotyczące gracza peer_id - od razu do hosta.
@@ -117,7 +119,7 @@ func server_finish(context: Dictionary) -> void:
 	_merge(multiplayer.get_unique_id(), local)
 	active = false
 	_pending.clear()
-	if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+	if not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer or Couch.split()):
 		for id: int in multiplayer.get_peers():
 			_pending[id] = true
 	if _pending.is_empty():

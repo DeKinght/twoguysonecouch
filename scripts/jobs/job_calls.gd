@@ -516,7 +516,7 @@ static func _granny_id(variant: int) -> int:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_say(text: String) -> void:
-	get_tree().call_group("hud", "show_alert", "%s: %s" % [Lang.t(String(call_data.get("name", "Miss Doris"))), Lang.t(text)], "CartoonYellow")
+	get_tree().call_group("hud", "tell", "%s: %s" % [Lang.t(String(call_data.get("name", "Miss Doris"))), Lang.t(text)], "CartoonYellow")
 
 
 @rpc("authority", "call_local", "reliable")

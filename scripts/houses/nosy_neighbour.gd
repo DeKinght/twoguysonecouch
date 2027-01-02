@@ -124,9 +124,9 @@ func _rpc_open(peer: int, thirsty: bool, roll: int) -> void:
 
 
 func _tell(line: String) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or (me.global_position.distance_to(global_position) < 7.0 and absf(me.global_position.y - global_position.y) < 2.2):
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 ## Kapeć leci tam, gdzie gracz stał w chwili rzutu: kto się ruszy, ten nie oberwie.
@@ -168,7 +168,7 @@ func _land() -> void:
 	_shoe.visible = false
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/kapec.wav", _to, 4.0, 1.0, 20.0)
 	GearFx.puff(get_tree(), _to, Color(0.85, 0.78, 0.66), 8, 1.2, 0.07, 0.5)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.is_local and (me.global_position + Vector3.UP * 1.1).distance_to(_to) < 0.75:
 		hits += 1
 		me.take_hit((_to - global_position).normalized() * 2.2 + Vector3.UP * 0.4, 1.0, 1.3)

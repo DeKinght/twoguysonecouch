@@ -44,7 +44,7 @@ func pick(value: int) -> void:
 func _process(delta: float) -> void:
 	if _anim == null:
 		return
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	var near: bool = cam != null and cam.global_position.distance_to(global_position) < FAR
 	_anim.active = near
 	if not near:

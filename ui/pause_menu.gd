@@ -77,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _exit_tree() -> void:
 	if visible:  # tylko otwarte menu zdejmuje blokadę (np. przy zmianie sceny)
-		Settings.menu_open = false
+		Couch.as_owner(self, func() -> void: Settings.menu_open = false)
 
 
 func open() -> void:

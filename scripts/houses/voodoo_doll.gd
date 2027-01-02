@@ -46,9 +46,9 @@ func _rpc_poke(roll: int) -> void:
 	GearFx.sound(get_tree(), "res://assets/audio/items/pisk.wav", global_position, 0.0, 1.5, 14.0)
 	get_tree().call_group("plate_fight", "ouch", roll)
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 6.0:
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:

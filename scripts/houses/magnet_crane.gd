@@ -198,10 +198,10 @@ func _rpc_go(paths: Array, car: int, roll: int) -> void:
 	_hum.play()
 	GearFx.sound(get_tree(), "res://assets/audio/wlamanie/zapadka.wav", to_global(lever_at - position), 3.0, 0.8, 20.0)
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me != null and me.global_position.distance_to(global_position) < 14.0:
 		var lines: Array = SAY_CAR if _car != null else SAY_ITEM
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 ## Etapy: obrót do ładunku, w dół, w górę, obrót nad taśmę, zrzuty, powrót nad koło.
@@ -366,10 +366,16 @@ func _clang() -> void:
 			h.flat = house.global_basis.orthonormalized() * (_lay(house.global_basis.orthonormalized().inverse() * h.turn, it.size)[0] as Basis)
 			h.item = it
 			it.set_carrier(h)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if _car == null and me != null and me.is_local and me.vehicle == null and _in_zone(me):
 		_passenger = me
-		get_tree().call_group("hud", "show_alert", "The magnet's got your belt buckle! [%s] to unbuckle." % Settings.event_text("jump"), "CartoonPanel")
+		Couch.as_owner(me, func() -> void: me.tell("The magnet's got your belt buckle! [%s] to unbuckle." % Settings.event_text("jump")))
+
+
+func _unbuckles() -> bool:
+	var out: Array[bool] = [false]
+	Couch.as_owner(_passenger, func() -> void: out[0] = Keys.is_action_just_pressed("jump"))
+	return out[0]
 
 
 func _carry() -> void:
@@ -379,7 +385,7 @@ func _carry() -> void:
 			_car.rotation.y = _rig.rotation.y + deg_to_rad(90.0)
 			_car.rotation.z = 0.05 * sin(_t * 3.1)
 	if _passenger != null:
-		if not is_instance_valid(_passenger) or _passenger.is_down() or Input.is_action_just_pressed("jump"):
+		if not is_instance_valid(_passenger) or _passenger.is_down() or _unbuckles():
 			_passenger = null
 		else:
 			_passenger.global_position = (get_parent() as Node3D).to_global(_at - Vector3(0, 1.95, 0))

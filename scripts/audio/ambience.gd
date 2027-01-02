@@ -53,6 +53,7 @@ var _next_gull: float = 6.0
 var _next_inside: float = 18.0
 var _rng := RandomNumberGenerator.new()
 var _listener: Vector3 = Vector3.ZERO
+var _turn: int = 0                     ## czyja kamera (Couch.eyes) jest teraz słuchaczem
 
 const CELL: float = 16.0
 
@@ -127,10 +128,11 @@ func play_at(sound: String, pos: Vector3, volume_db: float = 0.0, unit: float = 
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
+	var eyes: Array[Camera3D] = Couch.eyes()
+	if eyes.is_empty():
 		return
-	_listener = cam.global_position
+	_turn = (_turn + 1) % eyes.size() if _timer <= 0.0 else mini(_turn, eyes.size() - 1)     # dwie osoby przy ekranie: raz dla jednej, raz dla drugiej
+	_listener = eyes[_turn].global_position
 	var inside: bool = indoor_check.is_valid() and bool(indoor_check.call(_listener))
 	_indoor = move_toward(_indoor, 1.0 if inside else 0.0, BLEND_SPEED * delta)
 	for bed: String in _beds:

@@ -90,7 +90,7 @@ func interact_text() -> String:
 
 
 func interact() -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p == null or holder_count > 0:
 		return
 	p.show_act("kick")
@@ -137,7 +137,7 @@ func _server_kick(peer: int, vel: Vector3) -> void:
 
 ## Własny gracz wchodzi w piłkę: prowadzi ją przed sobą.
 func _dribble() -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	var now: int = Time.get_ticks_msec()
 	if p == null or holder_count > 0 or now - _touch_at < 110 or p.is_down() or p.vehicle != null or p.minigame != null:
 		return

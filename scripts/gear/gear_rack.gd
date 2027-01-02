@@ -512,7 +512,7 @@ class Slot extends StaticBody3D:
 
 	## Podpis pod nazwą w HUD-zie: co się z tym robi albo dlaczego nie można kupić.
 	func gear_note() -> String:
-		var me: Player = Net.get_player(multiplayer.get_unique_id())
+		var me: Player = Net.me(self)
 		var why: String = GearWorld.of(get_tree()).buy_blocker(me, id) if me != null else ""
 		if why != "":
 			return why

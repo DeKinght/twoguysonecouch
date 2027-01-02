@@ -19,10 +19,18 @@ const CHIP_COLORS: Array[String] = ["zeton_a", "zeton_b", "zeton_c"]
 const CHIP_H: float = 0.0105
 
 var id: String = ""                    ## klucz w CasinoCatalog.GAMES
-var level: int = 1                     ## wybrany poziom stawki (tylko u mnie)
-var cursor: Vector2 = Vector2.ZERO     ## kursor na ekranie [px HUD-u]
-var hover: Variant = null              ## nad czym stoi kursor: id z targets() albo buttons()
-var hud: CasinoHud
+var level: int:   ## wybrany poziom stawki (tylko u mnie)
+	set(v): own_set(&"level", v)
+	get: return own_get(&"level", 1)
+var cursor: Vector2:   ## kursor na ekranie [px HUD-u]
+	set(v): own_set(&"cursor", v)
+	get: return own_get(&"cursor", Vector2.ZERO)
+var hover: Variant:   ## nad czym stoi kursor: id z targets() albo buttons()
+	set(v): own_set(&"hover", v)
+	get: return own_get(&"hover", null)
+var hud: CasinoHud:
+	set(v): own_set(&"hud", v)
+	get: return own_get(&"hud", null)
 var glow: CasinoGlow                   ## żarówki, lampa nad stołem, ramki na polach
 var rng := RandomNumberGenerator.new() ## tylko host
 
@@ -145,15 +153,15 @@ func make_hud() -> Control:
 
 
 func joined(seat: int, _p: Player) -> void:
-	if seat == me:
-		cursor = get_viewport().get_visible_rect().size * Vector2(0.5, 0.55)
+	if seat == me and _p.is_local:
+		cursor = _p.get_viewport().get_visible_rect().size * Vector2(0.5, 0.55)
 		hover = null
 		glow.enter()
 
 
 func _free_player(p: Player) -> void:
 	super(p)
-	if me < 0:
+	if _own.all(func(mine_: Dictionary) -> bool: return int(mine_.get(&"me", -1)) < 0):
 		glow.exit()
 
 
@@ -238,7 +246,7 @@ func worth(amount: int, mult: float) -> int:
 # --- Sterowanie ---------------------------------------------------------------------------------------------------
 
 func mouse(relative: Vector2, sens: float) -> void:
-	cursor = (cursor + relative * sens * 440.0).clamp(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	cursor = (cursor + relative * sens * 440.0).clamp(Vector2.ZERO, Net.me().get_viewport().get_visible_rect().size)
 
 
 func pad_cursor() -> bool:
@@ -270,7 +278,7 @@ func _under_cursor() -> Variant:
 		var b: Variant = hud.button_at(cursor)
 		if b != null:
 			return b
-	var c: Camera3D = get_viewport().get_camera_3d()
+	var c: Camera3D = Couch.eye(global_position)
 	var best: Variant = null
 	var near: float = INF
 	for t: Array in targets():
@@ -425,11 +433,14 @@ func solid(boxes: Array) -> void:
 ## Wygrana: napis na HUD-zie grającego, a duża ma konfetti i brawa na sali.
 func celebrate(peer: int, amount: int, won: int, at: Vector3) -> void:
 	var big: bool = amount > 0 and won >= amount * 5
-	if peer == multiplayer.get_unique_id() and hud != null and is_instance_valid(hud):
-		if won > amount:
-			hud.pop("+$%s" % CasinoCatalog.money(won), UITheme.HUD_GREEN if not big else UITheme.HUD_YELLOW)
-		elif won > 0:
-			hud.pop("$%s" % CasinoCatalog.money(won), Color("d8d2e2"))
+	if Net.mine(peer):
+		Couch.as_peer(peer, func() -> void:
+			if hud == null or not is_instance_valid(hud):
+				return
+			if won > amount:
+				hud.pop("+$%s" % CasinoCatalog.money(won), UITheme.HUD_GREEN if not big else UITheme.HUD_YELLOW)
+			elif won > 0:
+				hud.pop("$%s" % CasinoCatalog.money(won), Color("d8d2e2")))
 	if won > amount:
 		glow.win(at, big)
 		play("wygrana_duza" if big else "wygrana", at, -4.0)

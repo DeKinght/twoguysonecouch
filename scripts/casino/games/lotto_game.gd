@@ -251,9 +251,8 @@ func frame(delta: float) -> void:
 	if out_n > _said and phase == PLAY:
 		_said = out_n
 		play("kula", Vector3(0.4, 0.75, 0.3), -3.0, 1.0 + 0.05 * out_n)
-		if me >= 0:
-			var n: int = draw[out_n - 1]
-			hud.pop("%d" % n, UITheme.HUD_GREEN if n in picks.get(seats[me], []) else Color.WHITE)
+		var n: int = draw[out_n - 1]
+		each_me(func() -> void: hud.pop("%d" % n, UITheme.HUD_GREEN if n in picks.get(seats[me], []) else Color.WHITE))
 
 
 # --- Grający ------------------------------------------------------------------------------------------------------

@@ -59,13 +59,13 @@ func _rpc_scrub(roll: int) -> void:
 	await get_tree().create_timer(0.75).timeout
 	_sound("items/wieko_trzask", 3.0, 1.3)
 	_sound("sprzet/kaczka", 0.0, 1.0)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 7.0:
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > 16.0:
 		return
 	_t += delta

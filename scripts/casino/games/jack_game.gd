@@ -200,7 +200,7 @@ func on_push(what: StringName, args: Array) -> void:
 
 
 func _on_cards(h: Dictionary, d: Array, who_plays: int) -> void:
-	if who_plays >= 0 and who_plays == me and turn != me:
+	if local(who_plays) and turn != who_plays:
 		play("ding", Vector3(0, 1, 0), -16.0, 1.5)
 	hands_ = h.duplicate(true)
 	dealer = d.duplicate()

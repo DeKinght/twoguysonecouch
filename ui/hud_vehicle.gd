@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 	var driver: bool = player.seat == Van.SEAT_DRIVER
 	_dial.van = van
 	_dial.driver = driver
-	_dial.handbrake = driver and Input.is_action_pressed("jump") and not Settings.input_blocked()
+	_dial.handbrake = driver and Keys.is_action_pressed("jump") and not Settings.input_blocked()
 	_refresh_hints(van, driver)
 
 
@@ -75,7 +75,7 @@ func _refresh_hints(van: Van, driver: bool) -> void:
 	var entries: Array = []
 	if driver:
 		entries.append(["%s %s" % [Settings.event_text("move_forward"), Settings.event_text("move_back")], "gas / brake"])
-		entries.append([Pad.STICK_L if Pad.active else "%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
+		entries.append([Pad.STICK_L if Couch.pad(self).active else "%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
 		entries.append([Settings.event_text("jump"), "handbrake"])
 		if van is StolenCar or van.get_node_or_null("Style") is VanStyle:
 			entries.append([Settings.event_text("horn"), "horn"])

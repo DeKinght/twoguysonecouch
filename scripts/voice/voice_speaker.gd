@@ -226,7 +226,7 @@ static func fade(distance: float, horn: bool = false) -> float:
 
 
 func _place(delta: float) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me()
 	var him: Player = Net.get_player(peer_id) if peer_id != 0 else null
 	var flat: bool = peer_id == 0 or Voice.gathered(peer_id)
 	if flat != (_out == _flat):
@@ -265,7 +265,7 @@ func _physics_process(_delta: float) -> void:
 	_tick += 1
 	if _out != _space or _tick % 6 != 0:
 		return
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me()
 	var him: Player = Net.get_player(peer_id)
 	if me == null or him == null or same_car(me, him):
 		return

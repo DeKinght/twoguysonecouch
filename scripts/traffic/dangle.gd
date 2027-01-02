@@ -64,7 +64,7 @@ static func _hang(model: Node3D, id: String, bone: String, at: Vector3, reach: f
 
 func _process(dt: float) -> void:
 	var t: Transform3D = global_transform * _frame
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(t.origin)
 	if cam == null or dt <= 0.0 or cam.global_position.distance_squared_to(t.origin) > FAR * FAR:
 		if not _still:
 			_still = true

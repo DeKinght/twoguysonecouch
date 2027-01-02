@@ -61,13 +61,6 @@ var _ip_edit: LineEdit
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	theme = UITheme.paper_theme()
-	if Couch.role == Couch.GUEST:
-		Net.input_locked = false
-		Settings.menu_open = false
-		set_process(false)
-		set_process_unhandled_input(false)
-		Couch.wait_screen(self)
-		return
 	Couch.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Net.input_locked = false
@@ -89,16 +82,17 @@ func _ready() -> void:
 	Net.lobby_ready.connect(func() -> void: _show(Page.LOBBY))
 	Net.connection_failed.connect(func() -> void: _toast(Net.status_message, true))
 	Net.lobby_list_received.connect(_fill_lobby_list)
-	Couch.failed.connect(func(why: String) -> void:
-		_show(Page.LOCAL)
-		_toast(why, true))
+	Input.joy_connection_changed.connect(_on_joy)
 
 	# Powrót z gry: połączenie trwa, więc od razu lobby.
 	if _in_lobby():
 		_show(Page.LOBBY)
 	else:
 		_show(Page.MAIN)
-		if not _greeted:
+		if not _greeted and LocalPanel.OPEN in OS.get_cmdline_user_args():
+			_show(Page.LOCAL)
+			_local._pick(true)
+		elif not _greeted:
 			_intro()
 	_greeted = true
 	if Net.status_message != "":
@@ -562,47 +556,23 @@ func _on_leave_lobby() -> void:
 	_show(Page.MAIN)
 
 
-## Bez lobby: sam rusza od razu, we dwóch zaraz po tym, jak otworzy się drugie okno.
+## Bez lobby: rusza od razu.
 func _on_local_host() -> void:
 	if not Net.steam_ready:
 		Net.local_name = "Player 1"
 	var err: Error = Couch.start_split() if _way == Way.SPLIT else Couch.start_solo()
-	if err == ERR_UNAVAILABLE:
-		return                                                  # powód podał już Couch.failed
 	if err != OK:
 		_show(Page.LOCAL)
 		_toast("Can't start the game (code %d)." % err, true)
-		return
-	if _way == Way.SPLIT:
-		for key: int in _pages:
-			(_pages[key] as Control).visible = false
-		_toast_label.text = ""
-		_wait_for_two()
 		return
 	Company.ensure_saved()
 	Net.start_game()
 
 
-func _wait_for_two() -> void:
-	# Drugi egzemplarz startuje na całym ekranie z logo gry - pokazujemy to samo logo, więc nie widać, że to on.
-	var start: CanvasLayer = Couch.splash()
-	add_child(start)
-	while Couch.role == Couch.HOST and not Couch.mate_there():
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
-	if Couch.role == Couch.HOST:
-		LoadingScreen.open("HQ").set_step("Setting up the second screen…")      # ten sam ekran zostaje aż do podziału (LoadingScreen.open)
-		await get_tree().process_frame
-		await get_tree().process_frame
-	start.queue_free()
-	while Couch.role == Couch.HOST and Net.names.size() < 2:
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
-	if Couch.role == Couch.HOST:
-		Company.ensure_saved()
-		Net.start_game()
+## Pad podłączony w trakcie menu: widać od razu, że gra go ma.
+func _on_joy(device: int, connected: bool) -> void:
+	if connected:
+		_toast("Gamepad connected: %s" % Input.get_joy_name(device))
 
 
 func _on_lan_host() -> void:

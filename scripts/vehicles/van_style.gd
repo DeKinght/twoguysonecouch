@@ -58,6 +58,7 @@ var _horn_time: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("horns")
 	van = get_parent() as Van
 	_model = van.get_node("Model") as Node3D
 	_setup_parts()
@@ -146,6 +147,11 @@ func play_horn_local(horn: String) -> void:
 
 
 # --- Klakson w aucie (Q): kierowca prosi hosta, host rozsyła wszystkim ---------------------
+
+## Drugi gracz na podzielonym ekranie (Couch.play): jego zdarzenia nie przechodzą przez świat.
+func honk_key(event: InputEvent) -> void:
+	_unhandled_input(event)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("horn") or Settings.input_blocked() or van == null:

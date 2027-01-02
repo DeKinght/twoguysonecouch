@@ -64,14 +64,14 @@ func window_transform() -> Transform3D:
 
 func passenger_input(player: Player) -> void:
 	var free: bool = not Settings.input_blocked()
-	var lean: bool = free and Input.is_action_pressed("lean")
+	var lean: bool = free and Keys.is_action_pressed("lean")
 	if lean != leaning(player.seat):
 		_ask(&"_rpc_lean", [lean])
 	if not free:
 		return
-	if Input.is_action_just_pressed("grab"):
+	if Keys.is_action_just_pressed("grab"):
 		_ask(&"_rpc_throw", [player.view_direction()])
-	if Input.is_action_just_pressed("jump"):
+	if Keys.is_action_just_pressed("jump"):
 		player.leave_to_bed = true
 		van.request_exit()
 

@@ -59,7 +59,7 @@ func server_call(seconds: float = CALL_TIME) -> void:
 func _rpc_called(seconds: float) -> void:
 	called = true
 	left = seconds
-	get_tree().call_group("hud", "show_alert", "Police on the way! %d s left." % roundi(seconds), "CartoonRed")
+	get_tree().call_group("hud", "tell", "Police on the way! %d s left." % roundi(seconds), "CartoonRed")
 	watch = PoliceWatch.new()
 	watch.name = "Police"
 	session.add_child(watch)
@@ -254,7 +254,7 @@ func _step_out(i: int) -> Vector3:
 func _rpc_arrived(ids: Array) -> void:
 	arrived = true
 	_ids.assign(ids)
-	get_tree().call_group("hud", "show_alert", "POLICE! Get to the van or over the fence. On foot they won't chase you past the lot.", "CartoonRed")
+	get_tree().call_group("hud", "tell", "POLICE! Get to the van or over the fence. On foot they won't chase you past the lot.", "CartoonRed")
 
 
 func _say(id: int, key: String) -> void:

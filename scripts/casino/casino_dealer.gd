@@ -37,5 +37,5 @@ func _dress(look: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	model.process_mode = Node.PROCESS_MODE_INHERIT if cam != null and is_visible_in_tree() and cam.global_position.distance_to(global_position) < FAR else Node.PROCESS_MODE_DISABLED

@@ -190,6 +190,7 @@ var net_hips: Vector3 = Vector3.ZERO
 var skin: int = -1
 ## Warstwa renderowania własnej postaci - kamera FPP jej nie widzi (widać tylko cień i kamerę zza auta).
 const OWN_BODY_LAYER: int = 1 << 9
+const OWN_BODY_LAYER_2: int = 1 << 8       ## to samo dla drugiego gracza na podzielonym ekranie
 ## Warstwa fizyki graczy (kapsuły). Stojący gracze zderzają się ze sobą.
 const PLAYERS_LAYER: int = 2
 ## Rampy schodów są w tej grupie: w biegu po schodach (i chwilę po nich, na spoczniku) o poręcze
@@ -394,7 +395,7 @@ func _ready() -> void:
 	ChaosTuning.apply_to(self)  # wartości ze strojenia na żywo (F4)
 
 	if is_local:
-		camera.cull_mask &= ~OWN_BODY_LAYER
+		camera.cull_mask &= ~own_layer()
 		interactor = Interactor.new()
 		interactor.name = "Interactor"
 		interactor.player = self
@@ -411,6 +412,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Net.unregister_player(self)
+
+
+## Warstwa własnego ciała: nie widzą go tylko własne oczy.
+func own_layer() -> int:
+	return OWN_BODY_LAYER_2 if Couch.whose(self) == Couch.TWO else OWN_BODY_LAYER
 
 
 func is_down() -> bool:
@@ -443,15 +449,15 @@ func toggle_noclip() -> void:
 
 func _noclip_process(delta: float) -> void:
 	var blocked: bool = Settings.input_blocked()
-	var move: Vector2 = Vector2.ZERO if blocked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var move: Vector2 = Vector2.ZERO if blocked else Keys.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var basis: Basis = camera.global_basis
 	var dir: Vector3 = basis.x * move.x + basis.z * move.y
 	if not blocked:
-		if Input.is_action_pressed("jump"):
+		if Keys.is_action_pressed("jump"):
 			dir += Vector3.UP
-		if Input.is_action_pressed("crouch"):
+		if Keys.is_action_pressed("crouch"):
 			dir += Vector3.DOWN
-	var speed: float = NOCLIP_FAST if (not blocked and Input.is_action_pressed("sprint")) else NOCLIP_SPEED
+	var speed: float = NOCLIP_FAST if (not blocked and Keys.is_action_pressed("sprint")) else NOCLIP_SPEED
 	velocity = dir.normalized() * speed if dir.length() > 0.01 else Vector3.ZERO
 	global_position += velocity * delta
 	_apply_height(stand_height)
@@ -563,7 +569,7 @@ func _physics_process(delta: float) -> void:
 		_minigame_process(delta)
 		return
 	_ride_along(delta)
-	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
+	if Keys.is_action_just_pressed("interact") and not Settings.input_blocked() and _down_timer <= 0.0:
 		_on_interact()
 	if vehicle != null:
 		_update_stamina(delta, false, false)  # w aucie się odpoczywa
@@ -575,10 +581,10 @@ func _physics_process(delta: float) -> void:
 	_update_pocketing(delta)
 	_update_down(delta)
 	_shove_cd = maxf(0.0, _shove_cd - delta)
-	if Input.is_action_just_pressed("shove") and _down_timer <= 0.0 and _shove_cd <= 0.0 \
+	if Keys.is_action_just_pressed("shove") and _down_timer <= 0.0 and _shove_cd <= 0.0 \
 			and not Settings.input_blocked():
 		_try_shove()
-	if Input.is_action_just_pressed("flop") and _down_timer <= 0.0 and _getup_timer <= 0.0 \
+	if Keys.is_action_just_pressed("flop") and _down_timer <= 0.0 and _getup_timer <= 0.0 \
 			and not Settings.input_blocked():
 		# Padnij: ragdoll na żądanie, z lekkim pchnięciem do przodu.
 		knock_down(-global_basis.z * 1.5 + Vector3.UP * 0.5, down_duration, -1.0, true)
@@ -814,13 +820,13 @@ func _read_input() -> void:
 		_crouch_held = false
 		_fly_way = 0.0
 		return
-	_move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	_move_input = Keys.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if woozy > 0.0:
 		_move_input = _move_input.rotated(_woozy_sway(0.95))
-	_jump_pressed = Input.is_action_just_pressed("jump")
-	_sprint_held = Input.is_action_pressed("sprint")
-	_crouch_held = Input.is_action_pressed("crouch")
-	_fly_way = Input.get_axis("crouch", "jump")
+	_jump_pressed = Keys.is_action_just_pressed("jump")
+	_sprint_held = Keys.is_action_pressed("sprint")
+	_crouch_held = Keys.is_action_pressed("crouch")
+	_fly_way = Keys.get_axis("crouch", "jump")
 	if flying:
 		_crouch_held = false  # w locie kucanie to zniżanie
 	if cuffed:
@@ -1079,7 +1085,7 @@ func _update_down(delta: float) -> void:
 	_on_forks = _down_timer > 0.0 and _lying_on_forks()
 	if _down_timer > 0.0 and (_is_dragged() or _on_forks):
 		if _down_timer < 0.3:
-			if Input.is_action_just_pressed("jump") and not Settings.input_blocked():
+			if Keys.is_action_just_pressed("jump") and not Settings.input_blocked():
 				# Wyrywamy się: wstajemy i przez chwilę nikt nas nie złapie.
 				_down_timer = 0.0
 				_drag_ignore_until = Time.get_ticks_msec() / 1000.0 + 2.0
@@ -1285,6 +1291,11 @@ func _stumble_roll() -> float:
 		return 0.0
 	var t: float = 1.0 - _stumble_timer / stumble_duration
 	return sin(t * PI) * 0.2 * _stumble_side
+
+
+## Komunikat na HUD-zie tego gracza (na podzielonym ekranie drugi go nie widzi).
+func tell(text: String, style: String = "CartoonPanel") -> void:
+	Couch.as_owner(self, func() -> void: get_tree().call_group("hud", "tell", text, style))
 
 
 ## Wołane na HOŚCIE: przekazuje potknięcie do właściciela postaci.
@@ -2029,14 +2040,14 @@ func _update_emotes() -> void:
 	talk.local_update(get_physics_process_delta_time(), steady and vehicle == null)
 	emotes.local_input(can_start and not talk.wheel_open())
 	if emotes.is_playing() and (not steady or _move_input != Vector2.ZERO or _jump_pressed or _crouch_held
-			or grabber.is_holding() or Input.is_action_just_pressed("grab")):
+			or grabber.is_holding() or Keys.is_action_just_pressed("grab")):
 		request_emote("")
 
 
 ## Chowanie łupu do kieszeni (Pocketing): tylko stojąc w miejscu, z pustymi rękami.
 func _update_pocketing(delta: float) -> void:
 	var steady: bool = _down_timer <= 0.0 and _stumble_timer <= 0.0 and _air_time < 0.25 and not _crouch_held \
-			and _move_input == Vector2.ZERO and not _jump_pressed and not Input.is_action_pressed("grab")
+			and _move_input == Vector2.ZERO and not _jump_pressed and not Keys.is_action_pressed("grab")
 	pocketing.local_update(delta, steady)
 
 
@@ -2097,7 +2108,7 @@ func _build_model() -> void:
 	_wear_look()
 	Net.looks_changed.connect(_wear_look)
 	if is_local:
-		_model.set_render_layers(OWN_BODY_LAYER)
+		_model.set_render_layers(own_layer())
 	add_to_group(LampGate.BODIES)
 	LampGate.split(_model, LampGate.LAYER)
 
@@ -2386,7 +2397,7 @@ func _seated_process(delta: float) -> void:
 
 	if AwardTracker.active:
 		AwardTracker.local_add("driver_time" if seat == Van.SEAT_DRIVER else "passenger_time", delta)
-	if Input.is_action_just_pressed("radio") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
+	if Keys.is_action_just_pressed("radio") and not Settings.input_blocked() and vehicle.radio != null and not vehicle is Forklift:
 		vehicle.radio.request_next()
 	var keys: String = "[%s] Get out" % Settings.event_text("interact")
 	if seat == Van.SEAT_DRIVER:
@@ -2394,18 +2405,18 @@ func _seated_process(delta: float) -> void:
 		var steer: float = 0.0
 		var handbrake: bool = false
 		if not Settings.input_blocked():
-			throttle = Input.get_axis("move_back", "move_forward")
-			steer = Input.get_axis("move_right", "move_left")
-			handbrake = Input.is_action_pressed("jump")
+			throttle = Keys.get_axis("move_back", "move_forward")
+			steer = Keys.get_axis("move_right", "move_left")
+			handbrake = Keys.is_action_pressed("jump")
 		vehicle.send_drive_input(throttle, steer, handbrake)
 		var extra: String = ""
 		if vehicle.nitro_force > 0.0:
-			vehicle.send_nitro(Input.is_action_pressed("sprint") and not Settings.input_blocked())
+			vehicle.send_nitro(Keys.is_action_pressed("sprint") and not Settings.input_blocked())
 			extra = "   •   %s nitro %d%%" % [Settings.event_text("sprint"), roundi(vehicle.net_nitro * 100.0)]
 		if vehicle.has_method("send_fork_input"):  # wózek widłowy: strzałki = widły
 			var fork: float = 0.0
 			if not Settings.input_blocked():
-				fork = Input.get_axis("fork_down", "fork_up")
+				fork = Keys.get_axis("fork_down", "fork_up")
 			vehicle.call("send_fork_input", fork)
 			extra = "   •   " + str(vehicle.call("driver_hint"))
 		interact_hint = "%d km/h   •   %s/%s gas/brake   •   %s handbrake%s   •   %s" % [
@@ -2621,8 +2632,7 @@ func _respawn(at: Vector3 = Vector3.INF) -> void:
 		_ragdoll().clear()
 	_rag_cam_w = 0.0
 	camera.transform = _cam_local
-	# Gracz siedzi w <poziom>/Players, więc punkty startowe są u "dziadka".
-	var level: Node = get_parent().get_parent() if get_parent() != null else null
+	var level: Node = get_tree().current_scene
 	var points: Node = level.get_node_or_null("SpawnPoints") if level != null else null
 	var target := Vector3(0, 2, 0)
 	if points != null and points.get_child_count() > 0:

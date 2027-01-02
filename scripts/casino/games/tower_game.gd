@@ -287,7 +287,7 @@ func click(what: Variant) -> void:
 func paint(h: CasinoHud) -> void:
 	if phase != PLAY or path.size() >= floors():     # strzałki przy piętrze, na którym wybierasz
 		return
-	var c: Camera3D = get_viewport().get_camera_3d()
+	var c: Camera3D = Couch.eye(global_position)
 	for s in 2:
 		var p: Vector2 = c.unproject_position(to_global(Vector3(-0.66 if s == 0 else 0.66, _door_at(path.size(), 0).y + 0.09, 0.1)))
 		var d: float = (1.0 if s == 0 else -1.0) * (26.0 + 5.0 * sin(Time.get_ticks_msec() * 0.008))

@@ -16,13 +16,27 @@ var tilt: float = 0.0                          ## -1 = wygrywa miejsce 0, +1 = m
 var winner: int = -1
 var _shown: float = 0.0
 var _t: float = 0.0
-var _needle: float = 0.0
-var _way: float = 1.0
-var _green := Vector2(0.4, 0.17)               ## [środek, połowa szerokości]
-var _cool: float = 0.0
-var _hud: Bar
-var _good: float = 9.0
-var _bad: float = 9.0
+var _needle: float:
+	set(v): own_set(&"_needle", v)
+	get: return own_get(&"_needle", 0.0)
+var _way: float:
+	set(v): own_set(&"_way", v)
+	get: return own_get(&"_way", 1.0)
+var _green: Vector2:   ## [środek, połowa szerokości]
+	set(v): own_set(&"_green", v)
+	get: return own_get(&"_green", Vector2(0.4, 0.17))
+var _cool: float:
+	set(v): own_set(&"_cool", v)
+	get: return own_get(&"_cool", 0.0)
+var _hud: Bar:
+	set(v): own_set(&"_hud", v)
+	get: return own_get(&"_hud", null)
+var _good: float:
+	set(v): own_set(&"_good", v)
+	get: return own_get(&"_good", 9.0)
+var _bad: float:
+	set(v): own_set(&"_bad", v)
+	get: return own_get(&"_bad", 9.0)
 
 
 func _init() -> void:
@@ -116,11 +130,11 @@ func _rpc_state(s: Array) -> void:
 		sound("stol", Vector3(0, TOP, 0), 0.0)
 		sound("brawa", Vector3(0, TOP, 0), -5.0)
 		GearFx.puff(get_tree(), to_global(Vector3(0, TOP, 0)), Color(0.8, 0.7, 0.55), 12, 0.8, 0.04)
-		if me >= 0:
+		each_me(func() -> void:
 			var row: int = int(Company.records.get("reka", {}).get("score", 1))
 			_hud.pop("YOU WIN!" if winner == me else "YOU'RE DOWN!", UITheme.HUD_YELLOW if winner == me else UITheme.HUD_RED)
 			say("%s wins%s. %s" % [who(winner), " %d in a row" % row if row > 1 else "", ["The cable spool's creaking with admiration.", "Loser does the dishes.", "Left arm now? Or chess.", "You still have to carry furniture with that arm!"].pick_random()],
-					"CartoonGreen" if winner == me else "CartoonRed")
+					"CartoonGreen" if winner == me else "CartoonRed"))
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -184,18 +198,21 @@ func speed() -> float:
 	return minf(0.85 + 0.022 * _t, 1.7)
 
 
-func frame(delta: float) -> void:
-	_t += delta
+func my_frame(delta: float) -> void:
 	_cool -= delta
 	_good += delta
 	_bad += delta
-	_shown = lerpf(_shown, tilt, 1.0 - exp(-7.0 * delta))
 	if phase == FIGHT:
 		_needle += _way * speed() * delta
 		if _needle > 1.0 or _needle < 0.0:
 			_needle = clampf(_needle, 0.0, 1.0)
 			_way = -_way
-	elif phase == COUNT and _t >= 2.4 and multiplayer.is_server():
+
+
+func frame(delta: float) -> void:
+	_t += delta
+	_shown = lerpf(_shown, tilt, 1.0 - exp(-7.0 * delta))
+	if phase == COUNT and _t >= 2.4 and multiplayer.is_server():
 		tell(&"_rpc_state", [[FIGHT, 0.0, -1]])
 
 

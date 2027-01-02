@@ -105,7 +105,7 @@ func _process(delta: float) -> void:
 		busy = maxf(busy - delta, 0.0)
 	else:
 		_t = fposmod(_t + delta, PERIOD * 2.0)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_squared_to(global_position) > 900.0:
 		return
 	_mat.set_shader_parameter("level", power())
@@ -177,9 +177,9 @@ func _top(peer: int, force: float, roll: int, bell: bool) -> void:
 		_sound("items/gong", 3.0, 1.25, 45.0)
 		GearFx.confetti(get_tree(), global_position + Vector3.UP * (HIGH + 0.6) + global_basis.z * 0.3, (global_basis.z + Vector3.UP * 0.6).normalized())
 	var lines: Array = TEXTS[6] if bell else TEXTS[clampi(int(force / BELL * 6.0), 0, 5)]
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if peer == multiplayer.get_unique_id() or (me != null and me.global_position.distance_to(global_position) < NEAR):
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+	var me: Player = Net.me(self)
+	if Net.mine(peer) or (me != null and me.global_position.distance_to(global_position) < NEAR):
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 func _sound(file: String, db: float, pitch: float, far: float) -> void:

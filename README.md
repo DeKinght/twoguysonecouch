@@ -41,12 +41,15 @@ Ustawienia → Pad: szybkość kamery, odwrócenie, drgania i ściąga. Pad udaj
 Na klawiaturze klakson to Q. Znaki ✕ ○ □ △ i krzyżak rysują `ui/pad_cap.gd` oraz czcionka `pad.ttf` (`tools/ui/pad_font.py`). Test: `pad_check` (w oknie, `-- pieszo` i `-- gry`).
 
 **Granie lokalnie** (`net/couch.gd`, autoload `Couch`; menu „Graj lokalnie”, `ui/local_panel.gd`): samemu bez Steama albo we dwóch na podzielonym ekranie (klawiatura z myszą + pad albo dwa pady).
-Gracz widzi jedno okno podzielone na dwie postacie. Pod spodem to drugi egzemplarz gry (`-- --couch-guest …`), który dołącza przez 127.0.0.1 jak zwykły gość. Pierwsze okno zajmuje cały ekran
-i rysuje swoją połowę, drugie czeka za brzegiem ekranu i wjeżdża na swoją dopiero, gdy oba mają wczytaną mapę. Wczytywanie (start, zlecenie, powrót) to więc zawsze jeden ekran na całą szerokość (`LoadingScreen`).
-W menu na połowie pierwszy gracz ma własny kursor, a prawdziwa mysz stoi schowana (`_follow_mouse`, `_on_window_input`). Gra lokalna to dalej zwykła gra sieciowa,
-więc wszystko, co działa w sieci, działa też tutaj. Klawiaturę, mysz i oba pady czyta pierwsze okno, a pada drugiego gracza przesyła po UDP. Dlatego w kodzie gry zamiast `Input.mouse_mode`
-używamy `Couch.mouse_mode` (drugie okno nie może złapać prawdziwej myszy), a zapisów drugie okno nie rusza (`SafeConfig`), ma tylko własny wygląd i ustawienia pada w `settings_2.cfg`.
-Cena: dwa razy więcej pamięci i pracy karty niż w pojedynczej grze. Z edytora trzeba wyłączyć „Embed Game” w zakładce Game. Testy: `couch_check -- sam|dwoch|zamiana|wyjscie|pady` (bez okna; w oknie `-- dwoch <folder>` robi też zdjęcia).
+Podzielony ekran to jedna gra i jeden świat. Pierwszy gracz siedzi tam, gdzie zawsze, a postać drugiego (węzeł „2”), jego HUD i ekrany są w osobnym widoku `Couch.view` (`SubViewport` z tym samym światem 3D).
+Oba obrazy są przypięte do połówek okna (`viewport_attach_to_screen`). Świat, fizyka, przechodnie i obrazki liczą się raz. Menu, wczytywanie i podsumowanie zajmują całą szerokość (`Couch.wide`).
+Kod gry nadal myśli, że gracz jest jeden i że kumpel jest w sieci. Godzą to cztery rzeczy, o których trzeba pamiętać przy nowym kodzie:
+- `Couch.who` mówi, czyj kod się wykonuje (bramki `Gate` puszczają po kolei: świat, gracz 1, gracz 2). Tweeny, zegary i sygnały tego nie wiedzą, więc ekran gracza owija je w `Couch.owned(self, …)` albo `Couch.as_owner(self, …)`.
+- `net/couch_api.gd` udaje sieć: `.rpc()` wykonuje się raz, a `.rpc_id()` czeka do następnej klatki. Zamiast `Net.get_player(multiplayer.get_unique_id())` piszemy `Net.me(self)` (w rzeczach ze świata: bliższy z dwóch), a zamiast `peer == multiplayer.get_unique_id()` `Net.mine(peer)`.
+- `Keys` zamiast `Input`, `Couch.mouse_mode` zamiast `Input.mouse_mode`, `Couch.pad(self)` zamiast `Pad`.
+- `Couch.eye(pozycja)` zamiast `get_viewport().get_camera_3d()`, `Couch.stage().add_child(ekran)` dla ekranów gracza, komunikat na HUD: `call_group("hud", "tell", …)` albo `player.tell(…)`.
+Przy jednym graczu wszystko to działa jak zwykły Godot. Drugi gracz ma własny wygląd i ustawienia pada (`settings_2.cfg`), zapis firmy jest wspólny. Pad podłączony w menu przydziela się sam; gdy system go nie odda, strona „Podzielony ekran” pokazuje przycisk ponownego uruchomienia.
+Testy: `couch_check -- sam|dwoch|zabawy|zlecenie|pady|malpa <hq, kasyno albo dom> <ziarno>` (`malpa`: obaj wciskają, co popadnie).
 Obrazki pada, klawiatury, myszy i telewizora: `tools/ui/menu_render.py pad klawiatura mysz telewizor karton_lokalnie`.
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij

@@ -88,10 +88,10 @@ func _rpc_play(roll: int) -> void:
 	_t = 0.0
 	_sound("domy/krysztal", 2.0)
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 8.0:
 		await get_tree().create_timer(2.2).timeout
-		get_tree().call_group("hud", "show_alert", SAY[roll % SAY.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", SAY[roll % SAY.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:
@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 			_sound("items/wieko_trzask", -2.0)
 	else:
 		rest = maxf(rest - delta, 0.0)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam != null and cam.global_position.distance_to(global_position) < 24.0:
 		_place(clampf(minf((TIME - left) / 1.4, left / 0.45), 0.0, 1.0) if left > 0.0 else 0.0)
 

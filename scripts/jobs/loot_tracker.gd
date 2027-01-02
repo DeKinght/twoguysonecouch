@@ -141,14 +141,14 @@ func server_catch(peer: int) -> void:
 
 func _tell(peer: int, ok: bool, text: String) -> void:
 	if peer == multiplayer.get_unique_id():
-		_rpc_pocket_done(ok, text)
+		Couch.as_peer(peer, _rpc_pocket_done.bind(ok, text))
 	elif peer in multiplayer.get_peers():
 		_rpc_pocket_done.rpc_id(peer, ok, text)
 
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_pocket_done(ok: bool, text: String) -> void:
-	pocket_done.emit(ok, text)
+	pocket_done.emit(ok, text)          # na podzielonym ekranie słuchają dwie kieszenie, a mówi się do jednej (Couch.who)
 
 
 # --- Kieszenie -----------------------------------------------------------------------------------
@@ -189,7 +189,7 @@ func _rpc_pockets(state: Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_alert(text: String, style: String) -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 
 
 func server_alert(text: String, style: String = "CartoonYellow") -> void:
@@ -291,13 +291,11 @@ func _server_pass(from: int, to: int) -> void:
 func _wish_sms() -> void:
 	if _wish_said:
 		return
-	var me := Net.get_player(multiplayer.get_unique_id())
-	if me == null:
-		return
+	var near: Array = Net.players.values().filter(func(p: Player) -> bool: return is_instance_valid(p) and p.is_local)
 	for it in items:
-		if is_instance_valid(it) and (it as Grabbable).wanted and me.global_position.distance_to(_start.get(String((it as Node).name), Vector3.INF)) < 16.0:
+		if is_instance_valid(it) and (it as Grabbable).wanted and near.any(func(p: Player) -> bool: return p.global_position.distance_to(_start.get(String((it as Node).name), Vector3.INF)) < 16.0):
 			_wish_said = true
-			get_tree().call_group("hud", "show_alert", "Text from the fence: I'm looking for a \"%s.\" I'll pay a lot more than usual." % (it as Grabbable).item_name, "CartoonGreen")
+			get_tree().call_group("hud", "tell", "Text from the fence: I'm looking for a \"%s.\" I'll pay a lot more than usual." % (it as Grabbable).item_name, "CartoonGreen")
 			return
 
 

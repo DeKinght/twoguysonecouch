@@ -75,10 +75,10 @@ func _rpc_feed(peer: int, hungry: bool, roll: int) -> void:
 		who.gear.drink()
 		GearFx.sound(get_tree(), "res://assets/audio/emotes/gulp.wav", who.global_position + Vector3.UP * 1.3, 2.0)
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 7.0:
 		var lines: Array = SAY if hungry else FULL
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 func _now() -> float:
@@ -86,7 +86,7 @@ func _now() -> float:
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	_t += delta

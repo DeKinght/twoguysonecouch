@@ -84,7 +84,7 @@ func interact_text() -> String:
 func interact() -> void:
 	if show_ > 0.0:
 		return
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	var item: Grabbable = me.grabber.held if me != null and me.grabber != null else null
 	var which: int = int(item.get_meta("side", -1)) if item != null else -1
 	var text: String = ""
@@ -111,9 +111,9 @@ func _rpc_judge(which: int, text: String) -> void:
 	await get_tree().create_timer(0.35).timeout
 	GearFx.sound(get_tree(), "res://assets/audio/items/wieko_trzask.wav", global_position, 1.0, 1.7, 18.0)
 	GuestFace.speak(self, text)
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 8.0:
-		get_tree().call_group("hud", "show_alert", text, "CartoonPanel")
+		get_tree().call_group("hud", "tell", text, "CartoonPanel")
 
 
 func _process(delta: float) -> void:

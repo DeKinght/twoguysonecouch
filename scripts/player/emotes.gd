@@ -110,9 +110,9 @@ func local_input(can_start: bool) -> void:
 		if wheel_open():
 			_wheel.close()
 		return
-	if Input.is_action_just_pressed("emote") and can_start:
+	if Keys.is_action_just_pressed("emote") and can_start:
 		_wheel.open()
-	elif wheel_open() and (not Input.is_action_pressed("emote") or Input.is_action_just_pressed("grab")):
+	elif wheel_open() and (not Keys.is_action_pressed("emote") or Keys.is_action_just_pressed("grab")):
 		var picked: String = _wheel.selected_id()
 		_wheel.close()
 		if picked != "" and is_ready(picked) and can_start:

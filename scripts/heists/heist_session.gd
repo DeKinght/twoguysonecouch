@@ -41,7 +41,10 @@ var nav: HouseNav
 var owners: Array[HomeOwner] = []
 var spots: Array[HeistSpot] = []
 var police: HeistPolice
-var work: HeistWork
+var work: HeistWork:                     ## robota tego gracza, którego kod się wykonuje (na podzielonym ekranie są dwie)
+	get:
+		return _works[mini(Couch.slot(), _works.size() - 1)] if not _works.is_empty() else null
+var _works: Array[HeistWork] = []
 var street: HeistStreet
 
 ## Stan u wszystkich (rozsyła host).
@@ -104,10 +107,13 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_lock_doors()
 	_build_spots()
-	work = HeistWork.new()
-	work.name = "Work"
-	work.session = self
-	add_child(work)
+	for i in (2 if Couch.split() else 1):
+		var one := HeistWork.new()
+		one.name = "Work" if i == 0 else "Work2"
+		one.session = self
+		one.seat = i + 1
+		_works.append(one)
+		add_child(one)
 	police = HeistPolice.new()
 	police.name = "Cops"
 	police.session = self
@@ -304,7 +310,7 @@ func _rpc_entered(seconds: float) -> void:
 	_entered = true
 	night = seconds
 	left = seconds
-	get_tree().call_group("hud", "show_alert", "You're in. Crouch, don't run, and don't drop anything.%s %s until dawn." % [" Whisper!" if Voice.is_live() else "", clock(seconds)], "CartoonYellow")
+	get_tree().call_group("hud", "tell", "You're in. Crouch, don't run, and don't drop anything.%s %s until dawn." % [" Whisper!" if Voice.is_live() else "", clock(seconds)], "CartoonYellow")
 
 
 static func clock(seconds: float) -> String:
@@ -334,7 +340,7 @@ func _tick_night(delta: float) -> void:
 	_clock_fix = 0.0
 	for mark: float in [120.0, 30.0]:
 		if was > mark and left <= mark:
-			get_tree().call_group("hud", "show_alert", "%s until dawn! Then the whole house wakes up." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
+			get_tree().call_group("hud", "tell", "%s until dawn! Then the whole house wakes up." % clock(mark), "CartoonYellow" if mark > 60.0 else "CartoonRed")
 	if left < DAWN_FADE and (floori(was) != floori(left) or left <= 0.0):
 		Night.dawn(1.0 - left / DAWN_FADE)
 	if left <= 0.0 and multiplayer.is_server():
@@ -350,7 +356,7 @@ func _rpc_morning() -> void:
 	morning = 0.0
 	Night.dawn(1.0)
 	GearFx.sound(get_tree(), "res://assets/audio/items/budzik.wav", house.global_position + Vector3.UP, 6.0)
-	get_tree().call_group("hud", "show_alert", "DAWN! The alarm clock's ringing, the house is waking up. Get to the van and go!", "CartoonRed")
+	get_tree().call_group("hud", "tell", "DAWN! The alarm clock's ringing, the house is waking up. Get to the van and go!", "CartoonRed")
 
 
 ## Ktoś z ekipy albo bus z łupem dalej stoi pod domem.
@@ -483,7 +489,7 @@ func alert_all(text: String, style: String = "CartoonYellow") -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_alert_text(text: String, style: String) -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 
 
 func _send(method: String, args: Array) -> void:

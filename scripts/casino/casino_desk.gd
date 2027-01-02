@@ -117,7 +117,7 @@ func _open_screen() -> void:
 	if buy_ok():
 		var s := ChipsScreen.new()
 		s.desk = self
-		add_child(s)
+		Couch.stage().add_child(s)
 
 
 func buy_ok() -> bool:

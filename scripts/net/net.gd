@@ -93,9 +93,6 @@ func _process(_delta: float) -> void:
 # --- Steam: start -------------------------------------------------------------------
 
 func _init_steam() -> void:
-	if Couch.role == Couch.GUEST:
-		local_name = "Player 2"
-		return
 	if not Engine.has_singleton("Steam"):
 		steam_status = "GodotSteam addon is missing."
 		return
@@ -258,11 +255,11 @@ func _on_join_requested(requested_lobby_id: int, _friend_steam_id: int) -> void:
 
 func leave() -> void:
 	_cancel_loading()
-	Couch.stop.call_deferred()
 	# Host wychodzi w środku zlecenia: znikający ludzie i auta nie wołają już do gości, których nie ma.
 	var link: MultiplayerPeer = multiplayer.multiplayer_peer
 	if is_inside_tree() and link != null and link.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 		get_tree().call_group("world_generator", "go_silent")
+	Couch.stop()                # podzielony ekran oddaje zwykłą sieć, dopiero ją się zamyka
 	if multiplayer.multiplayer_peer != null:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -286,6 +283,8 @@ func get_player_name(peer_id: int) -> String:
 # --- Wygląd postaci -----------------------------------------------------------------
 
 func look_of(peer_id: int) -> Dictionary:
+	if Couch.split() and peer_id == 2:
+		return Settings.mate["look"]
 	return Settings.look if peer_id == multiplayer.get_unique_id() else looks.get(peer_id, WorkerLook.DEFAULT)
 
 
@@ -335,6 +334,27 @@ func unregister_player(player: Node) -> void:
 
 func get_player(peer_id: int) -> Player:
 	return players.get(peer_id) as Player
+
+
+## Gracz przy tym ekranie. Rzeczy ze świata podają siebie: na podzielonym ekranie "mój" gracz to dla nich ten bliższy (Couch).
+func me(near: Node3D = null) -> Player:
+	if not multiplayer.has_multiplayer_peer():
+		return null
+	var mine_now: Player = get_player(multiplayer.get_unique_id())
+	if near == null or not Couch.split() or Couch.who in [Couch.ONE, Couch.TWO] or not near.is_inside_tree():
+		return mine_now
+	var other: Player = get_player(2)
+	if mine_now == null or other == null:
+		return mine_now if other == null else other
+	var at: Vector3 = near.global_position
+	return mine_now if mine_now.global_position.distance_squared_to(at) <= other.global_position.distance_squared_to(at) else other
+
+
+## Czy to gracz przy tym ekranie ("czy to ja" w wiadomościach do wszystkich). Na podzielonym ekranie obaj.
+func mine(peer_id: int) -> bool:
+	if Couch.split() and not Couch.who in [Couch.ONE, Couch.TWO]:
+		return peer_id in [1, 2]
+	return peer_id == multiplayer.get_unique_id()
 
 
 # --- Start gry ----------------------------------------------------------------------
@@ -483,7 +503,7 @@ func _rpc_world_built(world_seed: int) -> void:
 func _check_all_ready() -> void:
 	if _all_ready_emitted or not (1 in ready_peers):
 		return  # host musi mieć wczytany poziom, żeby ktokolwiek mógł się spawnować
-	if ready_peers.size() >= multiplayer.get_peers().size() + 1:
+	if Couch.split() or ready_peers.size() >= multiplayer.get_peers().size() + 1:
 		_all_ready_emitted = true
 		all_ready.emit()
 
@@ -542,9 +562,6 @@ func _on_connection_failed() -> void:
 
 func _on_server_disconnected() -> void:
 	leave()
-	if Couch.role == Couch.GUEST:
-		get_tree().quit()
-		return
 	status_message = "Lost connection to the host."
 	disconnected_from_host.emit()
 	get_tree().change_scene_to_file(MENU_SCENE)

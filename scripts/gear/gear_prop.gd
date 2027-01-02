@@ -284,8 +284,8 @@ func wobble() -> void:
 ## Lokalny gracz spadł na ten sprzęt. Zwraca true, gdy nic mu się nie stało.
 func player_landed(p: Player, vy: float) -> bool:
 	if kind == "trampolina":
-		if vy < -1.0 or Input.is_action_pressed("jump"):
-			p.velocity.y = clampf(-vy * 0.9 + (3.2 if Input.is_action_pressed("jump") and not Settings.input_blocked() else 0.0), 3.0, 12.5)
+		if vy < -1.0 or Keys.is_action_pressed("jump"):
+			p.velocity.y = clampf(-vy * 0.9 + (3.2 if Keys.is_action_pressed("jump") and not Settings.input_blocked() else 0.0), 3.0, 12.5)
 			GearWorld.of(get_tree()).request("jumped", [String(name)])
 		return true
 	if kind == "materac":

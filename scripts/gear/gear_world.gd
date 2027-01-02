@@ -107,8 +107,8 @@ func _alert(who: Player, text: String, style: String = "CartoonYellow") -> void:
 
 
 func _on_alert(peer: int, text: String, style: String) -> void:
-	if peer == 0 or peer == multiplayer.get_unique_id():
-		get_tree().call_group("hud", "show_alert", text, style)
+	if peer == 0 or Net.mine(peer):
+		Couch.as_peer(peer, func() -> void: get_tree().call_group("hud", "tell", text, style))
 
 
 func _on_word(text: String, at: Vector3, color: Color) -> void:

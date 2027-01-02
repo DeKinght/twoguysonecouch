@@ -18,6 +18,7 @@ const SOFT := Color("7a6552")
 
 func _init(p_game: MiniGame) -> void:
 	game = p_game
+	add_to_group("mini_huds")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -27,12 +28,25 @@ func _process(delta: float) -> void:
 
 
 func pop(text: String, color: Color = UITheme.HUD_YELLOW) -> void:
+	if Couch.split() and not Couch.who in [Couch.ONE, Couch.TWO]:       # coś stało się w grze: widzą to obaj, jeśli obaj grają
+		for h: MiniHud in get_tree().get_nodes_in_group("mini_huds"):
+			if h.game == game:
+				h._pop(text, color)
+		return
+	_pop(text, color)
+
+
+func _pop(text: String, color: Color) -> void:
 	flash = text
 	_flash_color = color
 	_flash_t = 0.0
 
 
 func _draw() -> void:
+	Couch.as_owner(self, _paint_all)      # rysowanie jest odkładane na koniec klatki
+
+
+func _paint_all() -> void:
 	paint()
 	if _flash_t < 1.8 and flash != "":      # duży napis: naklejka, która wskakuje i znika
 		var k: float = 1.0 + 0.4 * exp(-_flash_t * 9.0) * cos(_flash_t * 22.0)
@@ -87,7 +101,7 @@ static func font_of(weight: int) -> Font:
 
 ## Kolorowy klawisz z literą; down = wciśnięty.
 func cap(text: String, center: Vector2, w: float, face: Color, down: bool = false) -> void:
-	var button: String = Pad.game_cap(text) if Pad.active else ""
+	var button: String = Couch.pad(self).game_cap(text) if Couch.pad(self).active else ""
 	var r := Rect2(center.x - w * 0.5, center.y - w * 0.5, w, w)
 	if down:
 		draw_circle(center, w * 0.78, Color(face.lightened(0.4), 0.45), true, -1.0, true)

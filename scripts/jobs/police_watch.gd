@@ -142,7 +142,7 @@ func _rpc_ticket(count: int, sum: int, fine: int) -> void:
 	suspicion = 0.0
 	watched = false
 	_player.play()
-	get_tree().call_group("hud", "show_alert", TICKETS[(count - 1) % TICKETS.size()] % fine, "CartoonRed")
+	get_tree().call_group("hud", "tell", TICKETS[(count - 1) % TICKETS.size()] % fine, "CartoonRed")
 
 
 ## Pasek do HUD-a ("Policja patrzy ■■□□□"), pusty napis = spokój.

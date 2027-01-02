@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 		_flash_t -= delta
 		_flash.visible = _flash_t > 0.0
 		_flash.light_energy = randf_range(0.25, 0.9)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_squared_to(global_position) > NEAR * NEAR or not is_visible_in_tree():
 		return
 	_twitch_in -= delta

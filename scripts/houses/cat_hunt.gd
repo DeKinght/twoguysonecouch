@@ -78,8 +78,8 @@ func _server_pet(peer: int, i: int) -> void:
 func _rpc_petted(peer: int, i: int, mask: int, fresh: bool) -> void:
 	found = mask
 	(_cats[i] as Cat).purr()
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	var near: bool = peer == multiplayer.get_unique_id() or (me != null and me.global_position.distance_to(to_global(spots[i])) < 7.0)
+	var me: Player = Net.me(self)
+	var near: bool = Net.mine(peer) or (me != null and me.global_position.distance_to(to_global(spots[i])) < 7.0)
 	if near or (fresh and count() == spots.size()):
 		var line: String = "%s has been counted. Petting's still allowed." % NAMES[i % NAMES.size()]
 		if fresh:
@@ -87,7 +87,7 @@ func _rpc_petted(peer: int, i: int, mask: int, fresh: bool) -> void:
 			if count() == spots.size():
 				line = "The full set, seven cats! Grandma's melting with joy."
 				GearFx.confetti(get_tree(), to_global(spots[i]) + Vector3.UP * 0.5, Vector3.UP)
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 ## Jeden kot: oddycha, pogłaskany wygina grzbiet i mruczy serduszkami.
@@ -129,7 +129,7 @@ class Cat extends StaticBody3D:
 		get_tree().call_group("live", "react", "toy")
 
 	func _process(delta: float) -> void:
-		var cam: Camera3D = get_viewport().get_camera_3d()
+		var cam: Camera3D = Couch.eye(global_position)
 		if cam == null or cam.global_position.distance_to(global_position) > 14.0:
 			return
 		_t += delta

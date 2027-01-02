@@ -212,8 +212,8 @@ func _check(lamp: Light3D, bodies: Array[Node], cars: Array[Node], held: Array[N
 		return
 	var body: bool = false
 	var car: bool = false
-	var cam: Camera3D = get_viewport().get_camera_3d()
 	var at: Vector3 = lamp.global_position
+	var cam: Camera3D = Couch.eye(at)
 	var far: float = _reach(lamp) + BIG + 1.0
 	if cam == null or cam.global_position.distance_squared_to(at) < (FAR + far) * (FAR + far):     # inaczej nikogo przy niej nie widać (_watched)
 		far *= far
@@ -243,9 +243,14 @@ func _gated(lamp: Light3D, mask: int, layers: int, key: StringName, seen: bool) 
 ## Czy kamera może widzieć cień postaci, auta albo niesionej rzeczy: jest blisko albo nie dzielą ich ściany. Domownicy oddychają też wtedy, gdy gracz stoi na
 ## ulicy, i odświeżali tak lampy w całym domu (willa: 7 mln trójkątów na klatkę).
 func _watched(body: Node3D) -> bool:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
-		return true
+	var eyes: Array[Camera3D] = Couch.eyes()
+	for i in eyes.size():
+		if _watched_by(eyes[i], body, i):
+			return true
+	return eyes.is_empty()
+
+
+func _watched_by(cam: Camera3D, body: Node3D, who: int) -> bool:
 	var from: Vector3 = cam.global_position
 	var at: Vector3 = body.global_position + Vector3.UP
 	var d: float = from.distance_to(at)
@@ -253,7 +258,7 @@ func _watched(body: Node3D) -> bool:
 		return false
 	if d < NEAR and absf(at.y - from.y) < STOREY:
 		return true
-	var id: int = body.get_instance_id()
+	var id: Variant = body.get_instance_id() if who == 0 else -body.get_instance_id()
 	var now: int = Time.get_ticks_msec()
 	if _watch.has(id) and now - int(_watch[id][1]) < WATCH:
 		return _watch[id][0]

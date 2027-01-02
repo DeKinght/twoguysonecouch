@@ -25,7 +25,9 @@ class Rider:
 var riders: Array[Rider] = []
 var slot: int = -1                    ## numer w GardenProps (kaczka, karuzela), -1 = stoi na stałe
 var props: GardenProps
-var _send_t: float = 0.0
+var _send_t: float:
+	set(v): own_set(&"_send_t", v)
+	get: return own_get(&"_send_t", 0.0)
 var _late: float = 0.0                ## ile zabawka jeszcze się rusza po zejściu
 
 
@@ -146,7 +148,7 @@ func join(seat: int) -> void:
 	if seat >= 0 and seats[seat] != 0 or seat < 0 and not seats.has(0):
 		if push_text(maxi(seat, 0)) != "" and Time.get_ticks_msec() / 1000.0 - _asked > 0.35:
 			_asked = Time.get_ticks_msec() / 1000.0
-			var p: Player = Net.get_player(multiplayer.get_unique_id())
+			var p: Player = Net.me(self)
 			tell(&"_rpc_push", [maxi(seat, 0), signf(to_local(p.global_position).z)])
 		return
 	super(seat)
@@ -224,7 +226,7 @@ var _from := Vector3.ZERO             ## skąd był ostatni lot (dla landed)
 func fling(v: Vector3) -> void:
 	if me < 0 or riders[me].fly:
 		return
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	tell(&"_rpc_fly", [me])
 	var r: Rider = riders[me]
 	r.v = v
@@ -297,7 +299,7 @@ func held() -> Vector2:
 	var out := Vector2(_down(KEY_D, KEY_RIGHT) - _down(KEY_A, KEY_LEFT), _down(KEY_W, KEY_UP) - _down(KEY_S, KEY_DOWN))
 	if out != Vector2.ZERO:
 		return out
-	return Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_back", "move_forward"))
+	return Vector2(Keys.get_axis("move_left", "move_right"), Keys.get_axis("move_back", "move_forward"))
 
 
 func _process(delta: float) -> void:
@@ -310,20 +312,28 @@ func _process(delta: float) -> void:
 			set_process(false)
 
 
-func frame(delta: float) -> void:
-	if me >= 0 and not riders[me].fly and _in_t > ENTER_TIME:
+func my_frame(delta: float) -> void:
+	if not riders[me].fly and _in_t > ENTER_TIME:
 		step(delta)
 		_send_t -= delta
 		if _send_t <= 0.0 and me >= 0 and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 			_send_t = SEND
 			_rpc_ride.rpc(pack(me))
+
+
+func frame(delta: float) -> void:
 	coast(delta)
 	for i in seats.size():
 		var p: Player = Net.get_player(seats[i]) if seats[i] != 0 else null
-		if p == null or p.minigame != self or riders[i].fly or p.is_local and _in_t < ENTER_TIME:
+		if p == null or p.minigame != self or riders[i].fly or p.is_local and _in_time(p) < ENTER_TIME:
 			continue
 		var at: Transform3D = global_transform * ride(i)
 		p.get_model().global_transform = at * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * Player.MODEL_SCALE), Vector3.ZERO)
+
+
+## Ile już siedzi ten gracz sprzed tego ekranu.
+func _in_time(p: Player) -> float:
+	return float(_own[1 if Couch.whose(p) == Couch.TWO else 0].get(&"_in_t", 0.0))
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -334,12 +344,12 @@ func _rpc_ride(data: Array) -> void:
 
 
 static func _down(a: Key, b: Key) -> float:
-	return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
+	return 1.0 if Keys.is_physical_key_pressed(a) or Keys.is_physical_key_pressed(b) else 0.0
 
 
 ## Kamera za lecącym.
 func chase(back: Vector3) -> Transform3D:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	var at: Vector3 = to_local(p.global_position) + Vector3.UP * 0.8
 	return Transform3D(Basis.IDENTITY, at + back).looking_at(at, Vector3.UP)
 

@@ -106,7 +106,7 @@ func _rpc_pick(peer: int, good: bool, roll: int) -> void:
 	if good:
 		GearFx.sound(get_tree(), "res://assets/audio/ui/tel_gada_halinka.wav", global_position, 3.0, 0.92, 18.0)
 	get_tree().call_group("live", "react", "toy")
-	_tell((YES if good else IDLE) as Array, roll, peer == multiplayer.get_unique_id() or good)
+	_tell((YES if good else IDLE) as Array, roll, Net.mine(peer) or good)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -117,9 +117,9 @@ func _rpc_missed(roll: int) -> void:
 
 
 func _tell(lines: Array, roll: int, all: bool) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if all or me == null or me.global_position.distance_to(global_position) < 7.0:
-		get_tree().call_group("hud", "show_alert", lines[roll % lines.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", lines[roll % lines.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:

@@ -114,9 +114,9 @@ func _process(delta: float) -> void:
 
 
 func _tell(line: String) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 8.0:
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 func _sound(file: String, db: float) -> void:

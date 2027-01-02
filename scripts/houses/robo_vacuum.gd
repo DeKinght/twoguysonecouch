@@ -48,12 +48,12 @@ func interact() -> void:
 	a.finished.connect(a.queue_free)
 	add_child(a)
 	a.play()
-	get_tree().call_group("hud", "show_alert", SAY[randi() % SAY.size()], "CartoonPanel")
+	get_tree().call_group("hud", "tell", SAY[randi() % SAY.size()], "CartoonPanel")
 	get_tree().call_group("live", "react", "toy")
 
 
 func _physics_process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > FAR:
 		return
 	if _spin > 0.0:

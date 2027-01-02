@@ -56,9 +56,9 @@ func _rpc_sweep(roll: int, now: int) -> void:
 		GearFx.puff(get_tree(), global_position + Vector3.UP * 0.3, Color(0.72, 0.66, 0.56), 34, 2.6, 0.22, 1.8, -0.3)
 		GearFx.sound(get_tree(), "res://assets/audio/emotes/burp.wav", global_position, 3.0, 0.7, 22.0)
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 6.0:
-		get_tree().call_group("hud", "show_alert", line, "CartoonPanel")
+		get_tree().call_group("hud", "tell", line, "CartoonPanel")
 
 
 func _process(delta: float) -> void:

@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	var clock := get_tree().get_first_node_in_group("doom") as DoomClock
 	if clock != null:
 		stage = 0 if clock.left > 0.62 else (1 if clock.left > 0.28 else 2)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	var seen: bool = cam != null and cam.global_position.distance_to(global_position) < 14.0 and cam.is_position_in_frustum(global_position)
 	_hidden = 0.0 if seen else _hidden + delta
 	if _angry > 0.0:

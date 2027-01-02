@@ -20,7 +20,7 @@ var _d: int = 0
 var _cover := PackedByteArray()            ## 0 = trawa, inaczej wysokość tego, co zasłania [cm]
 var _chunks: Dictionary = {}               ## moduł -> Node3D albo null (nic nie rośnie)
 var _queue: Array[Vector2i] = []
-var _at := Vector2i(99999, 0)
+var _at: Array[Vector2i] = []
 var _mat: ShaderMaterial
 var _tufts: Array[Mesh] = []
 var _flower: Mesh
@@ -113,24 +113,27 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	if cam == null:
+	var now: Array[Vector2i] = []               # pod każdą kamerą (na podzielonym ekranie są dwie)
+	for cam: Camera3D in Couch.eyes():
+		now.append(gen._module_at(cam.global_position))
+	if now.is_empty():
 		return
-	var m: Vector2i = gen._module_at(cam.global_position)
-	if m != _at:
-		_at = m
+	if now != _at:
+		_at = now
 		for key: Vector2i in _chunks.keys():
-			if maxi(absi(key.x - m.x), absi(key.y - m.y)) > _reach + 1:
+			if now.all(func(m: Vector2i) -> bool: return maxi(absi(key.x - m.x), absi(key.y - m.y)) > _reach + 1):
 				if _chunks[key] != null:
 					(_chunks[key] as Node).queue_free()
 				_chunks.erase(key)
 		_queue.clear()
-		for dx in range(-_reach, _reach + 1):
-			for dz in range(-_reach, _reach + 1):
-				var q: Vector2i = m + Vector2i(dx, dz)
-				if not _chunks.has(q) and Vector2(dx, dz).length() < _reach + 0.8:
-					_queue.append(q)
-		_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - m).length_squared() < (b - m).length_squared())
+		for m: Vector2i in now:
+			for dx in range(-_reach, _reach + 1):
+				for dz in range(-_reach, _reach + 1):
+					var q: Vector2i = m + Vector2i(dx, dz)
+					if not _chunks.has(q) and not q in _queue and Vector2(dx, dz).length() < _reach + 0.8:
+						_queue.append(q)
+		var gap := func(q: Vector2i) -> int: return now.map(func(m: Vector2i) -> int: return (q - m).length_squared()).min()
+		_queue.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return gap.call(a) < gap.call(b))
 	for k in mini(PER_FRAME, _queue.size()):
 		var q: Vector2i = _queue.pop_front()
 		_chunks[q] = _sow(q)

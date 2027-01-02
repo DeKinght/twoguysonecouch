@@ -111,7 +111,7 @@ func _rpc_felt(peer: int, on: bool) -> void:
 	if p.is_local:
 		if not on:
 			p.slip_zones.erase(self)
-		get_tree().call_group("hud", "show_alert", "Felt slippers. Zero footprints, zero brakes." if on else "The slippers are back in the basket. Your shoes remember the mud.", "CartoonPanel")
+		p.tell("Felt slippers. Zero footprints, zero brakes." if on else "The slippers are back in the basket. Your shoes remember the mud.", "CartoonPanel")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -127,7 +127,7 @@ func _rpc_mop(peer: int) -> void:
 		_mops[peer] = m
 	GearFx.sound(get_tree(), "res://assets/audio/items/chlust.wav", p.global_position, -2.0, 1.1, 14.0)
 	if p.is_local:
-		get_tree().call_group("hud", "show_alert", "Mop deployed! For 25 seconds you clean whatever you walk over.", "CartoonPanel")
+		p.tell("Mop deployed! For 25 seconds you clean whatever you walk over.", "CartoonPanel")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -175,21 +175,22 @@ func _process(delta: float) -> void:
 			var ahead: Vector3 = -p.global_basis.z
 			m.global_position = p.global_position + ahead * 0.62 + p.global_basis.x * 0.22 * sin(_t * 6.0)
 			m.global_basis = Basis(p.global_basis.x.normalized(), 0.32) * Basis(Vector3.UP, p.global_rotation.y + 0.3 * sin(_t * 6.0))
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if me != null and me.is_local and bool(felt.get(multiplayer.get_unique_id(), false)):
-		if inside.has_point(to_local(me.global_position)):
-			me.slip_zones[self] = FELT_GRIP
-		else:
-			me.slip_zones.erase(self)
+	Couch.each(func() -> void:
+		var me: Player = Net.me()
+		if me != null and me.is_local and bool(felt.get(multiplayer.get_unique_id(), false)):
+			if inside.has_point(to_local(me.global_position)):
+				me.slip_zones[self] = FELT_GRIP
+			else:
+				me.slip_zones.erase(self))
 	if multiplayer.is_server():
 		for node: Node in get_tree().get_nodes_in_group("players"):
 			_track(node as Player, delta)
 
 
 func _exit_tree() -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id()) if multiplayer.has_multiplayer_peer() else null
-	if me != null:
-		me.slip_zones.erase(self)
+	for p: Player in Net.players.values():
+		if is_instance_valid(p) and p.is_local:
+			p.slip_zones.erase(self)
 
 
 ## Host: czy gracz wszedł z brudnymi butami, czy je wytarł i gdzie postawił stopę.

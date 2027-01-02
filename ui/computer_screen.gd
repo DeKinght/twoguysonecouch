@@ -136,12 +136,12 @@ func sit(who: Player) -> void:
 	_camera = Camera3D.new()
 	_camera.fov = player.camera.fov
 	_camera.cull_mask = player.camera.cull_mask
-	computer.get_parent().add_child(_camera)
+	add_child(_camera)                    # w widoku tego gracza, który siada
 	_camera.global_transform = player.camera.global_transform
 	_camera.make_current()
 	var tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_camera, "global_transform", computer.view_transform(), ZOOM_TIME)
-	tween.tween_callback(_show_desktop)
+	tween.tween_callback(Couch.owned(self, _show_desktop))
 
 	_root.modulate.a = 0.0
 	_refresh()
@@ -155,7 +155,7 @@ func _exit_tree() -> void:
 	if Company.changed.is_connected(_refresh):
 		Company.changed.disconnect(_refresh)
 	if live:
-		_stand_up()
+		Couch.as_owner(self, _stand_up)
 
 
 ## Oddaje graczowi kamerę i sterowanie.
@@ -221,10 +221,10 @@ func close() -> void:
 	tween.tween_property(_root, "modulate:a", 0.0, 0.12)
 	if is_instance_valid(player):
 		tween.tween_property(_camera, "global_transform", player.camera.global_transform, ZOOM_TIME * 0.8)
-	tween.tween_callback(func() -> void:
+	tween.tween_callback(Couch.owned(self, func() -> void:
 		_stand_up()
 		_sleep()
-		closed.emit())
+		closed.emit()))
 
 
 func _show_desktop() -> void:

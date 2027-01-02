@@ -119,7 +119,7 @@ func _can_pull(who: Player, target: Player, reach: float) -> bool:
 func _rpc_hold(peer: int, amount: int, kind: int) -> void:
 	holds[peer] = {"amount": amount, "kind": kind, "t": HOLD}
 	GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "ding", _pos(peer), -2.0, 0.8, 16.0)
-	if peer != multiplayer.get_unique_id():
+	if Couch.split() or not Net.mine(peer):
 		_grip(peer)
 
 
@@ -137,7 +137,7 @@ func _rpc_hold_end(peer: int, how: int, by: int) -> void:
 		var who: String = Net.get_player_name(peer)
 		_hud.say("%s pulls away: %s" % [Net.get_player_name(by), who], "%s in the pool" % _amount_text(h))
 		GearFx.sound(get_tree(), CasinoDecor.SOUNDS % "przegrana", _pos(peer), -3.0, 1.15, 16.0)
-	elif how == 1 and peer == multiplayer.get_unique_id():
+	elif how == 1 and Net.mine(peer):
 		_hud.say("The bet's off", "The game started without them. The chips stayed in the pool.")
 
 

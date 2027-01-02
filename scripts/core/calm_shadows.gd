@@ -61,8 +61,7 @@ func _physics_process(_delta: float) -> void:
 			_all.remove_at(_next)
 			_calm(one[0])
 			return
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	var all: bool = cam == null or Engine.get_physics_frames() % FAR_ROUND == 0
+	var all: bool = Couch.eye(Vector3.ZERO) == null or Engine.get_physics_frames() % FAR_ROUND == 0
 	for i in range(_lazy.size() - 1, -1, -1):
 		var one: Array = _lazy[i]
 		if not is_instance_valid(one[0]) or not is_instance_valid(one[2]):
@@ -70,7 +69,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		var at: Transform3D = (one[0] as Node3D).global_transform * (one[1] as Transform3D)
 		var shade: MeshInstance3D = one[2]
-		if not all and at.origin.distance_squared_to(cam.global_position) > FAR * FAR:
+		if not all and at.origin.distance_squared_to(Couch.eye(at.origin).global_position) > FAR * FAR:
 			continue
 		if _gap(at, shade.global_transform, one[3]) > STEP:
 			shade.global_transform = at

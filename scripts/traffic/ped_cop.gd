@@ -418,8 +418,8 @@ func _place_donut(what: String, at: Vector3, icing: Vector3, bitten: Vector3, u:
 func _sound(what: String, at: Vector3, db: float) -> void:
 	var list: Array = SOUNDS[what]
 	var path: String = list[randi() % list.size()]
-	if not ResourceLoader.exists(path) or get_viewport().get_camera_3d() == null \
-			or get_viewport().get_camera_3d().global_position.distance_to(at) > 14.0:
+	if not ResourceLoader.exists(path) or Couch.eye(global_position) == null \
+			or Couch.eye(global_position).global_position.distance_to(at) > 14.0:
 		return
 	var p := AudioStreamPlayer3D.new()
 	p.stream = load(path)

@@ -103,7 +103,7 @@ func tile_at(p: Vector3) -> int:
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_squared_to(global_position) > 900.0:
 		return
 	for i in _heat.size():

@@ -49,7 +49,7 @@ func _ready() -> void:
 	get_tree().quit(mini(bad, 1))
 
 
-func show_alert(text: String, _style: String = "") -> void:
+func tell(text: String, _style: String = "") -> void:
 	alerts.append(text)
 
 

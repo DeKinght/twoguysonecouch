@@ -152,7 +152,7 @@ func _fly(f: Array) -> void:
 
 ## Oberwać może tylko własny gracz (każdy liczy swojego), kapsuła ok. 0,45 m wokół osi ciała.
 func _try_hit(f: Array) -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or not me.is_local:
 		return
 	var p: Vector3 = (f[0] as Node3D).global_position
@@ -163,7 +163,7 @@ func _try_hit(f: Array) -> void:
 	hits += 1
 	var dir: Vector3 = (to_global(thrower[1 - int(f[1])]) - to_global(thrower[f[1]])).normalized()
 	me.take_hit(dir * 2.2 + Vector3.UP * 0.6, 1.2, 1.4)
-	get_tree().call_group("hud", "show_alert", ["You got hit with a gravy boat. It wasn't about you.", "Plate to the hard hat. Hard hat 1, marriage 0.", "A dinner service for twelve. It was."].pick_random(), "CartoonPanel")
+	me.tell(["You got hit with a gravy boat. It wasn't about you.", "Plate to the hard hat. Hard hat 1, marriage 0.", "A dinner service for twelve. It was."].pick_random(), "CartoonPanel")
 	f[2] = FLIGHT
 
 

@@ -16,11 +16,21 @@ const ENTER_TIME: float = 0.35     ## [s] tyle postać dochodzi na swoje miejsce
 
 var seats: Array[int] = []         ## czyje jest miejsce (peer, 0 = wolne)
 var hands: Array[EmoteFx] = []     ## rekwizyty w rękach gracza na danym miejscu
-var me: int = -1                   ## moje miejsce (-1 = nie gram)
-var cam: Camera3D                  ## kamera gry (null = oczy postaci)
-var _cam_back: float = 0.0
-var _in_t: float = 0.0
 var _asked: float = 0.0
+var _own: Array[Dictionary] = [{}, {}]      ## to, co każdy gracz przy tym ekranie ma w grze swoje (own_get); drugi tylko na podzielonym ekranie
+
+var me: int:                       ## moje miejsce (-1 = nie gram)
+	set(v): own_set(&"me", v)
+	get: return own_get(&"me", -1)
+var cam: Camera3D:                 ## kamera gry (null = oczy postaci)
+	set(v): own_set(&"cam", v)
+	get: return own_get(&"cam", null)
+var _cam_back: float:
+	set(v): own_set(&"_cam_back", v)
+	get: return own_get(&"_cam_back", 0.0)
+var _in_t: float:
+	set(v): own_set(&"_in_t", v)
+	get: return own_get(&"_in_t", 0.0)
 
 
 func _init(count: int = 1) -> void:
@@ -36,11 +46,45 @@ func _ready() -> void:
 	Net.peer_left.connect(_on_peer_left)
 
 
+## O którego gracza chodzi: tego, czyj kod się wykonuje (Couch.who), a w kodzie świata tego, kto gra (gdy obaj - pierwszego).
+func own_slot() -> int:
+	if not Couch.split() or Couch.who == Couch.ONE:
+		return 0
+	return 1 if Couch.who == Couch.TWO or int(_own[0].get(&"me", -1)) < 0 and int(_own[1].get(&"me", -1)) >= 0 else 0
+
+
+func own_get(key: StringName, first: Variant) -> Variant:
+	var mine_: Dictionary = _own[own_slot()]
+	if not mine_.has(key):
+		mine_[key] = first
+	var v: Variant = mine_[key]
+	if typeof(v) == TYPE_OBJECT and not is_instance_valid(v):      # HUD albo kamera już skasowane (wyjście do menu)
+		v = null
+		mine_[key] = null
+	return v
+
+
+func own_set(key: StringName, v: Variant) -> void:
+	_own[own_slot()][key] = v
+
+
+## Czy na tym miejscu siedzi gracz sprzed tego ekranu.
+func local(seat: int) -> bool:
+	return seat >= 0 and seat < seats.size() and seats[seat] != 0 and Net.mine(seats[seat])
+
+
+## Dla każdego gracza przy tym ekranie, który teraz gra.
+func each_me(what: Callable) -> void:
+	Couch.each(func() -> void:
+		if me >= 0:
+			what.call())
+
+
 func _exit_tree() -> void:
 	for i in seats.size():
 		var p: Player = Net.get_player(seats[i]) if seats[i] != 0 else null
 		if p != null and p.minigame == self:
-			_free_player(p)
+			Couch.as_owner(p, _free_player.bind(p))
 
 
 # --- Do nadpisania ------------------------------------------------------------------------------------------------
@@ -95,6 +139,11 @@ func pad_cursor() -> bool:
 
 ## Co klatkę fizyki u grającego.
 func tick(_delta: float) -> void:
+	pass
+
+
+## Co klatkę u grającego, przed frame().
+func my_frame(_delta: float) -> void:
 	pass
 
 
@@ -155,11 +204,11 @@ func who(seat: int) -> String:
 
 ## Moja postać wciska E przy grze.
 func join(seat: int) -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p == null or p.minigame != null or Time.get_ticks_msec() / 1000.0 - _asked < 0.4:
 		return
 	if p.gear.in_hand() or p.grabber.is_holding():
-		get_tree().call_group("hud", "show_alert", "Put down what you're holding first!", "CartoonRed")
+		get_tree().call_group("hud", "tell", "Put down what you're holding first!", "CartoonRed")
 		return
 	_asked = Time.get_ticks_msec() / 1000.0
 	if multiplayer.is_server():
@@ -236,9 +285,10 @@ func _rpc_seats(list: Array) -> void:
 	for i in seats.size():
 		if seats[i] != int(list[i]):
 			seats[i] = int(list[i])
-			_in_t = 0.0
+			if Net.mine(seats[i]):
+				Couch.as_peer(seats[i], func() -> void: _in_t = 0.0)
 	_seat_players()
-	set_process(playing() or _cam_back > 0.0)
+	set_process(playing() or _going_back())
 
 
 ## Postacie mogą dojść później niż lista (ktoś wczytuje poziom) - dlatego sprawdzamy to też co klatkę.
@@ -261,19 +311,22 @@ func _seat_players() -> void:
 		add_child(fx)
 		hands[i] = fx
 		if p.is_local:
-			me = i
-			_in_t = 0.0
-			add_to_group("split_wide")
-			p.grabber.release()
-			p.emotes.local_input(false)   # zamyka koło emotek
-		joined(i, p)
+			Couch.as_owner(p, func() -> void:
+				me = i
+				_in_t = 0.0
+				Couch.roomy = true
+				p.grabber.release()
+				p.emotes.local_input(false)   # zamyka koło emotek
+				joined(i, p))
+		else:
+			joined(i, p)
 
 
 func _empty(seat: int) -> void:
 	var p: Player = Net.get_player(seats[seat])
 	seats[seat] = 0
 	if p != null and p.minigame == self:
-		_free_player(p)
+		Couch.as_owner(p, _free_player.bind(p))
 	if hands[seat] != null:
 		hands[seat].queue_free()
 		hands[seat] = null
@@ -287,7 +340,7 @@ func _free_player(p: Player) -> void:
 	if not p.is_local:
 		return
 	me = -1
-	remove_from_group("split_wide")
+	Couch.roomy = false
 	p.velocity = Vector3.ZERO
 	p.reset_view()
 	if cam != null and is_inside_tree() and cam.is_inside_tree():
@@ -335,7 +388,7 @@ func drive(p: Player, delta: float) -> void:
 	p.global_position = p.global_position.lerp(goal.origin, k)
 	if not free_look():
 		p.rotation.y = lerp_angle(p.rotation.y, atan2(goal.basis.z.x, goal.basis.z.z), k)
-	if Input.is_action_just_pressed("interact") and not Settings.input_blocked() and _in_t > 0.25:
+	if Keys.is_action_just_pressed("interact") and not Settings.input_blocked() and _in_t > 0.25:
 		leave()
 		return
 	tick(delta)
@@ -343,18 +396,24 @@ func drive(p: Player, delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_seat_players()
+	each_me(my_frame.bind(delta))
 	if playing():
 		frame(delta)
-	_move_camera(delta)
-	if not playing() and _cam_back <= 0.0:
+	Couch.each(_move_camera.bind(delta))
+	if not playing() and not _going_back():
 		set_process(false)
+
+
+## Czyjaś kamera jeszcze wraca do oczu.
+func _going_back() -> bool:
+	return _own.any(func(mine_: Dictionary) -> bool: return float(mine_.get(&"_cam_back", 0.0)) > 0.0)
 
 
 func _move_camera(delta: float) -> void:
 	if me < 0:
 		if _cam_back > 0.0:   # powrót do oczu
 			_cam_back -= delta
-			var p: Player = Net.get_player(multiplayer.get_unique_id())
+			var p: Player = Net.me(self)
 			if p == null:
 				return
 			cam.global_transform = cam.global_transform.interpolate_with(p.camera.global_transform, 1.0 - exp(-16.0 * delta))
@@ -366,7 +425,7 @@ func _move_camera(delta: float) -> void:
 	if v == Transform3D.IDENTITY:
 		return
 	v = global_transform * v
-	var pl: Player = Net.get_player(multiplayer.get_unique_id())
+	var pl: Player = Net.me(self)
 	if pl == null:       # właśnie wychodzi z gry
 		return
 	var eyes: Camera3D = pl.camera
@@ -376,8 +435,8 @@ func _move_camera(delta: float) -> void:
 		cam.near = 0.03
 		cam.far = eyes.far
 		if not shows_me():
-			cam.cull_mask &= ~Player.OWN_BODY_LAYER
-		add_child(cam)
+			cam.cull_mask &= ~pl.own_layer()
+		pl.add_child(cam)          # u drugiego gracza musi być w jego widoku
 	if not cam.current:
 		cam.global_transform = eyes.global_transform
 		cam.fov = eyes.fov
@@ -413,9 +472,10 @@ func model(id: String, parent: Node = self) -> Node3D:
 ## Rekwizyt w ręku: u siebie widać go tylko kamerą gry, nie własnymi oczami (tak jak całą postać).
 func prop(seat: int, id: String) -> Node3D:
 	var n: Node3D = model(id, hands[seat])
-	if seat == me:
+	var p: Player = Net.get_player(seats[seat])
+	if p != null and p.is_local:
 		for m: Node in n.find_children("*", "MeshInstance3D", true, false):
-			(m as MeshInstance3D).layers = Player.OWN_BODY_LAYER
+			(m as MeshInstance3D).layers = p.own_layer()
 	LampGate.split(n, LampGate.LAYER)
 	return n
 
@@ -457,7 +517,7 @@ func label(at: Transform3D, size: int, color: Color, outline: int = 0) -> Label3
 
 
 func say(text: String, style: String = "CartoonYellow") -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 
 
 ## Napis i konfetti nad grą, gdy padł rekord.

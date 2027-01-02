@@ -78,7 +78,7 @@ func open_list() -> void:
 	player.grabber.release()
 	var screen := FurnitureScreen.new()
 	screen.builder = self
-	get_tree().current_scene.add_child(screen)
+	Couch.stage().add_child(screen)
 
 
 ## Mebel z listy, na który patrzy gracz, albo null.
@@ -112,10 +112,10 @@ func _physics_process(delta: float) -> void:
 		if _ghost != null:
 			_ghost.visible = false
 		return
-	if Input.is_action_just_pressed("build"):
+	if Keys.is_action_just_pressed("build"):
 		open_list()
 		return
-	if Input.is_action_just_pressed("build_remove"):
+	if Keys.is_action_just_pressed("build_remove"):
 		var it: Grabbable = aimed_piece()
 		if it != null:
 			BuildWorld.of(get_tree()).request_remove(it)
@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		_ghost.global_transform = _at
 	_tint.albedo_color = GOOD if fits else BAD
 	_frame.paint(PlacementGuide.COLOR_DONE if fits else Color(BAD, 0.95))
-	if fits and _wait <= 0.0 and Input.is_action_just_pressed("grab"):
+	if fits and _wait <= 0.0 and Keys.is_action_just_pressed("grab"):
 		_wait = REPEAT
 		BuildWorld.of(get_tree()).request_place(choice["kind"], choice["model"], _at)
 

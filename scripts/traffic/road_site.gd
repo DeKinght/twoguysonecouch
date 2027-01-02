@@ -391,7 +391,7 @@ func _ped(who: int) -> Pedestrian:
 
 ## Czyje to są kopie (u gości pojawiają się trochę później niż wiadomość od hosta) i czy w ogóle jest na co patrzeć.
 func _find() -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	_close = cam != null and cam.global_position.distance_to(frame.origin) < RoadKit.FADE
 	if _jet_sound != null and not _close and _jet_sound.playing:
 		_jet_sound.stop()

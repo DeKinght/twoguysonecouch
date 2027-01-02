@@ -44,8 +44,12 @@ var last_result: String = ""
 var _band: AudioStreamPlayer3D
 var _mix: AudioStreamSynchronized
 var _late: float = 0.0
-var _notes: Array = []                         ## moja partia [[czas, tor, stan]] (stan: -1 = przed nami)
-var _next: int = 0
+var _notes: Array:   ## moja partia [[czas, tor, stan]] (stan: -1 = przed nami)
+	set(v): own_set(&"_notes", v)
+	get: return own_get(&"_notes", [])
+var _next: int:
+	set(v): own_set(&"_next", v)
+	get: return own_get(&"_next", 0)
 var _hit_t: Array[float] = [9.0, 9.0]          ## od ostatniego uderzenia (ruch ręki)
 var _hit_n: Array[int] = [0, 0]
 var _hand_of: int = 1                          ## która ręka bębniarza bije
@@ -55,13 +59,23 @@ var _rest_guitar: Node3D
 var _spoons: Array[Node3D] = []
 var _ring: AudioStreamPlayer3D
 var _yaw: Array[float] = [0.0, 0.0]
-var _pitch: float = 0.16
+var _pitch: float:
+	set(v): own_set(&"_pitch", v)
+	get: return own_get(&"_pitch", 0.16)
 var _guitar := _held(Vector3.ZERO)             ## gdzie jest gitara grajka (układ postaci)
 var _fret: float = 0.44
-var _hud: Stage
-var _keys: Dictionary = {}                     ## wciśnięte klawisze (HUD)
-var _judge_t: float = 9.0
-var _judge: int = -1
+var _hud: Stage:
+	set(v): own_set(&"_hud", v)
+	get: return own_get(&"_hud", null)
+var _keys: Dictionary:   ## wciśnięte klawisze (HUD)
+	set(v): own_set(&"_keys", v)
+	get: return own_get(&"_keys", {})
+var _judge_t: float:
+	set(v): own_set(&"_judge_t", v)
+	get: return own_get(&"_judge_t", 9.0)
+var _judge: int:
+	set(v): own_set(&"_judge", v)
+	get: return own_get(&"_judge", -1)
 
 
 func _init() -> void:
@@ -147,7 +161,7 @@ func pad_key(button: String) -> String:
 
 
 func hint() -> String:
-	if Pad.active and song < 0:
+	if Couch.pad().active and song < 0:
 		return "[A] [S] [D] [F] [G] [H]: play   [←] [→]: song   [Space]: play!   [E]: finish"
 	if song >= 0:
 		return "[A] [S] [D] [F]: play when the note hits the line   [Bksp]: stop   [E]: finish"
@@ -192,8 +206,9 @@ func left(seat: int) -> void:
 	if seat == GUITAR:
 		_rest_guitar.visible = true
 	_stem(seat, true)
-	if cam != null:
-		cam.h_offset = 0.0
+	Couch.each(func() -> void:
+		if me < 0 and cam != null:
+			cam.h_offset = 0.0)
 	if not playing():
 		_stop()
 
@@ -219,8 +234,7 @@ func _rpc_song(id: int) -> void:
 	for i in 2:
 		tally[i] = [0.0, 0.0, 0, true]
 	_start(id, 0.0)
-	if me >= 0:
-		_deal(0.0)
+	each_me(_deal.bind(0.0))
 
 
 func _start(id: int, from: float) -> void:
@@ -437,21 +451,25 @@ func _rpc_judge(kind: int, lane: int) -> void:
 			t[2] = 0
 			_gesture(seat, lane if seat == GUITAR else LANE_DRUM[lane])
 			sound("falsz_%d" % randi_range(1, 3), SPOTS[seat] + Vector3(0, 0.7, 0), -8.0)
-	if seat == me:
-		_judge = kind
-		_judge_t = 0.0
-		if _hud != null and is_instance_valid(_hud) and t[2] in [25, 50, 100, 150]:
-			_hud.pop("%d IN A ROW!" % t[2])
+	if local(seat):
+		Couch.as_peer(seats[seat], func() -> void:
+			_judge = kind
+			_judge_t = 0.0
+			if _hud != null and is_instance_valid(_hud) and t[2] in [25, 50, 100, 150]:
+				_hud.pop("%d IN A ROW!" % t[2]))
+
+
+func my_frame(delta: float) -> void:
+	_judge_t += delta
+	if cam != null:
+		cam.h_offset = lerpf(cam.h_offset, 0.52 if song >= 0 else 0.0, 1.0 - exp(-5.0 * delta))
 
 
 func frame(delta: float) -> void:
-	_judge_t += delta
 	for i in 2:
 		_hit_t[i] += delta
 	for i in 6:
 		_drum_t[i] += delta
-	if cam != null and me >= 0:
-		cam.h_offset = lerpf(cam.h_offset, 0.52 if song >= 0 else 0.0, 1.0 - exp(-5.0 * delta))
 	if song >= 0:
 		clock += delta
 		if use_audio_clock and _band != null and _band.playing:

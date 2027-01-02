@@ -154,9 +154,13 @@ func _ready() -> void:
 	add_child(PauseMenu.new())
 
 	Ledger.damage_recorded.connect(_on_damage)
-	Settings.changed.connect(_refresh_help)
-	Pad.switched.connect(_refresh_help)
+	Settings.changed.connect(_fresh_help)
+	Couch.pad(self).switched.connect(_fresh_help)
 	_refresh_help()
+
+
+func _fresh_help() -> void:
+	Couch.as_owner(self, _refresh_help)
 
 
 func _input(event: InputEvent) -> void:
@@ -944,6 +948,16 @@ func _on_damage(peer_id: int, item_name: String, loss: int) -> void:
 ## Komunikat na środku u góry (np. złodziej - PedThief): wskakuje, wisi kilka sekund, znika.
 ## style: wariant naklejki (CartoonRed, CartoonGreen, CartoonYellow...).
 func show_alert(text: String, style: String = "CartoonYellow") -> void:
+	Couch.as_owner(self, _pop_alert.bind(text, style))
+
+
+## Napis ze świata (grupa "hud"). Na podzielonym ekranie są dwa HUD-y: to, co dotyczy jednego gracza, czyta tylko on.
+func tell(text: String, style: String = "CartoonYellow") -> void:
+	if not Couch.split() or not Couch.who in [Couch.ONE, Couch.TWO] or Couch.who == Couch.whose(self):
+		show_alert(text, style)
+
+
+func _pop_alert(text: String, style: String) -> void:
 	var panel := _panel(style, randf_range(-2.0, 2.0))
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var label := Label.new()

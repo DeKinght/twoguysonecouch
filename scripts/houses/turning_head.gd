@@ -75,16 +75,16 @@ func _rpc_talk(roll: int) -> void:
 	add_child(a)
 	a.play()
 	get_tree().call_group("live", "react", "toy")
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
+	var me: Player = Net.me(self)
 	if me == null or me.global_position.distance_to(global_position) < 7.0:
 		await get_tree().create_timer(0.4).timeout
-		get_tree().call_group("hud", "show_alert", say[roll % say.size()], "CartoonPanel")
+		get_tree().call_group("hud", "tell", say[roll % say.size()], "CartoonPanel")
 
 
 func _process(delta: float) -> void:
 	_t += delta
 	talk = maxf(talk - delta, 0.0)
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > 18.0:
 		return
 	var want := Vector2(idle.x * sin(_t * 0.5), idle.y)

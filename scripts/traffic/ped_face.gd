@@ -202,7 +202,7 @@ func _process(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.15
-		var cam: Camera3D = get_viewport().get_camera_3d()
+		var cam: Camera3D = Couch.eye(body.global_position)
 		_near = cam != null and cam.global_position.distance_squared_to(body.global_position) < FAR * FAR and body.is_visible_in_tree() and (pace == null or pace.seen())
 	if not _near:
 		return

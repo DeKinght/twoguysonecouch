@@ -109,8 +109,8 @@ func _rpc_set(now: bool, peer: int) -> void:
 	elif k.has("loop"):
 		_play(k["loop"], true) if on else _noise.stop()
 	set_physics_process(on)
-	if on and peer == multiplayer.get_unique_id():
-		_act(Net.get_player(peer))
+	if on and Net.mine(peer):
+		Couch.as_peer(peer, _act.bind(Net.get_player(peer)))
 
 
 ## Co robi postać tego, kto użył: staje na swoim miejscu i odgrywa czynność (albo tylko sięga ręką).
@@ -121,7 +121,7 @@ func _act(who: Player) -> void:
 	if not k.has("act"):
 		who.show_act("use")
 		if k.has("say"):
-			get_tree().call_group("hud", "show_alert", (k["say"] as Array).pick_random(), "CartoonPanel")
+			get_tree().call_group("hud", "tell", (k["say"] as Array).pick_random(), "CartoonPanel")
 		return
 	var out: Vector3 = global_basis.z
 	var at: Array = k["at"]

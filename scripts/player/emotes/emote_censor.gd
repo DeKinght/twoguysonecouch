@@ -63,7 +63,6 @@ func _init() -> void:
 
 ## amount 0..1: piksele wskakują po kolei. Od tyłu nie ma czego zasłaniać.
 func show_at(at: Vector3, front: Vector3, amount: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
-	visible = amount > 0.01 and (cam == null or (cam.global_position - at).normalized().dot(front) > -0.15)
+	visible = amount > 0.01 and Couch.eyes().any(func(cam: Camera3D) -> bool: return (cam.global_position - at).normalized().dot(front) > -0.15)
 	global_position = at
 	(mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("amount", amount)

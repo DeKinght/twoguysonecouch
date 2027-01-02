@@ -52,7 +52,6 @@ func setup(paths: Array, height: float, rng_seed: int) -> void:
 
 
 func _process(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
 	for car: Dictionary in _cars:
 		car["gap"] += delta
 		car["peek"] -= delta
@@ -70,6 +69,7 @@ func _process(delta: float) -> void:
 		var node: Node3D = car["node"]
 		if look:
 			car["peek"] = PEEK
+			var cam: Camera3D = Couch.eye(pos)
 			car["far"] = cam != null and cam.global_position.distance_squared_to(pos + Vector3.UP * deck_height) > AWAKE * AWAKE
 			node.visible = not car["far"]
 		node.global_position = pos + right * absf(car["lane"]) + Vector3(0, deck_height + 0.05, 0)

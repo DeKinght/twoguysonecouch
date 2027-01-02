@@ -427,7 +427,7 @@ func _searchlights() -> void:
 
 ## Nikogo w okolicy: goście i ozdoby śpią. U każdego liczy się jego kamera, a host czuwa, dopóki jest tam ktokolwiek z ekipy.
 func _far_away() -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	var near: bool = cam == null or cam.global_position.distance_to(house.global_position) < AWAKE
 	if multiplayer.is_server():
 		for id: int in Net.players:
@@ -509,7 +509,7 @@ func _sort_floors() -> void:
 
 
 func _cull() -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null:
 		return
 	var at: Vector3 = house.to_local(cam.global_position)
@@ -917,7 +917,7 @@ func _on_item(what: Dictionary, kept: bool) -> void:
 
 ## Szczur biega od kąta do kąta, staje, węszy; gdy ktoś jest blisko, ucieka dalej.
 func _run_rat(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or house.to_local(cam.global_position).y > 0.4:
 		return
 	var goal: Vector3 = RAT_PATH[_rat_at]
@@ -974,7 +974,7 @@ func _music() -> void:
 
 ## Słychać piętro, na którym się stoi; sąsiednie tylko głucho, przez strop.
 func _mix(delta: float) -> void:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null:
 		return
 	var at: Vector3 = house.to_local(cam.global_position)

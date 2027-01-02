@@ -33,7 +33,7 @@ func _process(delta: float) -> void:
 	if _anim == null:
 		return
 	_wait -= delta
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	if cam == null or cam.global_position.distance_to(global_position) > 16.0:
 		return
 	_hidden = 0.0 if _seen(cam) else _hidden + delta

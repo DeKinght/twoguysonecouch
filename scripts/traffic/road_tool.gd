@@ -408,7 +408,7 @@ func _exhale() -> void:
 # --- Dźwięk -----------------------------------------------------------------------------------------
 
 func _near() -> bool:
-	var cam: Camera3D = get_viewport().get_camera_3d()
+	var cam: Camera3D = Couch.eye(global_position)
 	return cam != null and cam.global_position.distance_squared_to(ped.global_position) < SOUND_FAR * SOUND_FAR
 
 

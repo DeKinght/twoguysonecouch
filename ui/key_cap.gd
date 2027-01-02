@@ -32,6 +32,12 @@ func _init() -> void:
 	add_to_group("keycaps")
 
 
+## Dopiero w drzewie wiadomo, którego gracza to klawisz.
+func _enter_tree() -> void:
+	if Couch.split():
+		refit()
+
+
 ## Zmiana klawiatury na pada i z powrotem.
 func refit() -> void:
 	if text != "":
@@ -39,7 +45,7 @@ func refit() -> void:
 
 
 func _fit() -> void:
-	_shown = Pad.cap(text)
+	_shown = (Couch.pad(self) if is_inside_tree() else Couch.pad()).cap(text)
 	var w: float = 30.0
 	if _shown in Pad.MARKS:
 		w = PadCap.width(_shown)
@@ -56,7 +62,7 @@ func _font_size() -> int:
 
 
 func _process(delta: float) -> void:
-	var want: float = 1.0 if InputMap.has_action(action) and Input.is_action_pressed(action) else 0.0
+	var want: float = 1.0 if InputMap.has_action(action) and Keys.is_action_pressed(action) else 0.0
 	if want != _down:
 		_down = move_toward(_down, want, delta * 14.0)
 		queue_redraw()

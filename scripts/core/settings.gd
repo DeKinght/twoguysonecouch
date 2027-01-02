@@ -60,9 +60,30 @@ const KEY_NAMES: Dictionary = {
 ## Mnożnik czułości myszy (1.0 = domyślna).
 var sensitivity_mult: float = 1.0
 ## Pad: szybkość kamery, odwrócona góra i dół, drgania.
-var pad_speed: float = 1.0
-var pad_invert: bool = false
-var pad_rumble: bool = true
+var pad_speed: float = 1.0:
+	set(v):
+		if Couch.who == Couch.TWO:
+			mate["pad_speed"] = v
+		else:
+			pad_speed = v
+	get:
+		return mate["pad_speed"] if Couch.who == Couch.TWO else pad_speed
+var pad_invert: bool = false:
+	set(v):
+		if Couch.who == Couch.TWO:
+			mate["pad_invert"] = v
+		else:
+			pad_invert = v
+	get:
+		return mate["pad_invert"] if Couch.who == Couch.TWO else pad_invert
+var pad_rumble: bool = true:
+	set(v):
+		if Couch.who == Couch.TWO:
+			mate["pad_rumble"] = v
+		else:
+			pad_rumble = v
+	get:
+		return mate["pad_rumble"] if Couch.who == Couch.TWO else pad_rumble
 ## Głośność całej gry (0.0 - 1.0), szyna audio "Master".
 var master_volume: float = 1.0
 ## Limit klatek na sekundę (0 = bez limitu). Mniej klatek = chłodniejszy, cichszy laptop.
@@ -112,7 +133,14 @@ const SECOND_LOOK: Dictionary = {"skin": "d98e5f", "hair": "c7421c", "hat": "2b6
 	"pants": WorkerOutfit.Pattern.PLAIN, "pants_a": "7a5430", "pants_b": "f6f3ec", "boots": "3a3c44"}
 
 ## Wygląd własnej postaci (WorkerLook). Zmienia go Net.set_look, żeby zobaczyli to wszyscy.
-var look: Dictionary = WorkerLook.DEFAULT.duplicate()
+var look: Dictionary = WorkerLook.DEFAULT.duplicate():
+	set(v):
+		if Couch.who == Couch.TWO:
+			mate["look"] = v
+		else:
+			look = v
+	get:
+		return mate["look"] if Couch.who == Couch.TWO else look
 
 ## Ostatnio grany slot zapisu (Company.SLOTS albo Company.CREATIVE).
 var save_slot: int = 0
@@ -123,7 +151,17 @@ var best_rank: int = 1
 var language: String = Lang.LANGS[0]
 
 ## Otwarte menu pauzy - gracz nie steruje postacią.
-var menu_open: bool = false
+var menu_open: bool = false:
+	set(v):
+		if Couch.who == Couch.TWO:
+			mate["menu_open"] = v
+		else:
+			menu_open = v
+	get:
+		return mate["menu_open"] if Couch.who == Couch.TWO else menu_open
+
+## To, co drugi gracz na podzielonym ekranie ma własne (te same nazwy co wyżej). Reszta ustawień jest wspólna.
+var mate: Dictionary = {"pad_speed": 1.0, "pad_invert": false, "pad_rumble": true, "look": SECOND_LOOK, "menu_open": false}
 
 ## akcja -> Array[InputEvent] (stan sprzed wczytania ustawień)
 var _defaults: Dictionary = {}
@@ -167,22 +205,13 @@ func set_group_volume(group: String, value: float) -> void:
 	changed.emit()
 
 
-## Drugie okno podzielonego ekranu: głośność świata 0..1 (Couch). Własne kliknięcia słychać zawsze.
-var _mix: float = 1.0
-
-
-func mix(k: float) -> void:
-	_mix = k
-	_apply_volume()
-
-
 func _apply_volume() -> void:
 	var bus: int = AudioServer.get_bus_index("Master")
 	AudioServer.set_bus_mute(bus, master_volume <= 0.001)
 	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.001)))
 	for entry: Array in SOUND_GROUPS:
 		var idx: int = AudioServer.get_bus_index(entry[0])
-		var v: float = float(group_volume.get(entry[0], 1.0)) * (_mix if entry[0] != "UI" else 1.0)
+		var v: float = float(group_volume.get(entry[0], 1.0))
 		AudioServer.set_bus_mute(idx, v <= 0.001)
 		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
 
@@ -631,7 +660,8 @@ func reset_defaults() -> void:
 
 ## Czym gracz robi daną akcję: znak przycisku, gdy gra padem, inaczej klawisz.
 func event_text(action: String) -> String:
-	return Pad.text(action) if Pad.active and InputMap.has_action(action) else key_text(action)
+	var pad: Node = Couch.pad()
+	return pad.text(action) if pad.active and InputMap.has_action(action) else key_text(action)
 
 
 ## Czytelna nazwa pierwszego klawisza przypisanego do akcji, np. "W", "LMB", "Spacja".
@@ -683,14 +713,37 @@ static func _loop_key() -> String:
 
 
 func _save() -> void:
+	var was: int = Couch.who
+	if was == Couch.TWO:
+		_save_mate()
+		Couch.who = Couch.ONE                 # reszta jest wspólna, a niżej zapisuje się pierwszy gracz
+	_save_all()
+	Couch.who = was
+
+
+func _save_mate() -> void:
 	var cfg := ConfigFile.new()
-	if Couch.role == Couch.GUEST:
-		cfg.set_value("pad", "speed", pad_speed)
-		cfg.set_value("pad", "invert", pad_invert)
-		cfg.set_value("pad", "rumble", pad_rumble)
-		cfg.set_value("player", "look", look)
-		SafeConfig.write(cfg, GUEST_PATH)
-		return
+	cfg.set_value("pad", "speed", mate["pad_speed"])
+	cfg.set_value("pad", "invert", mate["pad_invert"])
+	cfg.set_value("pad", "rumble", mate["pad_rumble"])
+	cfg.set_value("player", "look", mate["look"])
+	SafeConfig.write(cfg, GUEST_PATH)
+
+
+## Start podzielonego ekranu (Couch).
+func load_mate() -> void:
+	var cfg := SafeConfig.read(GUEST_PATH)
+	if cfg == null:
+		cfg = ConfigFile.new()
+	mate["pad_speed"] = clampf(float(cfg.get_value("pad", "speed", pad_speed)), 0.3, 2.5)
+	mate["pad_invert"] = bool(cfg.get_value("pad", "invert", pad_invert))
+	mate["pad_rumble"] = bool(cfg.get_value("pad", "rumble", pad_rumble))
+	mate["look"] = WorkerLook.clean(cfg.get_value("player", "look", SECOND_LOOK))
+	mate["menu_open"] = false
+
+
+func _save_all() -> void:
+	var cfg := ConfigFile.new()
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
 	cfg.set_value("pad", "speed", pad_speed)
 	cfg.set_value("pad", "invert", pad_invert)
@@ -731,15 +784,6 @@ func _save() -> void:
 
 func _load() -> void:
 	var cfg := SafeConfig.read(PATH)
-	if Couch.role == Couch.GUEST:
-		cfg = cfg if cfg != null else ConfigFile.new()
-		cfg.set_value("voice", "mode", VOICE_NAMES.size() - 1)      # jeden pokój, jeden mikrofon
-		cfg.set_value("player", "look", SECOND_LOOK)
-		var own := SafeConfig.read(GUEST_PATH)
-		if own != null:
-			for part: Array in [["pad", "speed"], ["pad", "invert"], ["pad", "rumble"], ["player", "look"]]:
-				if own.has_section_key(part[0], part[1]):
-					cfg.set_value(part[0], part[1], own.get_value(part[0], part[1]))
 	if cfg == null:
 		return
 	sensitivity_mult = clampf(float(cfg.get_value("mouse", "sensitivity", 1.0)), 0.1, 3.0)

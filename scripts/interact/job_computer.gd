@@ -54,7 +54,7 @@ var heist: HeistSession
 
 var _glow: StandardMaterial3D
 var _screen_ui: ComputerScreen       ## otwarty ekran (null = nikt u nas nie siedzi)
-var _desk: ComputerScreen            ## ten sam ekran, zbudowany raz i uśpiony między siadaniami
+var _desks: Array[ComputerScreen] = [null, null]     ## te same ekrany, zbudowane raz i uśpione między siadaniami (drugi: dla drugiego gracza na podzielonym ekranie)
 
 
 ## Wołane przez poziom po ustawieniu pozycji: strefa na E i świecący ekran.
@@ -203,11 +203,12 @@ func _send_home() -> void:
 ## Każdy wraca przed komputer (noc na komisariacie skończyła się nad ranem).
 @rpc("authority", "call_local", "reliable")
 func _rpc_home() -> void:
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if me == null:
-		return
-	var i: int = Net.players.keys().find(multiplayer.get_unique_id())
-	me.send_to(global_position + global_basis.z.normalized() * 1.3 + global_basis.x.normalized() * (0.7 * i - 0.5))
+	Couch.each(func() -> void:
+		var me: Player = Net.me(self)
+		if me == null:
+			return
+		var i: int = Net.players.keys().find(multiplayer.get_unique_id())
+		me.send_to(global_position + global_basis.z.normalized() * 1.3 + global_basis.x.normalized() * (0.7 * i - 0.5)))
 
 
 func get_job(job_id: String) -> Dictionary:
@@ -380,7 +381,7 @@ func _server_notice(text: String, style: String) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_notice(text: String, style: String) -> void:
-	get_tree().call_group("hud", "show_alert", text, style)
+	get_tree().call_group("hud", "tell", text, style)
 	market_notice.emit(text, style)
 
 
@@ -639,11 +640,8 @@ func _server_review(ctx: Dictionary) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_job_finished(result: Dictionary) -> void:
-	if _screen_ui != null:
-		_screen_ui.close()
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if me != null:
-		me.grabber.release()  # rzeczy ze zlecenia zaraz znikną razem z miastem
+	close_screen()
+	_let_go()
 	var summary := SummaryScreen.new()
 	summary.data = result
 	var scene: Node = get_tree().current_scene
@@ -653,11 +651,16 @@ func _rpc_job_finished(result: Dictionary) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_free_roam_finished() -> void:
-	if _screen_ui != null:
-		_screen_ui.close()
-	var me: Player = Net.get_player(multiplayer.get_unique_id())
-	if me != null:
-		me.grabber.release()  # rzecz z miasta zaraz zniknie
+	close_screen()
+	_let_go()
+
+
+## Każdy przy tym ekranie puszcza to, co niesie: rzeczy ze zlecenia i z ulicy zaraz znikną razem z miastem.
+func _let_go() -> void:
+	Couch.each(func() -> void:
+		var me: Player = Net.me(self)
+		if me != null:
+			me.grabber.release())
 
 
 func _server_accept(peer_id: int, job_id: String) -> void:
@@ -679,7 +682,7 @@ func _broadcast(user: int, job: String, by: int, new_seed: int) -> void:
 func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int, crew: int = 1) -> void:
 	board_seed = board
 	crew_size = crew
-	var was_me: bool = user_id == multiplayer.get_unique_id()
+	var was: int = user_id
 	if job != "" and job != FREE_ROAM and accepted_job == "":
 		Ledger.reset()  # nowe zlecenie - szkody liczone od zera
 		AwardTracker.reset()  # i statystyki do nagród
@@ -687,9 +690,8 @@ func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int, 
 	accepted_job = job
 	accepted_by = by
 	world_seed = new_seed
-	var is_me: bool = user_id != 0 and user_id == multiplayer.get_unique_id()
-	if is_me and not was_me:
-		_open_screen()
+	if user_id != 0 and user_id != was and Net.mine(user_id):
+		Couch.as_peer(user_id, _open_screen)
 	_refresh_glow()
 	state_changed.emit()
 
@@ -699,36 +701,37 @@ func _rpc_set_state(user: int, job: String, by: int, new_seed: int, board: int, 
 ## Zamyka ekran u gracza, który siedzi przy komputerze (koniec dnia, bankructwo, spłacony kredyt).
 func close_screen() -> void:
 	if _screen_ui != null:
-		_screen_ui.close()
+		Couch.as_owner(_screen_ui, _screen_ui.close)
 
 
 func _open_screen() -> void:
-	var player: Player = Net.get_player(multiplayer.get_unique_id())
+	var player: Player = Net.me(self)
 	if player == null or _screen_ui != null:
 		request_leave()
 		return
 	_make_desk()
-	_screen_ui = _desk
-	_desk.sit(player)
+	_screen_ui = _desks[Couch.slot()]
+	_screen_ui.sit(player)
 
 
 func _make_desk() -> void:
-	if _desk != null:
+	var i: int = Couch.slot()
+	if _desks[i] != null:
 		return
-	_desk = ComputerScreen.new()
-	_desk.computer = self
-	_desk.closed.connect(func() -> void:
+	_desks[i] = ComputerScreen.new()
+	_desks[i].computer = self
+	_desks[i].closed.connect(func() -> void:
 		_screen_ui = null
 		request_leave())
-	get_parent().add_child(_desk)  # do poziomu - znika razem z nim przy zmianie sceny
+	(get_parent() if i == 0 else Couch.view).add_child(_desks[i])  # do poziomu - znika razem z nim przy zmianie sceny
 
 
 ## Pod ekranem wczytywania (Net): buduje komputer zawczasu, żeby pierwsze siadanie nie zacinało gry.
 func prepare() -> void:
-	if _desk != null or DisplayServer.get_name() == "headless":
+	if _desks[0] != null or DisplayServer.get_name() == "headless":
 		return
 	_make_desk()
-	await _desk.prepare()
+	await _desks[0].prepare()
 
 
 func _refresh_glow() -> void:

@@ -348,6 +348,6 @@ func _rpc_basket(i: int, points: int) -> void:
 
 ## Tylko tym, którzy są na boisku albo tuż obok.
 func _say(text: String, style: String) -> void:
-	var p: Player = Net.get_player(multiplayer.get_unique_id())
+	var p: Player = Net.me(self)
 	if p != null and p.global_position.distance_to(global_position) < 24.0:
-		get_tree().call_group("hud", "show_alert", text, style)
+		get_tree().call_group("hud", "tell", text, style)
