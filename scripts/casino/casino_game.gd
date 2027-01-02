@@ -241,6 +241,26 @@ func mouse(relative: Vector2, sens: float) -> void:
 	cursor = (cursor + relative * sens * 440.0).clamp(Vector2.ZERO, get_viewport().get_visible_rect().size)
 
 
+func pad_cursor() -> bool:
+	return true
+
+
+## Lewo i prawo na krzyżaku: stawka niżej, wyżej.
+func pad_key(button: String) -> String:
+	match button:
+		Pad.CROSS, "R2":
+			return "LMB"
+		Pad.TRIANGLE:
+			return "Space"
+		Pad.CIRCLE:
+			return "RMB"
+		Pad.LEFT:
+			return str(level) if level > 0 else ""
+		Pad.RIGHT:
+			return str(level + 2) if level < 4 else ""
+	return super(button)
+
+
 func tick(_delta: float) -> void:
 	hover = _under_cursor()
 

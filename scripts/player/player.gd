@@ -608,7 +608,7 @@ func _physics_process(delta: float) -> void:
 	if _stumble_timer > 0.0:
 		speed *= stumble_control
 
-	var dir: Vector3 = (global_basis * Vector3(_move_input.x, 0.0, _move_input.y)).normalized()
+	var dir: Vector3 = (global_basis * Vector3(_move_input.x, 0.0, _move_input.y)).limit_length(1.0)      # gałka lekko wychylona = wolniejszy krok
 	var rag: Ragdoll = _ragdoll()
 	if rag != null and rag.is_simulating():
 		# Leżymy: kapsuła idzie za miednicą ragdolla (w poziomie, ściany ją zatrzymają).

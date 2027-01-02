@@ -57,6 +57,10 @@ const KEY_NAMES: Dictionary = {
 
 ## Mnożnik czułości myszy (1.0 = domyślna).
 var sensitivity_mult: float = 1.0
+## Pad: szybkość kamery, odwrócona góra i dół, drgania.
+var pad_speed: float = 1.0
+var pad_invert: bool = false
+var pad_rumble: bool = true
 ## Głośność całej gry (0.0 - 1.0), szyna audio "Master".
 var master_volume: float = 1.0
 ## Limit klatek na sekundę (0 = bez limitu). Mniej klatek = chłodniejszy, cichszy laptop.
@@ -553,6 +557,14 @@ func set_look(value: Dictionary) -> void:
 	_save()
 
 
+func set_pad(speed: float, invert: bool, shakes: bool) -> void:
+	pad_speed = clampf(speed, 0.3, 2.5)
+	pad_invert = invert
+	pad_rumble = shakes
+	_save()
+	changed.emit()
+
+
 func set_sensitivity(value: float) -> void:
 	sensitivity_mult = clampf(value, 0.1, 3.0)
 	_save()
@@ -581,6 +593,9 @@ func reset_defaults() -> void:
 		for ev: InputEvent in _defaults[action]:
 			InputMap.action_add_event(action, ev)
 	sensitivity_mult = 1.0
+	pad_speed = 1.0
+	pad_invert = false
+	pad_rumble = true
 	master_volume = 1.0
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = 1.0
@@ -599,8 +614,13 @@ func reset_defaults() -> void:
 	changed.emit()
 
 
-## Czytelna nazwa pierwszego klawisza przypisanego do akcji, np. "W", "LMB", "Spacja".
+## Czym gracz robi daną akcję: znak przycisku, gdy gra padem, inaczej klawisz.
 func event_text(action: String) -> String:
+	return Pad.text(action) if Pad.active and InputMap.has_action(action) else key_text(action)
+
+
+## Czytelna nazwa pierwszego klawisza przypisanego do akcji, np. "W", "LMB", "Spacja".
+func key_text(action: String) -> String:
 	if not InputMap.has_action(action):
 		return "?"
 	var events: Array[InputEvent] = InputMap.action_get_events(action)
@@ -650,6 +670,9 @@ static func _loop_key() -> String:
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("mouse", "sensitivity", sensitivity_mult)
+	cfg.set_value("pad", "speed", pad_speed)
+	cfg.set_value("pad", "invert", pad_invert)
+	cfg.set_value("pad", "rumble", pad_rumble)
 	cfg.set_value("audio", "master_volume", master_volume)
 	for g: String in group_volume:
 		cfg.set_value("audio", "volume_" + g, group_volume[g])
@@ -689,6 +712,9 @@ func _load() -> void:
 	if cfg == null:
 		return
 	sensitivity_mult = clampf(float(cfg.get_value("mouse", "sensitivity", 1.0)), 0.1, 3.0)
+	pad_speed = clampf(float(cfg.get_value("pad", "speed", 1.0)), 0.3, 2.5)
+	pad_invert = bool(cfg.get_value("pad", "invert", false))
+	pad_rumble = bool(cfg.get_value("pad", "rumble", true))
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 1.0)), 0.0, 1.0)
 	for entry: Array in SOUND_GROUPS:
 		group_volume[entry[0]] = clampf(float(cfg.get_value("audio", "volume_" + entry[0], 1.0)), 0.0, 1.0)

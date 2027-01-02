@@ -4,7 +4,7 @@ extends VBoxContainer
 ## Klawisze: kliknij przycisk, naciśnij klawisz, Esc anuluje. Wielkość jest stała, więc okno nie skacze między zakładkami.
 
 const SIZE := Vector2(700, 518)
-const TABS: Array[String] = ["Sound", "Voice Chat", "Game", "Graphics", "Controls"]
+const TABS: Array[String] = ["Sound", "Voice Chat", "Game", "Graphics", "Controls", "Gamepad"]
 const TALK_TAB: int = 1
 ## Akcje z Settings.ACTIONS w grupach; czego tu nie ma, ląduje w ostatniej.
 const KEY_GROUPS: Array = [
@@ -13,6 +13,18 @@ const KEY_GROUPS: Array = [
 	["Vehicles", ["radio", "lean", "fork_up", "fork_down"]],
 	["Creative Mode", ["build", "build_remove"]],
 	["Crew & Other", []],
+]
+
+## Ściąga z przyciskami pada (Pad.ON_FOOT, DRIVING, RIDING).
+const PAD_HELP: Array = [
+	["On Foot", [[[Pad.STICK_L], "Walk"], [[Pad.STICK_R], "Look around"], [[Pad.CROSS], "Jump"], [[Pad.CIRCLE], "Crouch"], [[Pad.SQUARE], "Use (hold: more)"], [[Pad.TRIANGLE], "Shove a buddy"],
+		[["R2"], "Grab / hold"], [["L2", Pad.STICK_R], "Rotate"], [["R1"], "Throw (hold down)"], [["L1"], "Emotes (hold)"], [["L3"], "Sprint"], [["R3"], "Play dead"],
+		[[Pad.UP], "Flashlight, phone"], [[Pad.DOWN], "Drop gear"], [[Pad.LEFT, Pad.RIGHT], "Pockets"], [[Pad.UP + Pad.DOWN], "Held item: closer / farther"],
+		[[Pad.SHARE], "Job notebook"], [[Pad.TOUCH], "Microphone"]]],
+	["In a Car", [[["R2"], "Gas"], [["L2"], "Brake and reverse"], [[Pad.STICK_L], "Steer"], [[Pad.CROSS], "Handbrake"], [[Pad.CIRCLE], "Nitro"], [[Pad.SQUARE], "Get out"],
+		[[Pad.TRIANGLE], "Radio station"], [["L3"], "Horn"], [["L1", "R1"], "Forks down / up"], [["L2"], "Passenger: lean out"], [["R2"], "Passenger: throw"], [[Pad.UP], "Phone"]]],
+	["Menus and Computer", [[[Pad.STICK_L], "Cursor"], [[Pad.UP + Pad.DOWN], "Jump to the next button"], [[Pad.CROSS], "Click"], [[Pad.CIRCLE], "Go back"], [[Pad.STICK_R], "Scroll"], [[Pad.OPTIONS], "Menu"]]],
+	["Creative Mode", [[[Pad.TRIANGLE], "Furniture list"], [[Pad.DOWN], "Remove furniture"], [["L1", "R1"], "Rotate before placing"], [[Pad.CROSS, Pad.CROSS], "Fly"]]],
 ]
 
 var _tabs: Array[Button] = []
@@ -36,6 +48,9 @@ var _sense: Array = []
 var _meter: MicMeter
 var _echo: Button
 var _mates: VBoxContainer
+var _pad_speed: Array = []
+var _pad_invert: Picker
+var _pad_rumble: Picker
 var _bind_buttons: Dictionary = {}   ## akcja -> Button
 var _listening: String = ""
 
@@ -44,12 +59,13 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	custom_minimum_size.x = SIZE.x
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 10)
+	bar.add_theme_constant_override("separation", 6)
 	add_child(bar)
 	for i in TABS.size():
 		var tab := Button.new()
 		tab.text = TABS[i]
 		tab.theme_type_variation = "TabButton"
+		tab.add_theme_font_size_override("font_size", 18)      # sześć zakładek w szerokości okna, po polsku i po angielsku
 		tab.toggle_mode = true
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -59,7 +75,7 @@ func _ready() -> void:
 	var host := Control.new()
 	host.custom_minimum_size = SIZE
 	add_child(host)
-	for build: Callable in [_sound_page, _talk_page, _game_page, _video_page, _keys_page]:
+	for build: Callable in [_sound_page, _talk_page, _game_page, _video_page, _keys_page, _pad_page]:
 		var page: Control = build.call()
 		page.set_anchors_preset(Control.PRESET_FULL_RECT)
 		host.add_child(page)
@@ -255,8 +271,64 @@ func _keys_page() -> Control:
 	return page
 
 
+## Pad PS4: trzy ustawienia i ściąga z przyciskami.
+func _pad_page() -> Control:
+	var page := _page()
+	var set_all := func(_x: Variant) -> void: Settings.set_pad((_pad_speed[0] as HSlider).value, _pad_invert._at == 1, _pad_rumble._at == 1)
+	_pad_speed = _slider_row(page, "Camera speed", "right stick", 0.3, 2.5, 0.05, Settings.pad_speed, set_all)
+	_pad_invert = _picker_row(page, "Camera up and down", "", ["Normal", "Inverted"], set_all)
+	_pad_rumble = _picker_row(page, "Vibration", "Crashes and falls.", ["Off", "On"], set_all)
+	for row: Picker in [_pad_invert, _pad_rumble]:
+		(row.get_parent() as Control).custom_minimum_size.y = 68.0
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 20)
+	scroll.add_child(margin)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 0)
+	margin.add_child(list)
+	for g: Array in PAD_HELP:
+		var heading := Label.new()
+		heading.text = g[0]
+		heading.theme_type_variation = "HeadingLabel"
+		heading.custom_minimum_size.y = 46.0
+		heading.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		list.add_child(heading)
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 4)
+		list.add_child(grid)
+		for e: Array in g[1]:
+			var line := HBoxContainer.new()
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_theme_constant_override("separation", 10)
+			grid.add_child(line)
+			var caps := HBoxContainer.new()
+			caps.custom_minimum_size.x = 92.0
+			caps.alignment = BoxContainer.ALIGNMENT_CENTER
+			caps.add_theme_constant_override("separation", 4)
+			line.add_child(caps)
+			for mark: String in e[0]:
+				caps.add_child(KeyCap.make(mark))
+			var words := Label.new()
+			words.text = e[1]
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			words.add_theme_font_override("font", UITheme.app_font(700, -3))
+			words.add_theme_font_size_override("font_size", 18)
+			line.add_child(words)
+	return page
+
+
 func _on_reset() -> void:
 	Settings.reset_defaults()
+	(_pad_speed[0] as HSlider).set_value_no_signal(Settings.pad_speed)
 	(_sens[0] as HSlider).set_value_no_signal(Settings.sensitivity_mult)
 	(_volume[0] as HSlider).set_value_no_signal(Settings.master_volume)
 	(_sense[0] as HSlider).set_value_no_signal(Settings.voice_sense)
@@ -343,7 +415,10 @@ func _picker_row(into: Control, caption: String, note: String, options: Array[St
 func _input(event: InputEvent) -> void:
 	if _listening == "":
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventAction and event.is_action_pressed("ui_cancel"):     # kółko na padzie
+		_stop_listening()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.keycode == KEY_ESCAPE or key.physical_keycode == KEY_ESCAPE:
 			_stop_listening()
@@ -380,6 +455,9 @@ func _stop_listening() -> void:
 
 func _refresh() -> void:
 	(_sens[1] as Label).text = "%.2f×" % Settings.sensitivity_mult
+	(_pad_speed[1] as Label).text = "%.2f×" % Settings.pad_speed
+	_pad_invert.show_option(int(Settings.pad_invert))
+	_pad_rumble.show_option(int(Settings.pad_rumble))
 	_traffic.show_option(Settings.traffic_level)
 	(_fog_far[1] as Label).text = "%d m" % roundi(Settings.fog_far)
 	(_fog_far[0] as Range).set_value_no_signal(Settings.fog_far)
@@ -400,7 +478,7 @@ func _refresh() -> void:
 		_percent(_group_sliders[group][1], float(Settings.group_volume.get(group, 1.0)))
 	for action: String in _bind_buttons:
 		if action != _listening:
-			(_bind_buttons[action] as Button).text = Settings.event_text(action)
+			(_bind_buttons[action] as Button).text = Settings.key_text(action)
 
 
 func _percent(label: Label, v: float) -> void:

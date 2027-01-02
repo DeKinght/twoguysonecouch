@@ -120,7 +120,35 @@ func mouse(relative: Vector2, sens: float) -> void:
 	_pitch = clampf(_pitch + relative.y * sens, -0.25, 1.1)
 
 
+## Pad: piosenka na L2 L1 R1 R2 (jak leżą pod palcami), granie po swojemu dodatkowo na △ ○ i R3.
+func pad_key(button: String) -> String:
+	match button:
+		"L2":
+			return "A"
+		"L1":
+			return "S"
+		"R1":
+			return "D"
+		"R2":
+			return "F"
+		Pad.CIRCLE:
+			return "Bksp" if song >= 0 else "H"
+		Pad.TRIANGLE:
+			return "G"
+		"R3":
+			return "J"
+		Pad.CROSS:
+			return "Space"
+		Pad.LEFT:
+			return "←"
+		Pad.RIGHT:
+			return "→"
+	return ""
+
+
 func hint() -> String:
+	if Pad.active and song < 0:
+		return "[A] [S] [D] [F] [G] [H]: play   [←] [→]: song   [Space]: play!   [E]: finish"
 	if song >= 0:
 		return "[A] [S] [D] [F]: play when the note hits the line   [Bksp]: stop   [E]: finish"
 	if me == GUITAR:

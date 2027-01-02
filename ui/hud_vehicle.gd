@@ -75,7 +75,7 @@ func _refresh_hints(van: Van, driver: bool) -> void:
 	var entries: Array = []
 	if driver:
 		entries.append(["%s %s" % [Settings.event_text("move_forward"), Settings.event_text("move_back")], "gas / brake"])
-		entries.append(["%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
+		entries.append([Pad.STICK_L if Pad.active else "%s %s" % [Settings.event_text("move_left"), Settings.event_text("move_right")], "steer"])
 		entries.append([Settings.event_text("jump"), "handbrake"])
 		if van.nitro_force > 0.0:
 			entries.append([Settings.event_text("sprint"), "nitro"])

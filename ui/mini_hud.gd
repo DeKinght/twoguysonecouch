@@ -87,9 +87,13 @@ static func font_of(weight: int) -> Font:
 
 ## Kolorowy klawisz z literą; down = wciśnięty.
 func cap(text: String, center: Vector2, w: float, face: Color, down: bool = false) -> void:
+	var button: String = Pad.game_cap(text) if Pad.active else ""
 	var r := Rect2(center.x - w * 0.5, center.y - w * 0.5, w, w)
 	if down:
 		draw_circle(center, w * 0.78, Color(face.lightened(0.4), 0.45), true, -1.0, true)
+	if button != "":
+		PadCap.paint(self, button, center, w / 42.0, float(down))
+		return
 	box("klawisz", r, face.lightened(0.35) if down else face.lerp(PAPER, 0.18), 4.0 if down else 0.0)
 	write(text, r.get_center() + Vector2(0, 1.0 if down else -3.0), roundi(w * 0.5), INK, 0)
 

@@ -185,6 +185,8 @@ func view_fov(_seat: int) -> float:
 func hint() -> String:
 	if me >= 0 and riders[me].fly:
 		return "[SPACE]: land on your feet, right before the ground!"
+	if Pad.active:
+		return "[Ⓛ]: keep your balance   [E]: get off"
 	return "[W] [S] [A] [D]: keep your balance   [E]: get off"
 
 

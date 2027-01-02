@@ -110,7 +110,9 @@ func _draw() -> void:
 	draw_style_box(_rim, Rect2(mid - HEAD * 0.5, HEAD).grow(4.0))
 	draw_style_box(_head, Rect2(mid - HEAD * 0.5, HEAD))
 	var font: Font = UITheme.hud_font(800)
-	if _key != "":
+	if _key in Pad.MARKS:
+		PadCap.paint(self, _key, mid, 0.95)
+	elif _key != "":
 		var fit: int = 35 if _key.length() < 2 else 20
 		var wide: float = font.get_string_size(_key, HORIZONTAL_ALIGNMENT_LEFT, -1, fit).x
 		draw_string(font, mid + Vector2(-wide * 0.5, font.get_ascent(fit) * 0.36), _key, HORIZONTAL_ALIGNMENT_LEFT, -1, fit, BossNote.INK)

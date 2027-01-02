@@ -78,6 +78,11 @@ func _process(delta: float) -> void:
 				_on_ringing()
 	var live: bool = is_instance_valid(_calls)
 	var ringing: bool = live and _calls.state == JobCalls.State.RINGING
+	if ringing != is_in_group("phone_rings"):          # na padzie ten sam przycisk to zwykle latarka (Pad._job)
+		if ringing:
+			add_to_group("phone_rings")
+		else:
+			remove_from_group("phone_rings")
 	_show_left = maxf(_show_left - delta, 0.0)
 	var want: bool = live and (_calls.state != JobCalls.State.IDLE or _show_left > 0.0)
 	_slide = move_toward(_slide, 1.0 if want else 0.0, delta * 2.6)

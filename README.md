@@ -18,6 +18,7 @@ assets/models/city/       KayKit City Builder Bits (CC0) - ulica, kamienice, aut
 assets/models/nature/     KayKit Forest Nature Pack (CC0) - drzewa, krzaki, kamienie, trawa
 scripts/
   core/input_setup.gd     Autoload, rejestruje klawisze
+  core/pad.gd             Autoload, granie padem PS4
   core/award_tracker.gd   Autoload, statystyki graczy do nagród na podsumowaniu
   player/player.gd        Ruch, kamera (na wysokości oczu postaci: `stand_eyes`, `crouch_eyes`), kucanie
   player/grabber.gd       Chwytanie sprężyną (serce gry)
@@ -30,6 +31,14 @@ ui/hud_compass.gd         Kompas u góry: ikonki Siedziby, odbioru, dostawy i bu
 
 ## Sterowanie
 WASD, Shift sprint, Spacja skok, Ctrl/C kucanie, LPM (trzymaj) chwyt, PPM (trzymaj) + mysz obracanie trzymanej rzeczy (kółko: przechył), R (przytrzymaj i puść, trzymając mebel) rzut, kółko myszy odległość, 1/2 sprzęt z kieszeni, G wyrzuć sprzęt, F popchnij kumpla, X padnij, H (trzymaj) koło emotek, T odbierz telefon, N wycisz mikrofon (albo trzymaj i mów), Esc menu (ustawienia: głośność, czułość, klawisze), F11 pełny ekran. Tryb kreatywny: 2× Spacja latanie, B lista mebli, Z usuń mebel.
+
+**Pad PS4** (`core/pad.gd`, autoload `Pad`; działa każdy pad z tym układem przycisków, podłączony kablem albo przez Bluetooth): wystarczy coś na nim wcisnąć, a podpowiedzi
+w grze zmieniają się na przyciski pada (klawisz albo mysz przywraca klawiaturę). Pieszo: lewa gałka chodzenie (lekko = wolniej), prawa kamera, ✕ skok, ○ kucanie (przełącza), □ użyj,
+△ popchnij, R2 chwyt, L2 + prawa gałka obracanie, R1 rzut, L1 koło emotek, L3 sprint, R3 padnij, krzyżak: góra latarka albo telefon, dół wyrzuć sprzęt, boki kieszenie
+(z rzeczą w rękach góra / dół: dalej / bliżej), Share notes, Options menu, touchpad mikrofon. Auto: R2 gaz, L2 hamulec, ✕ ręczny, ○ nitro, △ radio, L3 klakson, L1 / R1 widły;
+pasażer: L2 wychyl się, R2 rzut. Menu i komputer: lewa gałka wodzi kursorem, krzyżak skacze po przyciskach, ✕ klika, ○ cofa, prawa gałka przewija. Kreatywny: △ lista mebli, krzyżak w dół usuń.
+Ustawienia → Pad: szybkość kamery, odwrócenie, drgania i ściąga. Pad udaje akcje, klawisze i mysz, więc nowa akcja wymaga tylko wpisu w tabelach na górze `pad.gd`, a minigierka `pad_key()`.
+Znaki ✕ ○ □ △ i krzyżak rysują `ui/pad_cap.gd` oraz czcionka `pad.ttf` (`tools/ui/pad_font.py`). Test: `pad_check` (w oknie, `-- pieszo` i `-- gry`).
 
 Auto: E patrząc na drzwi kabiny = wsiądź (kierowca po lewej, pasażer po prawej), E patrząc na tył paki = otwórz/zamknij
 (otwarte drzwi robią za rampę). W aucie: W gaz, S hamulec / wsteczny,

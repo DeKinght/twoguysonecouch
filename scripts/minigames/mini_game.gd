@@ -11,6 +11,7 @@ extends Node3D
 
 const SOUNDS: String = "res://assets/audio/minigry/%s.ogg"
 const MODELS: String = "res://assets/models/minigry/%s.glb"
+const PAD_KEYS: Dictionary = {Pad.CROSS: "Space", "R2": "LMB", "L1": "A", "R1": "D", Pad.UP: "W", Pad.DOWN: "S", Pad.LEFT: "A", Pad.RIGHT: "D"}
 const ENTER_TIME: float = 0.35     ## [s] tyle postać dochodzi na swoje miejsce
 
 var seats: Array[int] = []         ## czyje jest miejsce (peer, 0 = wolne)
@@ -80,6 +81,16 @@ func key(_event: InputEvent) -> bool:
 
 func mouse(_relative: Vector2, _sens: float) -> void:
 	pass
+
+
+## Który klawisz (Pad.KEYS, Pad.CLICKS) udaje przycisk pada. Kwadrat zawsze kończy grę, Options otwiera menu.
+func pad_key(button: String) -> String:
+	return PAD_KEYS.get(button, "")
+
+
+## Czy lewa gałka też wodzi myszą (gry z kursorem).
+func pad_cursor() -> bool:
+	return false
 
 
 ## Co klatkę fizyki u grającego.

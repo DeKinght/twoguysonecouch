@@ -48,6 +48,7 @@ func _ready() -> void:
 	_root.resized.connect(_place)
 	_place()
 	Settings.menu_open = true  # blokuje ruch, E i chwytanie
+	add_to_group("pad_screen")
 	player.grabber.release()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
@@ -191,6 +192,12 @@ func _on_stage_input(event: InputEvent) -> void:
 		_dragging = event.pressed
 	elif event is InputEventMouseMotion and _dragging:
 		_turn += event.relative.x * 0.011
+
+
+## Pad: prawa gałka obraca postać.
+func pad_look(stick: Vector2) -> bool:
+	_turn += stick.x * 3.0
+	return false
 
 
 func _wear() -> void:

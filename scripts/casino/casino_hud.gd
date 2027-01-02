@@ -51,6 +51,11 @@ func button_at(p: Vector2) -> Variant:
 
 ## Klawisz pod żetonem albo przyciskiem.
 func keycap(text: String, center: Vector2) -> void:
+	if Pad.active:
+		var button: String = Pad.game_cap(text)
+		if button != "":
+			PadCap.paint(self, button, center, 0.95)
+		return
 	var w: float = maxf(font_of(800).get_string_size(Lang.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20.0, 32.0)
 	box("klawisz", Rect2(center.x - w * 0.5, center.y - 15, w, 30), Color("fff4dc"))
 	write(text, center - Vector2(0, 3), 16, UITheme.MENU_INK, 0)

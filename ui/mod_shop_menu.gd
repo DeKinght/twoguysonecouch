@@ -142,6 +142,7 @@ func close() -> void:
 
 func _show_menu() -> void:
 	_shown = true
+	add_to_group("pad_screen")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	ComputerScreen.set_cursor(true)
 	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -319,6 +320,20 @@ func _flash(text: String) -> void:
 
 
 # --- Wejście --------------------------------------------------------------------------
+
+## Pad: krzyżak chodzi po liście, ✕ wybiera, prawa gałka obraca auto.
+func pad_job(button: String) -> String:
+	if _editing:
+		return ""
+	return {Pad.UP: "ui_up", Pad.DOWN: "ui_down", Pad.CROSS: "ui_accept"}.get(button, "")
+
+
+func pad_look(stick: Vector2) -> bool:
+	_yaw -= stick.x * 2.4
+	_yaw_target = _yaw
+	_distance = clampf(_distance + stick.y * 4.0, ORBIT_MIN, ORBIT_MAX)
+	return true
+
 
 func _input(event: InputEvent) -> void:
 	if not _shown or _closing:

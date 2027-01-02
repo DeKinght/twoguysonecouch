@@ -267,6 +267,10 @@ func mouse(relative: Vector2, sens: float) -> void:
 	_pitch = clampf(_pitch + relative.y * sens, -0.12, 1.25)
 
 
+func pad_key(button: String) -> String:
+	return {Pad.UP: "wheel+", Pad.DOWN: "wheel-"}.get(button, super(button))
+
+
 func key(event: InputEvent) -> bool:
 	var click := event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:

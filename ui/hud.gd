@@ -155,6 +155,7 @@ func _ready() -> void:
 
 	Ledger.damage_recorded.connect(_on_damage)
 	Settings.changed.connect(_refresh_help)
+	Pad.switched.connect(_refresh_help)
 	_refresh_help()
 
 
